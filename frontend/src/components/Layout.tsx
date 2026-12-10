@@ -1,5 +1,6 @@
-import { Link, Outlet, useLocation } from 'react-router'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import logo from '../assets/logo/logo-horizontal.svg'
+import symbol from '../assets/logo/symbole.svg'
 import { useProfile } from '../lib/profileStore'
 import TwinPanel from './TwinPanel'
 
@@ -13,12 +14,21 @@ export default function Layout() {
     <div className="grid min-h-svh grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_1fr_auto] lg:grid-cols-[minmax(0,1fr)_minmax(400px,40%)] lg:grid-rows-[auto_1fr_auto]">
       <header className="flex items-center justify-between gap-4 px-5 py-4 sm:px-8 lg:px-14 lg:py-7">
         <Link to="/" aria-label="AfroBeautyTwin, accueil">
-          <img src={logo} alt="" width={1} height={1} className="h-11 w-auto lg:h-14" />
+          <picture>
+            {/* Sur téléphone, le symbole seul laisse la place aux liens */}
+            {created && <source media="(max-width: 639px)" srcSet={symbol} />}
+            <img src={logo} alt="" className="h-11 w-auto lg:h-14" />
+          </picture>
         </Link>
-        {created && pathname !== '/jumeau' && (
-          <Link to="/jumeau" className="lien">
-            Mon jumeau
-          </Link>
+        {created && (
+          <nav aria-label="Principale" className="flex gap-6">
+            <NavLink to="/jumeau" className="lien">
+              Mon jumeau
+            </NavLink>
+            <NavLink to="/soins" className="lien">
+              Mes soins
+            </NavLink>
+          </nav>
         )}
       </header>
 
