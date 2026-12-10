@@ -28,7 +28,10 @@ export default function Twin() {
         <li>Si une liste d’ingrédients manque, il vous le dit au lieu de supposer que tout va bien.</li>
       </ul>
       <div className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-3">
-        <Link to="/profil/bilan" className="bouton max-sm:w-full">
+        <Link to="/soins" className="bouton max-sm:w-full">
+          Voir mes soins
+        </Link>
+        <Link to="/profil/bilan" className="lien">
           Modifier mon profil
         </Link>
         <button type="button" className="lien" onClick={erase}>
