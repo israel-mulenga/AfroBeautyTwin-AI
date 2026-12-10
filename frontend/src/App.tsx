@@ -1,9 +1,21 @@
-import logo from './assets/logo/logo-vertical.svg'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import Layout from './components/Layout'
+import Home from './pages/Home'
+import ProfileWizard from './pages/ProfileWizard'
+import Twin from './pages/Twin'
 
 export default function App() {
   return (
-    <main className="accueil">
-      <img src={logo} alt="AfroBeautyTwin" width={760} height={750} />
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<Home />} />
+          <Route path="profil" element={<Navigate to="/profil/cheveux" replace />} />
+          <Route path="profil/:step" element={<ProfileWizard />} />
+          <Route path="jumeau" element={<Twin />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   )
 }
