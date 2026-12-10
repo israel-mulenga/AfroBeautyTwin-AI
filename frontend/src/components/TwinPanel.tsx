@@ -1,5 +1,4 @@
 import { CURRENCY, GOAL_LABELS, ingredientLabel, parseBudget, type Profile } from '../lib/profile'
-import { HAIR_TYPES } from '../lib/strands'
 import TwinPortrait from './TwinPortrait'
 
 const UNKNOWN = 'à renseigner'
@@ -29,15 +28,7 @@ function facts(profile: Profile): [string, string | null][] {
 }
 
 /** Moitié droite de l'écran : le jumeau prend forme au fil des réponses. */
-export default function TwinPanel({ profile, welcome }: { profile: Profile; welcome: boolean }) {
-  if (welcome) {
-    return (
-      <div className="flex h-full items-end justify-center overflow-hidden pt-10 lg:pt-16">
-        <TwinPortrait hair={[...HAIR_TYPES]} className="h-72 w-auto sm:h-96 lg:h-[min(82svh,820px)]" />
-      </div>
-    )
-  }
-
+export default function TwinPanel({ profile }: { profile: Profile }) {
   const rows = facts(profile)
   const summary = [
     profile.hairType,

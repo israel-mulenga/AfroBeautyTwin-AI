@@ -9,8 +9,8 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route index element={<Home />} />
         <Route element={<Layout />}>
-          <Route index element={<Home />} />
           <Route path="profil" element={<Navigate to="/profil/cheveux" replace />} />
           <Route path="profil/:step" element={<ProfileWizard />} />
           <Route path="jumeau" element={<Twin />} />
