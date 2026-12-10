@@ -1,13 +1,26 @@
 # Frontend AfroBeautyTwin
 
-React, TypeScript et Vite.
+React, TypeScript, Tailwind CSS et Vite.
 
 ```bash
 npm install
 npm run dev      # http://localhost:5173
 npm run build
 npm run lint
+npm test         # règles du profil
 ```
+
+## Organisation
+
+| Dossier | Contenu |
+|---|---|
+| `src/pages/` | Accueil, questionnaire de profil (4 étapes), page du jumeau |
+| `src/components/` | Mise en page, planche de choix, peigne de progression, portrait du jumeau |
+| `src/lib/profile.ts` | Règles du profil et traduction vers le `ClientTwin` du moteur |
+| `src/lib/profileStore.ts` | Profil gardé sur l'appareil, en attendant `POST /clients` (tâche G4) |
+| `src/lib/strands.ts` | Dessin des mèches, de 3A à 4C |
+
+L'écran reprend le logo : la personne répond à gauche, son jumeau se construit à droite.
 
 ## Logo
 
