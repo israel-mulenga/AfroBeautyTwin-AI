@@ -16,6 +16,7 @@
   --color-trait: #d5d9ea; /* séparations */
   --color-trait-champ: #7f87b0; /* contours des champs */
   --color-aloe: #2e9e6b; /* le produit */
+  --color-karite: #fcefc9; /* ce qu'il faut savoir avant de choisir */
 
   --font-sans: 'Andika', 'Trebuchet MS', sans-serif;
   --font-titre: 'Reem Kufi', 'Andika', sans-serif;
@@ -83,6 +84,12 @@
 
   .lien:hover {
     text-decoration-thickness: 2px;
+  }
+
+  /* Page ouverte */
+  .lien[aria-current='page'] {
+    color: var(--color-indigo);
+    text-decoration: none;
   }
 
   .champ {
