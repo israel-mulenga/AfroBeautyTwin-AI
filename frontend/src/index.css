@@ -23,6 +23,16 @@
 }
 
 @layer base {
+  :root {
+    --nav: 72px; /* hauteur de la barre de navigation */
+  }
+
+  @media (width >= 64rem) {
+    :root {
+      --nav: 84px;
+    }
+  }
+
   body {
     background: var(--color-white);
     color: var(--color-indigo);
@@ -86,10 +96,59 @@
     text-decoration-thickness: 2px;
   }
 
-  /* Page ouverte */
-  .lien[aria-current='page'] {
-    color: var(--color-indigo);
-    text-decoration: none;
+  /* Sur fond bissap */
+  .bouton-clair,
+  .bouton-clair:hover {
+    background: var(--color-white);
+    color: var(--color-bissap);
+  }
+
+  .bouton-clair:hover {
+    background: var(--color-bissap-pale);
+  }
+
+  /* Barre de navigation : une dent de peigne descend au-dessus de la page ouverte */
+  .nav-lien {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 100%;
+  }
+
+  .nav-lien::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 14px;
+    border-radius: 0 0 8px 8px;
+    background: var(--color-bissap);
+    transform: translateY(-100%);
+    transition: transform 0.2s ease-out;
+    clip-path: inset(0);
+  }
+
+  .nav-lien:hover {
+    color: var(--color-bissap);
+  }
+
+  .nav-lien[aria-current='page'] {
+    font-weight: 700;
+  }
+
+  .nav-lien[aria-current='page']::before {
+    transform: none;
+  }
+
+  .menu-lien {
+    padding: 16px 0;
+    border-bottom: 1px solid rgb(255 255 255 / 0.25);
+    font-size: 1.75rem;
+  }
+
+  .menu-lien[aria-current='page'] {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 8px;
   }
 
   .champ {
