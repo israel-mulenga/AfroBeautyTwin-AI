@@ -25,6 +25,7 @@ frontend/ (React)  ->  backend/app (FastAPI)  ->  PostgreSQL
 - Eligibilite : exclut ruptures et ingredients a eviter.
 - Information inconnue : signalee (« non verifiee »), jamais lue comme « sans risque ».
 - Plan de travail et criteres de validation : [docs/TASKS.md](docs/TASKS.md).
+- Conception des jumeaux et des evenements : [docs/DESIGN_TWINS.md](docs/DESIGN_TWINS.md).
 
 ## Outils d'IA utilises (art. 7)
 | Outil | Usage |
