@@ -14,7 +14,12 @@ export default function Recommendations() {
   const missing = firstIncompleteStep(profile)
   if (!created || missing) return <Navigate to={`/profil/${missing ?? 'bilan'}`} replace />
 
-  return <Results key={attempt} profile={profile} onRetry={() => setAttempt((n) => n + 1)} />
+  return (
+    <>
+      <title>Mes soins | AfroBeautyTwin</title>
+      <Results key={attempt} profile={profile} onRetry={() => setAttempt((n) => n + 1)} />
+    </>
+  )
 }
 
 function Results({ profile, onRetry }: { profile: Profile; onRetry: () => void }) {

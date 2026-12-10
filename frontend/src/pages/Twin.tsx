@@ -16,6 +16,7 @@ export default function Twin() {
 
   return (
     <div className="flex h-full max-w-[600px] flex-col justify-center py-10 lg:py-16">
+      <title>Mon jumeau | AfroBeautyTwin</title>
       <h1 className="text-[2.6rem] sm:text-6xl">Votre jumeau est prêt.</h1>
       <p className="mt-6 text-lg">Voici comment il choisira vos soins :</p>
       <ul className="mt-4 grid list-disc gap-2 pl-5 text-lg marker:text-bissap">

@@ -65,6 +65,7 @@ function WizardStep({ slug, index }: { slug: StepSlug; index: number }) {
 
   return (
     <form ref={form} onSubmit={submit} noValidate className="max-w-[760px] pt-6 pb-4 lg:pt-2">
+      <title>{`${STEPS[index].label} | AfroBeautyTwin`}</title>
       <CombProgress current={slug} />
       <h1 ref={title} tabIndex={-1} className="mt-8 text-4xl outline-none sm:text-5xl">
         {heading}

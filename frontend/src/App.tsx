@@ -1,20 +1,27 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import Layout from './components/Layout'
+import Site from './components/Site'
 import Home from './pages/Home'
+import HowItWorks from './pages/HowItWorks'
 import ProfileWizard from './pages/ProfileWizard'
 import Recommendations from './pages/Recommendations'
+import ThreeTwins from './pages/ThreeTwins'
 import Twin from './pages/Twin'
 
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route index element={<Home />} />
-        <Route element={<Layout />}>
-          <Route path="profil" element={<Navigate to="/profil/cheveux" replace />} />
-          <Route path="profil/:step" element={<ProfileWizard />} />
-          <Route path="jumeau" element={<Twin />} />
-          <Route path="soins" element={<Recommendations />} />
+        <Route element={<Site />}>
+          <Route index element={<Home />} />
+          <Route path="comment-ca-marche" element={<HowItWorks />} />
+          <Route path="les-trois-jumeaux" element={<ThreeTwins />} />
+          <Route element={<Layout />}>
+            <Route path="profil" element={<Navigate to="/profil/cheveux" replace />} />
+            <Route path="profil/:step" element={<ProfileWizard />} />
+            <Route path="jumeau" element={<Twin />} />
+            <Route path="soins" element={<Recommendations />} />
+          </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
