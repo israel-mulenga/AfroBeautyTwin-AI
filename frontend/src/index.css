@@ -194,6 +194,58 @@
     text-underline-offset: 3px;
   }
 
+  /* Ouverture du site */
+  .ouverture {
+    position: fixed;
+    z-index: 50;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: var(--color-white);
+  }
+
+  .ouverture-logo {
+    width: min(420px, 78vw, 62svh);
+  }
+
+  .ouverture #personne {
+    animation: arrivee 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    --depart: translateX(-150px);
+  }
+
+  .ouverture #jumeau {
+    animation: arrivee 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    --depart: translateX(150px);
+  }
+
+  .ouverture #produit {
+    animation: arrivee 0.55s cubic-bezier(0.3, 0, 0.3, 1) 0.75s both;
+    --depart: translateY(-90px);
+  }
+
+  .ouverture #afrobeauty,
+  .ouverture #twin {
+    animation: arrivee 0.6s ease-out 1.05s both;
+    --depart: translateY(24px);
+  }
+
+  .ouverture[data-sortie] {
+    animation: rideau 0.85s cubic-bezier(0.7, 0, 0.2, 1) both;
+    --fin: inset(0 0 100% 0);
+  }
+
+  /* Grand écran : le rideau part de la droite et découvre d'abord le jumeau */
+  @media (width >= 64rem) {
+    .ouverture[data-sortie] {
+      --fin: inset(0 100% 0 0);
+    }
+  }
+
+  .meche {
+    animation: pousse 0.8s ease-out;
+  }
+
   /* Planche de choix */
   .planche {
     display: grid;
@@ -282,6 +334,33 @@
     height: 22px;
     margin-top: 1px;
     accent-color: var(--color-bissap);
+  }
+}
+
+@keyframes arrivee {
+  from {
+    opacity: 0;
+    transform: var(--depart);
+  }
+}
+
+@keyframes rideau {
+  from {
+    clip-path: inset(0);
+  }
+  to {
+    clip-path: var(--fin);
+  }
+}
+
+@keyframes pousse {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
   }
 }
 
