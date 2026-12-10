@@ -1,31 +1,288 @@
-/* Couleurs de la marque, tirées du logo */
-:root {
-  --bissap: #a3184a; /* la personne */
-  --indigo: #1f2a63; /* son jumeau */
-  --aloe: #2e9e6b; /* le produit */
+@import 'tailwindcss';
+@import '@fontsource/andika/latin-400.css';
+@import '@fontsource/andika/latin-700.css';
+@import '@fontsource/reem-kufi/latin-600.css';
+
+/* Charte : couleurs tirées du logo, textes en indigo plutôt qu'en noir */
+@theme {
+  --color-*: initial;
+  --color-white: #fff;
+  --color-bissap: #a3184a; /* la personne, les actions */
+  --color-bissap-fonce: #84103a;
+  --color-bissap-pale: #fbeaf0;
+  --color-indigo: #1f2a63; /* le jumeau, les textes */
+  --color-indigo-doux: #555e90; /* textes secondaires */
+  --color-indigo-clair: #c5cbea; /* textes secondaires sur fond indigo */
+  --color-trait: #d5d9ea; /* séparations */
+  --color-trait-champ: #7f87b0; /* contours des champs */
+  --color-aloe: #2e9e6b; /* le produit */
+
+  --font-sans: 'Andika', 'Trebuchet MS', sans-serif;
+  --font-titre: 'Reem Kufi', 'Andika', sans-serif;
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+@layer base {
+  body {
+    background: var(--color-white);
+    color: var(--color-indigo);
+    line-height: 1.55;
+  }
+
+  h1,
+  h2,
+  .titre {
+    font-family: var(--font-titre);
+    font-weight: 600;
+    line-height: 1.12;
+    text-wrap: balance;
+    word-spacing: 0.12em; /* l'espace de Reem Kufi est très étroite */
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-aloe);
+    outline-offset: 3px;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  fieldset {
+    min-width: 0; /* sinon le contenu élargit la page sur téléphone */
+  }
 }
 
-body {
-  margin: 0;
-  background: #fff;
-  color: var(--indigo);
+@layer components {
+  .bouton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
+    padding: 10px 28px;
+    border-radius: 8px;
+    background: var(--color-bissap);
+    color: var(--color-white);
+    font-weight: 700;
+    transition: background-color 0.15s;
+  }
+
+  .bouton:hover {
+    background: var(--color-bissap-fonce);
+  }
+
+  .lien {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--color-bissap);
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+
+  .lien:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  .champ {
+    min-height: 52px;
+    padding: 8px 14px;
+    border: 1.5px solid var(--color-trait-champ);
+    border-radius: 8px;
+    background: var(--color-white);
+  }
+
+  .champ[aria-invalid='true'] {
+    border-color: var(--color-bissap);
+    border-width: 2px;
+  }
+
+  .erreur {
+    margin-top: 8px;
+    color: var(--color-bissap);
+    font-weight: 700;
+  }
+
+  .erreur:empty {
+    display: none;
+  }
+
+  /* Peigne de progression */
+  .peigne {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    max-width: 480px;
+    height: 62px;
+    isolation: isolate;
+  }
+
+  .peigne li {
+    --dent: #eceef7;
+    position: relative;
+    height: 50px;
+    padding-top: 12px;
+    color: var(--color-indigo-doux);
+    font-size: 0.875rem;
+    text-align: center;
+  }
+
+  /* Le dos du peigne, continu */
+  .peigne li::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 auto;
+    height: 16px;
+    background: var(--dent);
+  }
+
+  /* La dent */
+  .peigne li > * {
+    position: absolute;
+    inset: 0 4px;
+    padding-top: 12px;
+    border-radius: 0 0 14px 14px;
+    background: var(--dent);
+  }
+
+  .peigne li:first-child::before,
+  .peigne li:first-child > * {
+    left: 0;
+    border-top-left-radius: 12px;
+  }
+
+  .peigne li:last-child::before,
+  .peigne li:last-child > * {
+    right: 0;
+    border-top-right-radius: 12px;
+  }
+
+  /* Creux arrondi entre deux dents, comme sur le logo */
+  .peigne li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    top: 10px;
+    right: -4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 4px 4px 0 0;
+    background: var(--color-white);
+  }
+
+  .peigne li[data-etat='faite'],
+  .peigne li[data-etat='en-cours'] {
+    --dent: var(--color-bissap);
+    color: var(--color-white);
+  }
+
+  .peigne li[data-etat='en-cours'] {
+    height: 62px;
+    font-weight: 700;
+  }
+
+  .peigne a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* Planche de choix */
+  .planche {
+    display: grid;
+    gap: 1.5px;
+    overflow: hidden;
+    border: 1.5px solid var(--color-trait-champ);
+    border-radius: 8px;
+    background: var(--color-trait);
+  }
+
+  [data-invalide] .planche {
+    border-color: var(--color-bissap);
+    border-width: 2px;
+  }
+
+  .case {
+    --case-fond: var(--color-white);
+    --goutte: var(--color-aloe);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 12px;
+    background: var(--case-fond);
+    text-align: center;
+    cursor: pointer;
+    transition: background-color 0.15s;
+  }
+
+  .case-detail {
+    color: var(--color-indigo-doux);
+  }
+
+  @media (hover: hover) {
+    .case:hover {
+      --case-fond: var(--color-bissap-pale);
+    }
+  }
+
+  .case:has(:checked) {
+    --case-fond: var(--color-bissap);
+    --goutte: var(--color-white);
+    color: var(--color-white);
+  }
+
+  .case:has(:checked) .case-detail {
+    color: var(--color-white);
+  }
+
+  .case:has(:focus-visible) {
+    outline: 3px solid var(--color-aloe);
+    outline-offset: -5px;
+  }
+
+  .marque {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--color-trait-champ);
+    border-radius: 50%;
+  }
+
+  .marque.carree {
+    border-radius: 5px;
+  }
+
+  .case:has(:checked) .marque {
+    border-color: var(--color-white);
+    background: var(--color-white);
+    box-shadow: inset 0 0 0 4px var(--color-bissap);
+  }
+
+  /* Case à cocher simple */
+  .coche {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-height: 48px;
+    padding: 11px 0;
+    cursor: pointer;
+  }
+
+  .coche input {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+    accent-color: var(--color-bissap);
+  }
 }
 
-/* Page provisoire : remplacée à l'étape 2 */
-.accueil {
-  min-height: 100svh;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-}
-
-.accueil img {
-  width: min(420px, 100%);
-  height: auto;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }
