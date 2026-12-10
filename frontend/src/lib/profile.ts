@@ -82,6 +82,10 @@ export const isKnownIngredient = (id: string) => KNOWN_INGREDIENTS.some((i) => i
 export const ingredientLabel = (id: string) =>
   KNOWN_INGREDIENTS.find((i) => i.id === id)?.label ?? id.charAt(0).toUpperCase() + id.slice(1)
 
+/** Termes à chercher dans une liste d'ingrédients pour un élément de `avoid`. */
+export const ingredientTerms = (item: string) =>
+  KNOWN_INGREDIENTS.find((i) => i.id === item)?.terms ?? [item]
+
 /** null = champ vide (pas de limite), NaN = saisie invalide. */
 export function parseBudget(text: string): number | null {
   const value = text.replace(/\s/g, '').replace(',', '.')
@@ -132,9 +136,7 @@ export function toClientTwin(id: string, profile: Profile): ClientTwin {
     hair_type: hairType,
     porosity,
     sensitive_skin: sensitiveSkin,
-    allergies: profile.avoid.flatMap(
-      (item) => KNOWN_INGREDIENTS.find((i) => i.id === item)?.terms ?? [item],
-    ),
+    allergies: profile.avoid.flatMap(ingredientTerms),
     goals: profile.goals,
     budget_max: parseBudget(profile.budget),
     prefers_african_makers: profile.africanMakers,

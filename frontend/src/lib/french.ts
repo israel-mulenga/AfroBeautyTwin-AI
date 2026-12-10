@@ -1,0 +1,42 @@
+// Le moteur et le catalogue renvoient des textes sans accents. On les rétablit à l'affichage,
+// sans changer le sens. À retirer quand l'API renverra des textes accentués (tâche J4).
+import { GOAL_LABELS } from './profile'
+
+const WORDS: Record<string, string> = {
+  adapte: 'adapté',
+  creme: 'crème',
+  definition: 'définition',
+  ingredients: 'ingrédients',
+  karite: 'karité',
+  porosite: 'porosité',
+  proteine: 'protéiné',
+  reparation: 'réparation',
+  repond: 'répond',
+  verifie: 'vérifié',
+  verifiee: 'vérifiée',
+}
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
+export function withAccents(text: string): string {
+  const accented = text
+    .replace(/\p{L}+/gu, (word) => {
+      const found = WORDS[word.toLowerCase()]
+      if (!found) return word
+      return word[0] === word[0].toUpperCase() ? capitalize(found) : found
+    })
+    .replace(/\ba (la|vos)\b/g, 'à $1')
+    .replace(/'/g, '’')
+    .replace(/ ([:?!])/g, ' $1')
+  return capitalize(accented)
+}
+
+/** Les objectifs y sont cités par identifiant (« croissance ») : on remet le nom vu à l'écran. */
+export function formatReason(reason: string): string {
+  const [label, goals] = reason.split(' : ')
+  if (!goals) return withAccents(reason)
+  const names = goals
+    .split(', ')
+    .map((goal) => (goal in GOAL_LABELS ? GOAL_LABELS[goal as keyof typeof GOAL_LABELS] : goal))
+  return `${withAccents(label)} : ${names.join(', ').toLowerCase()}`
+}
