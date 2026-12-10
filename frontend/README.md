@@ -25,8 +25,8 @@ python3 -m venv .venv && .venv/bin/pip install fastapi uvicorn
 
 | Dossier | Contenu |
 |---|---|
-| `src/pages/` | Accueil, questionnaire de profil (4 étapes), page du jumeau, soins recommandés |
-| `src/components/` | Mise en page, planche de choix, peigne de progression, portrait du jumeau |
+| `src/pages/` | Accueil, « Comment ça marche », « Les trois jumeaux », questionnaire de profil (4 étapes), jumeau, soins recommandés |
+| `src/components/` | Barre de navigation, ouverture du logo, mise en page, planche de choix, peigne de progression, portrait du jumeau |
 | `src/lib/profile.ts` | Règles du profil et traduction vers le `ClientTwin` du moteur |
 | `src/lib/api.ts` | Appels à l'API, trois meilleurs produits et motifs d'exclusion |
 | `src/lib/profileStore.ts` | Profil gardé sur l'appareil, en attendant `POST /clients` (tâche G4) |
