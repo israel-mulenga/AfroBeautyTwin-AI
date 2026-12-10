@@ -10,13 +10,25 @@ npm run lint
 npm test         # règles du profil
 ```
 
+## Relier l'API
+
+Le serveur de dev envoie `/api` vers `http://127.0.0.1:8000`. Pour viser une autre adresse : `API_PROXY=http://... npm run dev`.
+Sans Docker, l'API se lance depuis la racine du dépôt :
+
+```bash
+cd backend
+python3 -m venv .venv && .venv/bin/pip install fastapi uvicorn
+.venv/bin/uvicorn app.main:app --port 8000
+```
+
 ## Organisation
 
 | Dossier | Contenu |
 |---|---|
-| `src/pages/` | Accueil, questionnaire de profil (4 étapes), page du jumeau |
+| `src/pages/` | Accueil, questionnaire de profil (4 étapes), page du jumeau, soins recommandés |
 | `src/components/` | Mise en page, planche de choix, peigne de progression, portrait du jumeau |
 | `src/lib/profile.ts` | Règles du profil et traduction vers le `ClientTwin` du moteur |
+| `src/lib/api.ts` | Appels à l'API, trois meilleurs produits et motifs d'exclusion |
 | `src/lib/profileStore.ts` | Profil gardé sur l'appareil, en attendant `POST /clients` (tâche G4) |
 | `src/lib/strands.ts` | Dessin des mèches, de 3A à 4C |
 
