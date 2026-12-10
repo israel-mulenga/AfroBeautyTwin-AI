@@ -83,7 +83,7 @@ Ordre de coupe si retard : photos, RAG, dashboard commercial. Ne jamais couper l
 | État | ID | Problème | Solution | Validé quand (preuve) | Validateur |
 |---|---|---|---|---|---|
 | ☐ | **G1** | Front et IA attendent le backend | Contrat OpenAPI publié en 2 h (schémas + exemples) | `openapi.json` committé ; Caleb et Jiresse confirment qu'ils peuvent travailler dessus | Caleb, Jiresse |
-| ☐ | **G2** | Les jumeaux n'ont pas de forme commune | Modèles SQLAlchemy + migrations : `client_twin`, `product_twin`, `inventory`, `orders`, `feedback`, `twin_events` | `alembic upgrade head` crée toutes les tables sur une base vide | Israel |
+| ☐ | **G2** | Les jumeaux n'ont pas de forme commune | Modèles SQLAlchemy + migrations selon [DESIGN_TWINS.md](DESIGN_TWINS.md) (jumeaux client, produit, commercial, `twin_events`) | `alembic upgrade head` crée toutes les tables sur une base vide | Israel |
 | ☐ | **G3** | Base vide, démo impossible | Script de seed (40 produits, 15 clients, stocks) | `make seed` en une commande ; 40 produits via `GET /products` | Jiresse |
 | ☐ | **G4** | Le profil client doit évoluer | `POST /clients`, `PUT /clients/{id}/profile`, historique versionné | Modifier un profil crée une version ; `GET /twins/client/{id}` montre l'historique | Caleb |
 | ☐ | **G5** | Les jumeaux ne se synchronisent pas | Journal d'événements : commande ou retour met à jour jumeau client et commercial | Une commande baisse le stock **et** ajoute une ligne `twin_events` ; test auto vert | Jiresse |
