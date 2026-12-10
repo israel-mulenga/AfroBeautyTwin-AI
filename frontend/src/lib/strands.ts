@@ -3,6 +3,15 @@
 export const HAIR_TYPES = ['3A', '3B', '3C', '4A', '4B', '4C'] as const
 export type HairType = (typeof HAIR_TYPES)[number]
 
+export const HAIR_DETAILS: Record<HairType, string> = {
+  '3A': 'Grandes boucles souples',
+  '3B': 'Boucles rebondies',
+  '3C': 'Tire-bouchons serrés',
+  '4A': 'Petits ressorts',
+  '4B': 'Plis en zigzag',
+  '4C': 'Zigzags très serrés',
+}
+
 type Pattern = {
   shape: 'spirale' | 'zigzag'
   amplitude: number // largeur de la boucle

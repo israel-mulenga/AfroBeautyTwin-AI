@@ -41,7 +41,7 @@ export default function TwinPortrait({ hair, className }: Props) {
           const ellipse = { cx: 320, cy: 186, rx, ry }
           if (type) {
             return (
-              <path key={i} strokeWidth={2.4} d={curvedStrand(type, ellipse, -138 - i * 5, 52, 0.95)} />
+              <path key={`${i}-${type}`} className="meche" pathLength={1} strokeWidth={2.4} d={curvedStrand(type, ellipse, -138 - i * 5, 52, 0.95)} />
             )
           }
           return i % 2 === 0 ? null : (

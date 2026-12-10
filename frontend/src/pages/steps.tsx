@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import Board, { type BoardOption } from '../components/Board'
+import StrandSample from '../components/StrandSample'
 import {
   CURRENCY,
   GOAL_LABELS,
@@ -14,7 +15,7 @@ import {
   type Profile,
 } from '../lib/profile'
 import { updateProfile } from '../lib/profileStore'
-import { HAIR_TYPES, straightStrand, type HairType } from '../lib/strands'
+import { HAIR_DETAILS, HAIR_TYPES, type HairType } from '../lib/strands'
 
 type StepProps = { profile: Profile; errors: Errors }
 
@@ -23,26 +24,11 @@ const toggle = <T,>(list: T[], item: T) =>
 
 /* ---------- Cheveux ---------- */
 
-const HAIR_DETAILS: Record<HairType, string> = {
-  '3A': 'Grandes boucles souples',
-  '3B': 'Boucles rebondies',
-  '3C': 'Tire-bouchons serrés',
-  '4A': 'Petits ressorts',
-  '4B': 'Plis en zigzag',
-  '4C': 'Zigzags très serrés',
-}
-
 const hairOptions: BoardOption<HairType>[] = HAIR_TYPES.map((type) => ({
   value: type,
   label: type,
   detail: HAIR_DETAILS[type],
-  drawing: (
-    <svg viewBox="0 0 80 112" className="h-28 w-auto" fill="none" stroke="currentColor" aria-hidden="true">
-      {[16, 40, 64].map((x) => (
-        <path key={x} d={straightStrand(type, x, 6, 100)} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
-      ))}
-    </svg>
-  ),
+  drawing: <StrandSample type={type} className="h-28 w-auto" />,
 }))
 
 /** Une goutte et une mèche : l'eau reste dessus, entre à moitié, ou traverse. */
