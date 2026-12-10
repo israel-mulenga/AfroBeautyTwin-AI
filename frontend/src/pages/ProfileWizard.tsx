@@ -1,0 +1,85 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router'
+import CombProgress from '../components/CombProgress'
+import { STEPS, stepErrors, type Errors, type StepSlug } from '../lib/profile'
+import { markCreated, useProfile } from '../lib/profileStore'
+import { GoalsStep, HairStep, ReviewStep, SkinStep } from './steps'
+
+const CONTENT = {
+  cheveux: { title: 'Parlons de vos cheveux', Step: HairStep },
+  peau: { title: 'Et votre peau ?', Step: SkinStep },
+  envies: { title: 'Ce qui compte pour vous', Step: GoalsStep },
+  bilan: { title: 'C’est bien vous ?', Step: ReviewStep },
+}
+
+export default function ProfileWizard() {
+  const { step } = useParams()
+  const { profile } = useProfile()
+  const index = STEPS.findIndex(({ slug }) => slug === step)
+
+  // Adresse inconnue, ou étape ouverte avant d'avoir rempli les précédentes
+  const missing = STEPS.slice(0, Math.max(index, 0)).find(
+    ({ slug }) => Object.keys(stepErrors(slug, profile)).length > 0,
+  )
+  if (index < 0 || missing) return <Navigate to={`/profil/${missing?.slug ?? STEPS[0].slug}`} replace />
+
+  return <WizardStep key={step} slug={STEPS[index].slug} index={index} />
+}
+
+function WizardStep({ slug, index }: { slug: StepSlug; index: number }) {
+  const { profile } = useProfile()
+  const navigate = useNavigate()
+  const review = useLocation().state?.review === true
+  const [submitted, setSubmitted] = useState(false)
+  const title = useRef<HTMLHeadingElement>(null)
+  const form = useRef<HTMLFormElement>(null)
+  const { title: heading, Step } = CONTENT[slug]
+  const last = index === STEPS.length - 1
+  // Les erreurs n'apparaissent qu'après un essai, puis s'effacent dès la correction
+  const errors: Errors = submitted ? stepErrors(slug, profile) : {}
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    title.current?.focus({ preventScroll: true })
+  }, [])
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    if (Object.keys(stepErrors(slug, profile)).length > 0) {
+      setSubmitted(true)
+      // Attendre l'affichage des erreurs avant d'y amener la personne
+      requestAnimationFrame(() =>
+        form.current
+          ?.querySelector<HTMLElement>('[data-invalide] input, input[aria-invalid="true"]')
+          ?.focus(),
+      )
+      return
+    }
+    if (last) {
+      markCreated()
+      navigate('/jumeau')
+    } else {
+      navigate(`/profil/${review ? 'bilan' : STEPS[index + 1].slug}`)
+    }
+  }
+
+  return (
+    <form ref={form} onSubmit={submit} noValidate className="max-w-[760px] pt-6 pb-4 lg:pt-2">
+      <CombProgress current={slug} />
+      <h1 ref={title} tabIndex={-1} className="mt-8 text-4xl outline-none sm:text-5xl">
+        {heading}
+      </h1>
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-9">
+        <Step profile={profile} errors={errors} />
+      </div>
+      <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
+        <Link to={index === 0 ? '/' : `/profil/${review ? 'bilan' : STEPS[index - 1].slug}`} className="lien">
+          Retour
+        </Link>
+        <button className="bouton">
+          {last ? 'Créer mon jumeau' : review ? 'Revenir au bilan' : 'Continuer'}
+        </button>
+      </div>
+    </form>
+  )
+}
