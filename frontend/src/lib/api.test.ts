@@ -128,6 +128,9 @@ describe('textes du moteur', () => {
     expect(withAccents("liste d'ingredients non verifiee")).toBe('Liste d’ingrédients non vérifiée')
     expect(withAccents('Creme hydratante karite')).toBe('Crème hydratante karité')
     expect(withAccents('Crème au karité')).toBe('Crème au karité')
+    expect(withAccents('Apres-shampoing demelant')).toBe('Après-shampoing démêlant')
+    expect(withAccents('Masque reparateur proteines vegetales')).toBe('Masque réparateur protéines végétales')
+    expect(withAccents('contient des composes parfumes')).toBe('Contient des composés parfumés')
   })
 
   it('nomme les objectifs comme à l’écran', () => {
