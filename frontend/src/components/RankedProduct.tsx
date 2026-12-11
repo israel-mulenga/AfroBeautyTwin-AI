@@ -17,9 +17,10 @@ const percent = (value: number) => `${Math.round(value * 100)} %`
 export default function RankedProduct({ rank, product, recommendation, avoid }: Props) {
   const { score, m, e, u, reasons, warnings } = recommendation
   const criteria = [
-    ['Accord avec votre profil', m, WEIGHTS.w1],
-    ['Preuves', e, WEIGHTS.w2],
-    ['Vos préférences', u, WEIGHTS.w3],
+    ['Accord avec votre profil', percent(m), WEIGHTS.w1],
+    // Le moteur compte 0 quand le niveau est inconnu : on ne le montre pas comme un mauvais résultat
+    ['Preuves', product.evidence === null ? 'inconnu' : percent(e), WEIGHTS.w2],
+    ['Vos préférences', percent(u), WEIGHTS.w3],
   ] as const
 
   const notices = warnings.map(withAccents)
@@ -85,10 +86,10 @@ export default function RankedProduct({ rank, product, recommendation, avoid }: 
               </tr>
             </thead>
             <tbody>
-              {criteria.map(([name, value, weight]) => (
+              {criteria.map(([name, result, weight]) => (
                 <tr key={name} className="border-t border-trait">
                   <td className="py-2">{name}</td>
-                  <td className="py-2 text-right font-bold">{percent(value)}</td>
+                  <td className="py-2 text-right font-bold">{result}</td>
                   <td className="py-2 text-right">{percent(weight)}</td>
                 </tr>
               ))}
