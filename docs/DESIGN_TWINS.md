@@ -252,7 +252,7 @@ Si Mireille note le gel p02 **2/5 sans irritation**, `feedback` et `twin_events`
 | `/recommendations` provisoire, sans base de données | **Fait** |
 | Exclusion de produits (`avoid_product`) dans le moteur | **Fait** |
 | Tables et journal d'événements | À faire (G2, G5) |
-| Règle de mise à jour après un retour (`reco/feedback.py`, fonction pure) | **Fait** côté moteur, à brancher dans le service de Glan (J6, G5) |
+| Règle de mise à jour après un retour (`reco/feedback.py`, fonction pure) | **Fait** et branchée dans le service de retour (`services/feedback.py`) (J6, G5) |
 | `/simulate` | À faire (G7) ; le moteur est prêt : `recommend_full` sur une copie modifiée |
 | Évaluation chiffrée (`docs/EVALUATION.md`, `make eval`) | **Fait**, à valider par Israel (J7) |
 | Assistant RAG (aide à la lecture des fiches) | À faire, optionnel (J8) |

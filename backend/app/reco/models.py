@@ -80,10 +80,12 @@ class Recommendation:
 
 @dataclass
 class Exclusion:
-    """Un produit ecarte par les regles dures, avec le motif a afficher."""
+    """Un produit ecarte par les regles dures, avec le motif a afficher et son type."""
     product_id: str
     name: str
     reason: str
+    # "out_of_stock" | "allergen" | "avoid_ingredient" | "avoid_product"
+    code: str = ""
 
 
 @dataclass

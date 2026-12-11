@@ -16,12 +16,15 @@ def to_client_twin(
 ) -> reco.ClientTwin:
     allergies: set[str] = set()
     disliked_ingredients: set[str] = set()
+    excluded_product_ids: set[str] = set()
 
     for exc in exclusions:
         if exc.kind == ExclusionKind.allergy:
             allergies.add(exc.value.strip().lower())
         elif exc.kind == ExclusionKind.avoid_ingredient:
             disliked_ingredients.add(exc.value.strip().lower())
+        elif exc.kind == ExclusionKind.avoid_product:
+            excluded_product_ids.add(exc.value)
 
     return reco.ClientTwin(
         id=str(row.client_id),
@@ -33,6 +36,7 @@ def to_client_twin(
         budget_max=float(row.budget_max) if row.budget_max is not None else None,
         prefers_african_makers=row.prefers_african_makers,
         disliked_ingredients=sorted(disliked_ingredients),
+        excluded_product_ids=sorted(excluded_product_ids),
     )
 
 

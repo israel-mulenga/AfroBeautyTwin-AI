@@ -1,4 +1,4 @@
-.PHONY: up down logs seed demo-reset reset-db test migrate eval
+.PHONY: up down logs seed demo-reset reset-db test test-api migrate eval
 
 # Lance la base et l'API (migrations et donnees de demonstration incluses).
 up:
@@ -19,8 +19,13 @@ demo-reset:
 reset-db:
 	docker compose down -v
 
+# Tests du moteur (sans base de donnees). Les tests d'API sont ignores.
 test:
 	cd backend && python -m pytest -q
+
+# Tests du moteur ET de l'API, dans le conteneur. Ils ecrivent dans la base : la demo est remise a zero ensuite.
+test-api:
+	docker compose exec -e API_TESTS=1 api python -m pytest -q; status=$$?; docker compose exec api python -m app.services.demo_reset; exit $$status
 
 eval:
 	cd backend && python -m app.reco.evaluation --write
