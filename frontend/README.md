@@ -68,6 +68,12 @@ Un article placé par le salon n'est connu que des mocks : avec `dev:api`, le vr
 
 L'écran reprend le logo : la personne répond à gauche, son jumeau se construit à droite. Au salon, le travail est à gauche et le jumeau commercial à droite.
 
+## Image de l'accueil
+
+`src/assets/portrait-accueil.webp` : photo fournie par l'équipe, découpée en dents de peigne par `CombEdge`.
+La coiffure, le haut du front, les tempes et le bord des joues ont été générés par IA (Gemini Nano Banana 3, via Figma Weave), puis raccordés à la photo.
+Le reste du visage, la tenue et le décor viennent de la photo d'origine.
+
 ## Logo
 
 Un peigne afro dont le manche est formé de deux visages : la personne et son jumeau numérique.
