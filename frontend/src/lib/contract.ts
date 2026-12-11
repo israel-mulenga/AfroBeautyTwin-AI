@@ -82,6 +82,8 @@ export type Recommendation = {
   u: number
   reasons: string[]
   warnings: string[]
+  /** Un autre soin a exactement le même score : l’ordre vient du niveau de preuve, puis du prix. */
+  tied?: boolean
 }
 
 /** GET /clients/{id}/recommendations */

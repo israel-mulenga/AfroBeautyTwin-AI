@@ -98,3 +98,50 @@ def test_every_unknown_in_the_catalogue_is_flagged(clients, catalog):
             p = next(x for x in catalog if x.id == r.product_id)
             assert (p.ingredients is None) == ("liste d'ingredients non verifiee" in r.warnings)
             assert (p.evidence is None) == ("niveau de preuve inconnu" in r.warnings)
+
+
+# --- Departage des ex aequo ------------------------------------------------------------
+
+def test_tie_is_broken_by_evidence_then_lowest_price_then_id():
+    c = make_client(hair_type="3A", porosity="moyenne")
+    # Meme score : E ne differe pas ici car on neutralise le poids des preuves
+    w = Weights(1, 0, 0)
+    same = dict(hair_types=["3A"], porosities=["moyenne"])
+    products = [
+        make_product(id="a", price=9.0, evidence=1, **same),
+        make_product(id="b", price=12.0, evidence=3, **same),
+        make_product(id="c", price=8.0, evidence=3, **same),
+        make_product(id="d", price=8.0, evidence=3, **same),
+        make_product(id="e", price=5.0, evidence=None, **same),
+    ]
+    res = recommend_full(c, products, w, k=5)
+    assert len({r.score for r in res.recommendations}) == 1          # vraiment ex aequo
+    assert [r.product_id for r in res.recommendations] == ["c", "d", "b", "a", "e"]
+    assert all(r.tied for r in res.recommendations)
+
+
+def test_tie_breaking_never_changes_a_score(clients, catalog):
+    for c in clients:
+        scores = [r.score for r in recommend(c, catalog, k=46)]
+        assert scores == sorted(scores, reverse=True)
+
+
+def test_tied_flag_is_only_set_on_equal_scores(clients, catalog):
+    for c in clients:
+        recs = recommend(c, catalog, k=46)
+        for r in recs:
+            assert r.tied == (sum(o.score == r.score for o in recs) > 1)
+
+
+def test_a_clear_winner_is_not_marked_as_tied():
+    c = make_client()
+    res = recommend_full(c, [make_product(id="a", evidence=3), make_product(id="b", hair_types=["3A"], evidence=0)], k=2)
+    assert [r.tied for r in res.recommendations] == [False, False]
+
+
+@pytest.mark.parametrize("hair", ["3A", "3B"])
+def test_wavy_profiles_get_products_made_for_them(catalog, hair):
+    c = make_client(hair_type=hair, porosity="moyenne", goals=["definition"], sensitive_skin=True, allergies=["parfum"])
+    top = recommend(c, catalog, k=3)
+    made_for = {p.id for p in catalog if hair in p.hair_types}
+    assert sum(r.product_id in made_for for r in top) >= 2

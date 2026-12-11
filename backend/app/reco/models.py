@@ -76,6 +76,7 @@ class Recommendation:
     u: float
     reasons: list[str]      # 2 a 3 raisons, classees par contribution decroissante au score
     warnings: list[str]
+    tied: bool = False      # un autre produit eligible a exactement le meme score
 
 
 @dataclass
