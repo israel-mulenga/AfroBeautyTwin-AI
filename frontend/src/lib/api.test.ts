@@ -3,7 +3,7 @@ import { resetMocks } from '../mocks/server'
 import { buildSelection, fetchPurchases, fetchSelection, placeOrder, saveTwin, sendFeedback } from './api'
 import type { Product, Recommendation } from './contract'
 import { formatReason, withAccents } from './french'
-import { EMPTY_PROFILE, type Profile } from './profile'
+import { EMPTY_PROFILE, type Goal, type Profile } from './profile'
 
 const product = (id: string, changes: Partial<Product> = {}): Product => ({
   id,
@@ -14,6 +14,7 @@ const product = (id: string, changes: Partial<Product> = {}): Product => ({
   ingredients: ['aqua'],
   evidence: 1,
   african_maker: false,
+  tags: [],
   ...changes,
 })
 
@@ -61,6 +62,13 @@ describe('sélection', () => {
       ['évité', 'karité'],
       ['inconnu', null],
     ])
+  })
+
+  it('signale les envies qu’aucun des trois soins ne vise', () => {
+    const products = [product('a', { tags: ['hydratation'] }), product('b'), product('c'), product('d', { tags: ['definition'] })]
+    const wanting = { ...profile, goals: ['hydratation', 'definition'] as Goal[] }
+    const { uncovered } = buildSelection(products, ['a', 'b', 'c', 'd'].map(ranked), wanting, nothingLearned)
+    expect(uncovered).toEqual(['definition'])
   })
 
   it('refuse une réponse incohérente', () => {

@@ -12,6 +12,8 @@ export type Product = {
   /** Niveau de preuve de 0 à 3, null = inconnu. */
   evidence: number | null
   african_maker: boolean
+  /** Bienfaits visés : « hydratation », « sans-parfum »… */
+  tags: string[]
 }
 
 export type Recommendation = {

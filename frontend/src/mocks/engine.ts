@@ -5,7 +5,6 @@ import type { ClientTwin, Product, Recommendation, Weights } from '../lib/contra
 export type CatalogProduct = Product & {
   hair_types: string[]
   porosities: string[]
-  tags: string[]
   warnings: string[]
 }
 

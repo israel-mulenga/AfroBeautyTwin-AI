@@ -4,7 +4,7 @@ import ExcludedProducts from '../components/ExcludedProducts'
 import Loader from '../components/Loader'
 import RankedProduct from '../components/RankedProduct'
 import { fetchSelection, type Selection } from '../lib/api'
-import { firstIncompleteStep, type Profile } from '../lib/profile'
+import { GOAL_LABELS, firstIncompleteStep, type Profile } from '../lib/profile'
 import { useProfile } from '../lib/profileStore'
 
 const TITLES = ['Aucun soin ne passe vos critères', 'Un soin pour vous', 'Deux soins pour vous', 'Trois soins pour vous']
@@ -39,7 +39,7 @@ function Selected({ profile, clientId }: { profile: Profile; clientId: string })
 type ResultsProps = { selection: Selection; profile: Profile; clientId: string }
 
 function Results({ selection, profile, clientId }: ResultsProps) {
-  const { best, compared, excluded } = selection
+  const { best, compared, excluded, uncovered } = selection
 
   return (
     <div className="max-w-[860px] py-8 lg:py-4">
@@ -49,6 +49,15 @@ function Results({ selection, profile, clientId }: ResultsProps) {
           ? `Votre jumeau a comparé ${compared} produits avec votre profil. Voici les mieux placés, et pourquoi.`
           : 'Tous les produits du catalogue sont écartés pour l’instant. Vous pouvez assouplir vos critères dans votre profil.'}
       </p>
+
+      {best.length > 0 && uncovered.length > 0 && (
+        <p className="mt-6 rounded-lg bg-karite px-4 py-3">
+          <span className="font-bold">
+            Aucun de ces soins ne vise : {uncovered.map((goal) => GOAL_LABELS[goal]).join(', ').toLowerCase()}.
+          </span>{' '}
+          Les produits qui s’en occupent sont écartés ou moins bien classés pour votre profil.
+        </p>
+      )}
 
       {best.length > 0 && (
         <ol className="mt-8 border-b border-trait">

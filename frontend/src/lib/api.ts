@@ -16,6 +16,7 @@ import {
   ingredientTerms,
   toClientProfile,
   toClientTwin,
+  type Goal,
   type Profile,
 } from './profile'
 import { listPurchases } from './purchases'
@@ -26,6 +27,8 @@ export type Selection = {
   /** Nombre de produits du catalogue comparés. */
   compared: number
   excluded: ExcludedProduct[]
+  /** Envies qu'aucun des meilleurs soins ne vise. */
+  uncovered: Goal[]
 }
 
 export type ExcludedProduct = {
@@ -153,12 +156,14 @@ export function buildSelection(
   // ne suit pas les commandes simulées : on applique ces deux règles dures ici.
   const eligible = ranked.filter(({ product }) => product.stock > 0 && !isAvoided(learned, product))
   const eligibleIds = new Set(eligible.map(({ product }) => product.id))
+  const best = eligible.slice(0, BEST_COUNT)
   return {
-    best: eligible.slice(0, BEST_COUNT),
+    best,
     compared: products.length,
     excluded: products
       .filter(({ id }) => !eligibleIds.has(id))
       .map((product) => ({ product, ...exclusionReason(product, profile, learned) })),
+    uncovered: profile.goals.filter((goal) => !best.some(({ product }) => product.tags.includes(goal))),
   }
 }
 
