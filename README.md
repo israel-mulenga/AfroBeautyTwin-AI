@@ -12,10 +12,11 @@ Israel (DevOps / chef de projet) · Glan (backend) · Jiresse (IA) · Caleb (fro
 
 ## Lancer
 ```bash
-make up          # cree .env au premier lancement, puis base + API
+make up          # cree .env au premier lancement, puis base + API + site
 make test        # tests du moteur de recommandation (sans base de donnees)
 make eval        # evaluation chiffree du top-3 contre deux baselines (docs/EVALUATION.md)
 ```
+- **Le site : http://localhost:5173** (il joint l'API par `/api/` : une seule adresse a ouvrir).
 - API et documentation : http://localhost:8000/docs
 - Au demarrage, le conteneur applique les migrations et charge les donnees de demonstration (Aicha, Mireille, catalogue).
 - `make demo-reset` remet la base a l'etat de depart (a lancer entre deux repetitions de la demo).
@@ -43,6 +44,7 @@ frontend/ (React)  ->  backend/app (FastAPI)  ->  PostgreSQL
 | Outil | Usage |
 |---|---|
 | Claude (Anthropic) | Planification, squelette du depot, moteur de recommandation v1, tests |
+| Gemini « Nano Banana 3 » (Google), via Figma Weave, pour le front (Caleb) | Coiffures des cinq portraits de types de cheveux (`frontend/src/assets/portraits/`, tous sauf `3b.webp`, photo de l'equipe), puis raccordees et retouchees. Detail dans `frontend/README.md`. Les autres outils d'IA utilises pour le code du front sont a ajouter par Caleb |
 | Claude (Anthropic), pour le bloc IA (Jiresse) | Catalogue et profils synthetiques (`backend/data/`), exclusion des produits a eviter, 2-3 raisons par recommandation, regle de mise a jour apres un retour, module d'evaluation, tests ; relus et valides par l'equipe |
 
 A completer par chaque membre au fil du projet. Chaque membre doit pouvoir expliquer le code qu'il presente (art. 7).
