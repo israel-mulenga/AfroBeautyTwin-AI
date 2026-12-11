@@ -623,6 +623,41 @@
     box-shadow: inset 0 0 0 4px var(--color-bissap);
   }
 
+  /* Curseur : une dent de peigne qui glisse sur le dos */
+  .curseur {
+    width: 100%;
+    height: 44px;
+    appearance: none;
+    /* La partie remplie s'arrête au milieu de la dent, large de 16px */
+    --rempli: calc(8px + (100% - 16px) * var(--part, 0));
+    background: linear-gradient(90deg, var(--color-bissap) var(--rempli), var(--color-trait) var(--rempli)) center / 100%
+      8px no-repeat;
+    cursor: pointer;
+  }
+
+  .curseur::-webkit-slider-thumb {
+    appearance: none;
+    width: 16px;
+    height: 34px;
+    border-radius: 4px 4px 8px 8px;
+    background: var(--color-bissap);
+  }
+
+  .curseur::-moz-range-thumb {
+    width: 16px;
+    height: 34px;
+    border: 0;
+    border-radius: 4px 4px 8px 8px;
+    background: var(--color-bissap);
+  }
+
+  /* Mèches entre deux classements : elles glissent vers leur nouvelle place */
+  @media (prefers-reduced-motion: no-preference) {
+    .brin {
+      transition: d 0.4s ease-out;
+    }
+  }
+
   /* Case à cocher simple */
   .coche {
     display: flex;

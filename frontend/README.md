@@ -24,6 +24,7 @@ Le serveur de dev envoie `/api` vers `http://127.0.0.1:8000`. Pour viser une aut
 | `/inscription`, `/profil` | `GET /ingredients`, `POST /clients`, `PUT /clients/{id}/profile` |
 | `/connexion` | `GET /demo/clients`, `GET /twins/client/{id}` |
 | `/jumeau`, `/achats` | `GET /twins/client/{id}`, `GET /events`, `GET /orders`, `GET /products`, `POST /orders/{id}/cancel` |
+| `/et-si` | `GET /clients/{id}/recommendations`, `POST /simulate` |
 | `/soins` | `GET /clients/{id}/recommendations`, `GET /products`, `POST /orders` |
 | `/achats/{produit}` | `POST /feedback` |
 | `/salon`, `/salon/articles` | `GET /twins/commercial`, `GET /orders`, `GET /products`, `POST /stock/restock` |
@@ -41,7 +42,7 @@ La fiche d'article attend deux routes que le backend n'a pas encore : `POST /pro
 
 | Dossier | Contenu |
 |---|---|
-| `src/pages/` | Accueil, comment ça marche, les trois jumeaux, prénom, jumeaux à retrouver, questionnaire de profil (4 étapes), jumeau, soins recommandés, achats, avis, tableau de bord, articles et fiche d'article du salon |
+| `src/pages/` | Accueil, comment ça marche, les trois jumeaux, prénom, jumeaux à retrouver, questionnaire de profil (4 étapes), jumeau, soins recommandés, simulation « et si ? », achats, avis, tableau de bord, articles et fiche d'article du salon |
 | `src/components/` | Barre de navigation, ouverture du logo, mise en page, planche de choix, peigne de progression, portrait du jumeau |
 | `src/lib/contract.ts` | Formes renvoyées par l'API, et celles que lisent les écrans |
 | `src/lib/api.ts` | Appels à l'API et traduction de ses réponses : le seul fichier à reprendre si une route change |
@@ -51,6 +52,7 @@ La fiche d'article attend deux routes que le backend n'a pas encore : `POST /pro
 | `src/lib/history.ts` | Histoire du jumeau, racontée à partir de son journal d'événements |
 | `src/lib/article.ts` | Fiche d'un article : contrôles, et traduction vers l'API |
 | `src/lib/photos.ts` | Une photo par catégorie de produit, avec son auteur |
+| `src/lib/whatIf.ts` | Simulation « et si ? » : réglages envoyés à l'API et écart entre les deux classements |
 | `src/lib/purchases.ts` | Achats d'une personne, commandes annulées comprises |
 | `src/lib/salon.ts` | Pages du salon, stock et ventes de chaque article, ordre d'urgence |
 | `src/lib/strands.ts` | Dessin des mèches, de 3A à 4C |

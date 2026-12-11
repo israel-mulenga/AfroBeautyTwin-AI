@@ -31,7 +31,7 @@ export function replayApi(status = 200): Call[] {
     if (status !== 200) return new Response('{}', { status })
     if (method !== 'GET') {
       writes.push({ method: method!, path, body: body ? JSON.parse(String(body)) : undefined })
-      return Response.json({ client_id: 'nouveau' })
+      return Response.json({ client_id: 'nouveau', after: { recommendations: [] } })
     }
     const found = reads.find(([route]) => route.test(path))
     return found ? Response.json(found[1]) : new Response('{}', { status: 404 })

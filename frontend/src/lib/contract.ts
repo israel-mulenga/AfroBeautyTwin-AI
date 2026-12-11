@@ -98,6 +98,9 @@ export type ApiRanking = {
   }[]
 }
 
+/** POST /simulate : les classements avant et après, calculés en mémoire, sans rien enregistrer. */
+export type ApiSimulation = Record<'before' | 'after', Pick<ApiRanking, 'recommendations' | 'excluded'>>
+
 export type OrderItem = { product_id: string; qty: number }
 
 /** GET /orders */

@@ -10,6 +10,7 @@ import {
   restock,
   saveTwin,
   sendFeedback,
+  simulate,
   toExcluded,
 } from './api'
 import { AICHA, captured, replayApi, signal } from './api.testing'
@@ -104,6 +105,20 @@ describe('profil enregistré', () => {
     await saveTwin(AICHA, 'Aïcha', { ...profile, budget: '', goals: ['hydratation', 'definition'] })
     expect(writes).toEqual([
       { method: 'PUT', path: `/clients/${AICHA}/profile`, body: { goals: ['definition', 'hydratation'], budget_max: null } },
+    ])
+  })
+})
+
+describe('simulation', () => {
+  it('n’envoie que ce qui change', async () => {
+    const writes = replayApi()
+    await simulate(AICHA, { soldOut: ['p01'], weights: null, budget: 15 }, signal)
+    expect(writes).toEqual([
+      {
+        method: 'POST',
+        path: '/simulate',
+        body: { client_id: AICHA, set_stock: { p01: 0 }, weights: null, set_profile: { budget_max: 15 } },
+      },
     ])
   })
 })

@@ -19,6 +19,8 @@ type Props<T extends string> = {
   columns: string
   /** Dessin à gauche du texte sur téléphone, au-dessus sur grand écran. */
   rowOnMobile?: boolean
+  /** Dessin à gauche du texte quand les cases sont assez larges, pour une planche moins haute. */
+  rowOnDesktop?: boolean
 }
 
 /** Planche de choix d'un seul tenant, comme un nuancier de salon. Radios ou cases à cocher natives. */
@@ -32,6 +34,7 @@ export default function Board<T extends string>({
   error,
   columns,
   rowOnMobile = false,
+  rowOnDesktop = false,
 }: Props<T>) {
   const id = useId()
 
@@ -45,7 +48,9 @@ export default function Board<T extends string>({
         {options.map(({ value, label, detail, drawing }) => (
           <label
             key={value}
-            className={`case ${rowOnMobile ? 'max-sm:flex-row max-sm:items-center max-sm:text-left' : ''}`}
+            className={`case ${rowOnMobile ? 'max-sm:flex-row max-sm:items-center max-sm:text-left' : ''} ${
+              rowOnDesktop ? 'sm:max-lg:flex-row sm:max-lg:text-left xl:flex-row xl:text-left' : ''
+            }`}
           >
             <input
               type={multiple ? 'checkbox' : 'radio'}

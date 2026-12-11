@@ -6,6 +6,7 @@ import {
   type ApiEvent,
   type ApiOrder,
   type ApiRanking,
+  type ApiSimulation,
   type ApiTwin,
   type ClientEvent,
   type ClientProfile,
@@ -276,6 +277,30 @@ export async function fetchExample(signal: AbortSignal) {
   const [demo] = await request<{ client_id: string }[]>('GET', '/demo/clients', { signal })
   if (!demo) throw new Error('Aucune cliente de démonstration dans la base')
   return fetchSelection(demo.client_id, signal, 20)
+}
+
+/* ---------- Simulation « et si ? » ---------- */
+
+export type WhatIf = {
+  /** Produits supposés épuisés. */
+  soldOut: string[]
+  /** null = inchangé. */
+  weights: Weights | null
+  budget: number | null
+}
+
+/** Classement de cette personne si les choses changeaient. L'API calcule sur une copie : rien n'est enregistré. */
+export async function simulate(clientId: string, { soldOut, weights, budget }: WhatIf, signal: AbortSignal) {
+  const { after } = await request<ApiSimulation>('POST', '/simulate', {
+    signal,
+    body: {
+      client_id: clientId,
+      set_stock: Object.fromEntries(soldOut.map((id) => [id, 0])),
+      weights,
+      set_profile: budget === null ? null : { budget_max: budget },
+    },
+  })
+  return after.recommendations
 }
 
 /* ---------- Jumeau commercial ---------- */
