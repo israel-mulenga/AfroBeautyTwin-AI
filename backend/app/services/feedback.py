@@ -5,6 +5,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.jumeau_client import Client
+from app.models.jumeau_commercial import Order, OrderItemRow, OrderStatus
 from app.models.jumeau_produit import ProductTwinRow
 from app.models.feedback import Feedback
 from app.models.client_twin_row import ClientTwinRow
@@ -16,6 +17,41 @@ from app.event import _snapshot_client_twin, apply
 from app.reco.feedback import FeedbackItem, NewExclusion, exclusions_from_feedback
 from app.services.mappers import load_catalog_for_engine, to_client_twin
 from app.services.orders import EntityNotFoundError
+
+
+class FeedbackNotAllowedError(Exception):
+    """Un avis refusé pour une raison métier : le code est renvoyé tel quel à l'application."""
+
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
+
+
+async def check_purchase(
+    session: AsyncSession, client_id: UUID, product_id: str, order_id: UUID | None
+) -> None:
+    """On ne note qu'un produit acheté : dans une commande de cette cliente, non annulée."""
+    bought = (
+        select(Order.id)
+        .join(OrderItemRow, OrderItemRow.order_id == Order.id)
+        .where(
+            Order.client_id == client_id,
+            OrderItemRow.product_id == product_id,
+            Order.status != OrderStatus.cancelled,
+        )
+    )
+    if order_id is not None:
+        order = await session.get(Order, order_id)
+        if order is None or order.client_id != client_id:
+            raise FeedbackNotAllowedError("order_mismatch", "Cette commande n'est pas celle de cette cliente.")
+        bought = bought.where(Order.id == order_id)
+        missing = FeedbackNotAllowedError("order_mismatch", "Ce produit ne figure pas dans cette commande.")
+    else:
+        missing = FeedbackNotAllowedError(
+            "purchase_required", "Un avis ne peut porter que sur un produit que vous avez acheté."
+        )
+    if await session.scalar(bought.limit(1)) is None:
+        raise missing
 
 
 async def submit_feedback(
@@ -40,6 +76,8 @@ async def submit_feedback(
         product = await session.get(ProductTwinRow, product_id)
         if not product:
             raise EntityNotFoundError(f"Produit introuvable : {product_id}")
+
+        await check_purchase(session, client_id, product_id, order_id)
 
         # 1. Enregistrer l'événement feedback_submitted pour récupérer source_event_id
         event = FeedbackSubmitted(

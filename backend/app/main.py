@@ -1,3 +1,4 @@
+import logging
 from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.encoders import jsonable_encoder
@@ -21,6 +22,9 @@ from app.services.ingredients import INGREDIENTS
 from app.services.products import product_response
 from app.services.seed import DEMO_CLIENTS
 
+
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -67,6 +71,16 @@ async def handle_http_error(request, exc: StarletteHTTPException):
     if error.get("details") is not None:
         body["error"]["details"] = error["details"]
     return JSONResponse(status_code=exc.status_code, content=body, headers=exc.headers)
+
+
+@app.exception_handler(Exception)
+async def handle_unexpected_error(request, exc: Exception):
+    """Une erreur imprévue ne montre rien de ses causes (requête SQL, chemin de fichier…) : elle va au journal."""
+    logger.exception("Erreur inattendue sur %s %s", request.method, request.url.path)
+    return JSONResponse(
+        status_code=500,
+        content={"error": {"code": "internal_error", "message": "Une erreur inattendue est survenue. Réessayez dans un instant."}},
+    )
 
 
 @app.exception_handler(RequestValidationError)
