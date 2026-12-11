@@ -5,6 +5,17 @@ from uuid import UUID
 
 from app.core.database import AsyncSessionLocal, async_engine
 from app.event import apply
+# Enregistre tous les modeles : sans cela, ce script lance seul ne trouve pas Feedback, Order...
+from app.models import (  # noqa: F401
+    client_exclusion_row,
+    client_twin_row,
+    client_twin_version,
+    feedback,
+    jumeau_client,
+    jumeau_commercial,
+    jumeau_produit,
+    twin_event,
+)
 from app.models.jumeau_client import Client
 from app.models.jumeau_produit import ProductTwinRow
 from app.shemas.event.product import ProductUpserted
