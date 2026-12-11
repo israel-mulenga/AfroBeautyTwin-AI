@@ -31,8 +31,14 @@ function facts(profile: Profile): [string, string | null][] {
   ]
 }
 
-/** Moitié droite de l'écran : le jumeau prend forme au fil des réponses. */
-export default function TwinPanel({ profile }: { profile: Profile }) {
+type Props = {
+  profile: Profile
+  /** Ce que les avis lui ont appris, null tant que le jumeau n'est pas créé. */
+  learned: { products: string[]; ingredients: string[] } | null
+}
+
+/** Moitié droite de l'écran : le jumeau prend forme au fil des réponses, puis des avis. */
+export default function TwinPanel({ profile, learned }: Props) {
   const rows = facts(profile)
   const summary = [
     profile.hairType,
@@ -64,6 +70,20 @@ export default function TwinPanel({ profile }: { profile: Profile }) {
             </div>
           ))}
         </dl>
+        <p className="mt-4 max-w-[46ch]" aria-live="polite">
+          {learned && learned.products.length > 0 && (
+            <>
+              Depuis vos avis, il ne propose plus :{' '}
+              <span className="font-bold">{learned.products.join(', ')}</span>.
+              {learned.ingredients.length > 0 && (
+                <>
+                  {' '}
+                  Il se méfie de : <span className="font-bold">{learned.ingredients.join(', ')}</span>.
+                </>
+              )}
+            </>
+          )}
+        </p>
         <div className="mt-8 flex min-h-0 flex-1 items-end justify-center">
           <TwinPortrait hair={profile.hairType ?? undefined} className="h-full max-h-[620px] w-auto" />
         </div>
