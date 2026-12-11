@@ -46,7 +46,7 @@ export default function Loader<T>({ load, waiting, failure, children }: Props<T>
       <div className="max-w-[600px] py-10 lg:py-16" role="alert">
         <h1 className="text-4xl sm:text-5xl">{failure}</h1>
         <p className="mt-5 text-lg">
-          Le service ne répond pas. Vos réponses sont bien gardées : réessayez dans un instant.
+          Le service ne répond pas. Rien n’est perdu : réessayez dans un instant.
         </p>
         <button type="button" className="bouton mt-8 max-sm:w-full" onClick={retry}>
           Réessayer

@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import type { HistoryEntry } from '../lib/history'
+import { formatMoment } from '../lib/french'
 import { strandTile, type HairType } from '../lib/strands'
 
 // Une couleur de perle par origine, celles du logo : le jumeau, le produit, la personne
@@ -8,9 +9,6 @@ const BEADS: Record<HistoryEntry['kind'], string> = {
   achat: 'bg-aloe',
   avis: 'bg-bissap',
 }
-
-const formatDate = (date: string) =>
-  new Date(date).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 
 /** L'histoire du jumeau : une mèche de la personne, avec une perle par événement. */
 export default function TwinHistory({ entries, hair }: { entries: HistoryEntry[]; hair: HairType }) {
@@ -34,7 +32,7 @@ export default function TwinHistory({ entries, hair }: { entries: HistoryEntry[]
           />
           <h3 className="titre text-xl">{title}</h3>
           <p className="text-sm text-indigo-doux">
-            {formatDate(date)}
+            {formatMoment(date)}
             {version !== null && `, version ${version} du jumeau`}
           </p>
           {details.map((detail) => (

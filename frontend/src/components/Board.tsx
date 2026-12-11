@@ -3,7 +3,7 @@ import { useId, type ReactNode } from 'react'
 export type BoardOption<T extends string> = {
   value: T
   label: string
-  detail: string
+  detail?: string
   drawing?: ReactNode
 }
 
@@ -58,7 +58,7 @@ export default function Board<T extends string>({
             {drawing ?? <span className={`marque ${multiple ? 'carree' : ''}`} aria-hidden="true" />}
             <span>
               <span className="block font-bold">{label}</span>
-              <span className="case-detail block text-sm leading-snug">{detail}</span>
+              {detail && <span className="case-detail block text-sm leading-snug">{detail}</span>}
             </span>
           </label>
         ))}

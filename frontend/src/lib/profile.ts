@@ -91,7 +91,8 @@ const OTHER_INGREDIENTS: Ingredient[] = [
 
 const KNOWN_INGREDIENTS = [...COMMON_INGREDIENTS, ...OTHER_INGREDIENTS]
 
-const plain = (text: string) =>
+/** Sans accents ni majuscules, pour comparer deux textes. */
+export const plainText = (text: string) =>
   text
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
@@ -104,7 +105,7 @@ const mentions = (text: string, id: string) =>
 
 /** « Beurre de karité » → « karite ». Un ingrédient inconnu garde le texte saisi. */
 export function resolveIngredient(text: string): string {
-  const value = plain(text)
+  const value = plainText(text)
   return KNOWN_INGREDIENTS.find(({ id }) => mentions(value, id))?.id ?? value
 }
 
@@ -149,7 +150,7 @@ function toInci(text: string): string {
   const value = text.trim().toLowerCase()
   if (value === 'eau') return 'aqua'
   if (KNOWN_INGREDIENTS.some(({ terms }) => terms.some((term) => value.includes(term)))) return value
-  const name = plain(value).replace('’', "'")
+  const name = plainText(value).replace('’', "'")
   const known = KNOWN_INGREDIENTS.find(({ id }) => AMBIGUOUS[id]?.test(name) ?? mentions(name, id))
   return known?.inci ?? value
 }
@@ -159,7 +160,7 @@ export function parseIngredients(text: string): string[] {
   const items = text
     .replace(/^\s*ingr[ée]dients?\s*:/i, '')
     .split(/[;\n•]|,(?!\d)/) // la virgule de « 1,2-hexanediol » ne sépare rien
-    .map((item) => toInci(item.replace(/\.\s*$/, '')))
+    .map((item) => toInci(item.replace(/(?<!denat)\.\s*$/i, ''))) // point final, pas « alcohol denat. »
   return [...new Set(items)].filter(Boolean)
 }
 

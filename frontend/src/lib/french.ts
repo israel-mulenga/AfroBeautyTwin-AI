@@ -34,6 +34,10 @@ const WORDS: Record<string, string> = {
   verifiee: 'vérifiée',
 }
 
+/** « 11 décembre à 14:05 » */
+export const formatMoment = (date: string) =>
+  new Date(date).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 export function withAccents(text: string): string {
