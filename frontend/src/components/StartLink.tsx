@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { useProfile } from '../lib/profileStore'
 
-/** Action principale : créer son jumeau, retrouver ses soins s'il existe déjà, ou rouvrir le salon. */
+/** Action principale : ouvrir son espace, puis créer son jumeau, puis retrouver ses soins. */
 export default function StartLink({ className = '' }: { className?: string }) {
   const { session, created } = useProfile()
   const [to, label] =
@@ -9,7 +9,9 @@ export default function StartLink({ className = '' }: { className?: string }) {
       ? ['/salon', 'Ouvrir le tableau de bord']
       : created
         ? ['/soins', 'Voir mes soins']
-        : ['/profil', 'Créer mon jumeau']
+        : session
+          ? ['/profil', 'Créer mon jumeau']
+          : ['/inscription', 'Créer mon espace']
   return (
     <Link to={to} className={`bouton ${className}`}>
       {label}

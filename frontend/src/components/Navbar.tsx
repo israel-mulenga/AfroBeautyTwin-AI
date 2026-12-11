@@ -11,14 +11,13 @@ const PUBLIC: Menu = {
     { to: '/', label: 'Accueil' },
     { to: '/comment-ca-marche', label: 'Comment ça marche' },
     { to: '/les-trois-jumeaux', label: 'Les trois jumeaux' },
-    { to: '/connexion', label: 'Se connecter' },
   ],
-  action: { to: '/inscription', label: 'Créer mon jumeau' },
+  action: { to: '/connexion', label: 'Se connecter' },
 }
 
 /** Connexion faite, jumeau pas encore créé. */
 const NEWCOMER: Menu = {
-  pages: PUBLIC.pages.slice(0, 3),
+  pages: PUBLIC.pages,
   action: { to: '/profil', label: 'Créer mon jumeau' },
 }
 
