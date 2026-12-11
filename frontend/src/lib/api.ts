@@ -1,7 +1,19 @@
 // Appels à l'API FastAPI. Les routes qu'elle ne sert pas encore sont jouées par src/mocks.
 import { handle } from '../mocks/server'
-import { ApiError, type Product, type Recommendation, type Weights } from './contract'
-import { ingredientLabel, ingredientTerms, toClientTwin, type Profile } from './profile'
+import {
+  ApiError,
+  type ClientTwinState,
+  type Product,
+  type Recommendation,
+  type Weights,
+} from './contract'
+import {
+  ingredientLabel,
+  ingredientTerms,
+  toClientProfile,
+  toClientTwin,
+  type Profile,
+} from './profile'
 
 export type Selection = {
   best: { recommendation: Recommendation; product: Product }[]
@@ -40,6 +52,22 @@ async function request<T>(
   })
   if (!response.ok) throw new ApiError(response.status, `${method} ${path} : réponse ${response.status}`)
   return response.json()
+}
+
+/** Crée le jumeau, ou met à jour celui qui existe. Renvoie son identifiant. */
+export async function saveTwin(clientId: string | null, profile: Profile): Promise<string> {
+  const body = toClientProfile(profile)
+  if (clientId) {
+    try {
+      await request('PUT', `/clients/${clientId}/profile`, { body })
+      return clientId
+    } catch (error) {
+      // Base remise à zéro : le jumeau n'existe plus, on le recrée
+      if (!(error instanceof ApiError && error.status === 404)) throw error
+    }
+  }
+  const created = await request<ClientTwinState>('POST', '/clients', { body })
+  return created.client_id
 }
 
 /** Explique un refus du moteur. C'est lui qui décide : ici on retrouve seulement le motif. */

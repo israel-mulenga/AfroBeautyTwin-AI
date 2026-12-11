@@ -32,7 +32,7 @@ L'API demande PostgreSQL : elle se lance avec Docker depuis la racine du dépôt
 | `src/lib/contract.ts` | Formes échangées avec l'API |
 | `src/lib/profile.ts` | Règles du profil et traduction vers le `ClientTwin` du moteur |
 | `src/lib/api.ts` | Appels à l'API, trois meilleurs produits et motifs d'exclusion |
-| `src/lib/profileStore.ts` | Profil gardé sur l'appareil, en attendant `POST /clients` (tâche G4) |
+| `src/lib/profileStore.ts` | Réponses gardées sur l'appareil et identifiant du jumeau |
 | `src/lib/strands.ts` | Dessin des mèches, de 3A à 4C |
 
 L'écran reprend le logo : la personne répond à gauche, son jumeau se construit à droite.

@@ -1,16 +1,18 @@
-// Profil en cours, gardé sur l'appareil. À relier à POST /clients et PUT /clients/{id}/profile (tâche G4).
+// Réponses en cours, gardées sur l'appareil, et identifiant du jumeau une fois qu'il est créé.
 import { useSyncExternalStore } from 'react'
 import { EMPTY_PROFILE, type Profile } from './profile'
 import { readStored, writeStored } from './storage'
 
-type State = { profile: Profile; created: boolean }
+type State = { profile: Profile; clientId: string | null }
 
 const KEY = 'afrobeautytwin.profil'
-const initial: State = { profile: EMPTY_PROFILE, created: false }
+const initial: State = { profile: EMPTY_PROFILE, clientId: null }
 
 function load(): State {
   const saved = readStored<Partial<State>>(KEY)
-  return saved ? { profile: { ...EMPTY_PROFILE, ...saved.profile }, created: !!saved.created } : initial
+  return saved
+    ? { profile: { ...EMPTY_PROFILE, ...saved.profile }, clientId: saved.clientId ?? null }
+    : initial
 }
 
 let state = load()
@@ -27,8 +29,12 @@ const subscribe = (notify: () => void) => {
   return () => listeners.delete(notify)
 }
 
-export const useProfile = () => useSyncExternalStore(subscribe, () => state)
+export function useProfile() {
+  const current = useSyncExternalStore(subscribe, () => state)
+  return { ...current, created: current.clientId !== null }
+}
+
 export const updateProfile = (patch: Partial<Profile>) =>
   set({ ...state, profile: { ...state.profile, ...patch } })
-export const markCreated = () => set({ ...state, created: true })
+export const markCreated = (clientId: string) => set({ ...state, clientId })
 export const resetProfile = () => set(initial)

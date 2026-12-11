@@ -1,6 +1,7 @@
 import { Link, Navigate, useNavigate } from 'react-router'
 import { firstIncompleteStep, ingredientLabel } from '../lib/profile'
 import { resetProfile, useProfile } from '../lib/profileStore'
+import { resetMocks } from '../mocks/server'
 
 export default function Twin() {
   const { profile, created } = useProfile()
@@ -12,6 +13,7 @@ export default function Twin() {
     if (!window.confirm('Effacer votre jumeau et toutes vos réponses ?')) return
     navigate('/')
     resetProfile()
+    resetMocks() // l'historique et les stocks simulés repartent aussi de zéro
   }
 
   return (

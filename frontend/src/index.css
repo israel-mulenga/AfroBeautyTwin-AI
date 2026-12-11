@@ -81,6 +81,11 @@
     background: var(--color-bissap-fonce);
   }
 
+  .bouton:disabled {
+    background: var(--color-indigo-doux);
+    cursor: default;
+  }
+
   .lien {
     display: inline-flex;
     align-items: center;

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import CombProgress from '../components/CombProgress'
+import { saveTwin } from '../lib/api'
 import { STEPS, stepErrors, type Errors, type StepSlug } from '../lib/profile'
 import { markCreated, useProfile } from '../lib/profileStore'
 import { GoalsStep, HairStep, ReviewStep, SkinStep } from './steps'
@@ -27,10 +28,11 @@ export default function ProfileWizard() {
 }
 
 function WizardStep({ slug, index }: { slug: StepSlug; index: number }) {
-  const { profile } = useProfile()
+  const { profile, clientId, created } = useProfile()
   const navigate = useNavigate()
   const review = useLocation().state?.review === true
   const [submitted, setSubmitted] = useState(false)
+  const [saving, setSaving] = useState<'non' | 'en cours' | 'échec'>('non')
   const title = useRef<HTMLHeadingElement>(null)
   const form = useRef<HTMLFormElement>(null)
   const { title: heading, Step } = CONTENT[slug]
@@ -43,7 +45,7 @@ function WizardStep({ slug, index }: { slug: StepSlug; index: number }) {
     title.current?.focus({ preventScroll: true })
   }, [])
 
-  function submit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault()
     if (Object.keys(stepErrors(slug, profile)).length > 0) {
       setSubmitted(true)
@@ -55,11 +57,17 @@ function WizardStep({ slug, index }: { slug: StepSlug; index: number }) {
       )
       return
     }
-    if (last) {
-      markCreated()
-      navigate('/jumeau')
-    } else {
+    if (!last) {
       navigate(`/profil/${review ? 'bilan' : STEPS[index + 1].slug}`)
+      return
+    }
+    setSaving('en cours')
+    try {
+      markCreated(await saveTwin(clientId, profile))
+      navigate('/jumeau')
+    } catch (error) {
+      console.error(error)
+      setSaving('échec')
     }
   }
 
@@ -73,12 +81,22 @@ function WizardStep({ slug, index }: { slug: StepSlug; index: number }) {
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-9">
         <Step profile={profile} errors={errors} />
       </div>
+      <p className="erreur mt-8" role="alert">
+        {saving === 'échec' &&
+          'Votre jumeau n’a pas pu être enregistré. Vos réponses sont gardées : réessayez dans un instant.'}
+      </p>
       <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
         <Link to={index === 0 ? '/' : `/profil/${review ? 'bilan' : STEPS[index - 1].slug}`} className="lien">
           Retour
         </Link>
-        <button className="bouton">
-          {last ? 'Créer mon jumeau' : review ? 'Revenir au bilan' : 'Continuer'}
+        <button className="bouton" disabled={saving === 'en cours'}>
+          {last
+            ? created
+              ? 'Mettre à jour mon jumeau'
+              : 'Créer mon jumeau'
+            : review
+              ? 'Revenir au bilan'
+              : 'Continuer'}
         </button>
       </div>
     </form>
