@@ -12,13 +12,13 @@ services:
   api:
     build: ./backend
     env_file: .env
+    command: ["sh", "-c", "python -m alembic upgrade head && python -m app.services.seed && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"]
     depends_on:
       db:
         condition: service_healthy
     ports:
       - "8000:8000"
     # En developpement : le code est monte dans le conteneur et uvicorn recharge a chaque modification.
-    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
     volumes:
       - ./backend:/app
     healthcheck:
