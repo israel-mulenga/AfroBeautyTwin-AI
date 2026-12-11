@@ -1,9 +1,9 @@
 import { useCallback } from 'react'
 import { Link, Navigate } from 'react-router'
+import ExcludedProducts from '../components/ExcludedProducts'
 import Loader from '../components/Loader'
 import RankedProduct from '../components/RankedProduct'
 import { fetchSelection, type Selection } from '../lib/api'
-import { withAccents } from '../lib/french'
 import { firstIncompleteStep, type Profile } from '../lib/profile'
 import { useProfile } from '../lib/profileStore'
 
@@ -65,18 +65,7 @@ function Results({ selection, profile, clientId }: ResultsProps) {
         </ol>
       )}
 
-      {excluded.length > 0 && (
-        <section className="mt-10">
-          <h2 className="text-2xl">Écartés pour vous</h2>
-          <ul className="mt-3 grid gap-2">
-            {excluded.map(({ product, reason }) => (
-              <li key={product.id}>
-                <span className="font-bold">{withAccents(product.name)}</span>, {reason}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {excluded.length > 0 && <ExcludedProducts excluded={excluded} />}
 
       <Link to="/profil/bilan" className="lien mt-8">
         Modifier mon profil

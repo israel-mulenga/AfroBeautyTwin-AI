@@ -9,10 +9,9 @@ import {
   type Recommendation,
   type Weights,
 } from './contract'
-import { withAccents } from './french'
 import type { TwinView } from './history'
 import {
-  inciLabel,
+  inciName,
   ingredientLabel,
   ingredientTerms,
   toClientProfile,
@@ -26,7 +25,14 @@ export type Selection = {
   best: { recommendation: Recommendation; product: Product }[]
   /** Nombre de produits du catalogue comparés. */
   compared: number
-  excluded: { product: Product; reason: string }[]
+  excluded: ExcludedProduct[]
+}
+
+export type ExcludedProduct = {
+  product: Product
+  motive: 'avis' | 'évité' | 'suspect' | 'rupture' | 'inconnu'
+  /** Ingrédients en cause, quand c'est le motif. */
+  detail: string | null
 }
 
 export const WEIGHTS: Weights = { w1: 0.5, w2: 0.2, w3: 0.3 }
@@ -114,27 +120,21 @@ const suspectIngredients = ({ exclusions }: Learned) =>
   exclusions.filter(({ kind }) => kind === 'avoid_ingredient')
 
 /** Explique un refus. C'est le moteur qui décide : ici on retrouve seulement le motif. */
-function exclusionReason(product: Product, products: Product[], profile: Profile, learned: Learned): string {
-  if (isAvoided(learned, product)) return 'suite à votre avis : irritation signalée'
-  if (product.stock <= 0) return 'en rupture de stock'
+function exclusionReason(product: Product, profile: Profile, learned: Learned): Omit<ExcludedProduct, 'product'> {
+  if (isAvoided(learned, product)) return { motive: 'avis', detail: null }
+  if (product.stock <= 0) return { motive: 'rupture', detail: null }
 
   const contains = (term: string) =>
     product.ingredients?.some((ingredient) => ingredient.toLowerCase().includes(term))
   const declared = profile.avoid.filter((item) => ingredientTerms(item).some(contains))
   if (declared.length > 0) {
-    return `contient un ingrédient à éviter : ${declared.map(ingredientLabel).join(', ').toLowerCase()}`
+    return { motive: 'évité', detail: declared.map(ingredientLabel).join(', ').toLowerCase() }
   }
-
   const suspects = suspectIngredients(learned).filter(({ value }) => contains(value))
   if (suspects.length > 0) {
-    const source = learned.events.find(({ id }) => id === suspects[0].source_event_id)
-    const origin =
-      source?.type === 'feedback_submitted' &&
-      products.find(({ id }) => id === source.payload.product_id)?.name
-    const names = suspects.map(({ value }) => inciLabel(value)).join(', ')
-    return `contient un ingrédient suspect depuis votre avis${origin ? ` sur « ${withAccents(origin)} »` : ''} : ${names}`
+    return { motive: 'suspect', detail: suspects.map(({ value }) => inciName(value)).join(', ') }
   }
-  return 'motif non précisé par le moteur'
+  return { motive: 'inconnu', detail: null }
 }
 
 export function buildSelection(
@@ -158,7 +158,7 @@ export function buildSelection(
     compared: products.length,
     excluded: products
       .filter(({ id }) => !eligibleIds.has(id))
-      .map((product) => ({ product, reason: exclusionReason(product, products, profile, learned) })),
+      .map((product) => ({ product, ...exclusionReason(product, profile, learned) })),
   }
 }
 

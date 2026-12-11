@@ -56,10 +56,10 @@ describe('sélection', () => {
       profile,
       nothingLearned,
     )
-    expect(excluded.map(({ reason }) => reason)).toEqual([
-      'en rupture de stock',
-      'contient un ingrédient à éviter : karité',
-      'motif non précisé par le moteur',
+    expect(excluded.map(({ motive, detail }) => [motive, detail])).toEqual([
+      ['rupture', null],
+      ['évité', 'karité'],
+      ['inconnu', null],
     ])
   })
 
@@ -102,18 +102,14 @@ describe('boucle de retour, avec les mocks', () => {
     expect(after.best).toHaveLength(3)
     expect(ids(after.best)[0]).toBe('p05')
     expect(ids(after.excluded)).toEqual(expect.arrayContaining(['p01', 'p09']))
-    expect(after.excluded.find(({ product }) => product.id === 'p01')?.reason).toBe(
-      'suite à votre avis : irritation signalée',
-    )
+    expect(after.excluded.find(({ product }) => product.id === 'p01')?.motive).toBe('avis')
   })
 
   it('explique un ingrédient devenu suspect', async () => {
     const id = await saveTwin(null, aicha)
     await sendFeedback(id, { product_id: 'p01', rating: 1, irritation: true })
     const { excluded } = await fetchSelection(id, aicha, signal)
-    expect(excluded.find(({ product }) => product.id === 'p05')?.reason).toBe(
-      'contient un ingrédient suspect depuis votre avis sur « Crème hydratante karité » : eau (aqua)',
-    )
+    expect(excluded.find(({ product }) => product.id === 'p05')).toMatchObject({ motive: 'suspect', detail: 'eau' })
   })
 
   it('recrée le jumeau si la base a été remise à zéro', async () => {
