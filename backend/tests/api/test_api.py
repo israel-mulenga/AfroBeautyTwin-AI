@@ -78,7 +78,16 @@ def test_order_above_stock_is_refused_and_changes_nothing(api, cid):
 
 # --- boucle de rétroaction : le scénario de la démo ---------------------------------------------
 
+def buy(api, cid, product_id):
+    """Un avis suppose un achat. On réapprovisionne d'une unité d'abord : les tests ne vident pas le stock."""
+    assert api.post("/stock/restock", json={"product_id": product_id, "qty": 1}).status_code == 200
+    r = api.post("/orders", json={"client_id": cid, "items": [{"product_id": product_id, "qty": 1}]})
+    assert r.status_code == 201, r.text
+    return r.json()["order_id"]
+
+
 def irritate(api, cid, product_id, rating=1):
+    buy(api, cid, product_id)
     r = api.post("/feedback", json={"client_id": cid, "product_id": product_id, "rating": rating, "irritation": True})
     assert r.status_code == 201, r.text
     return r.json()
@@ -141,7 +150,7 @@ def test_repeating_an_irritation_changes_nothing(api, cid):
 
 
 def test_irritation_is_recorded_in_the_twin_history(api, cid):
-    api.post("/feedback", json={"client_id": cid, "product_id": "p01", "rating": 1, "irritation": True})
+    irritate(api, cid, "p01")
     twin = api.get(f"/twins/client/{cid}").json()
     assert [v["version"] for v in twin["versions"]] == [1, 2]
     assert "feedback_submitted" in {e["type"] for e in twin["recent_events"]}
@@ -149,9 +158,78 @@ def test_irritation_is_recorded_in_the_twin_history(api, cid):
 
 
 def test_feedback_without_irritation_creates_no_exclusion(api, cid):
+    buy(api, cid, "p01")
     r = api.post("/feedback", json={"client_id": cid, "product_id": "p01", "rating": 2, "irritation": False})
     assert r.status_code == 201 and r.json()["new_exclusions"] == []
     assert "p01" in {x["product_id"] for x in recs(api, cid)["recommendations"]}
+
+
+# --- un avis suppose un achat ---------------------------------------------------------------------
+
+def test_feedback_needs_a_purchase(api, cid):
+    r = api.post("/feedback", json={"client_id": cid, "product_id": "p01", "rating": 1, "irritation": True})
+    assert r.status_code == 422 and r.json()["error"]["code"] == "purchase_required"
+    assert "avoid_product" not in {x["kind"] for x in api.get(f"/twins/client/{cid}").json()["twin"]["exclusions"]}
+
+
+def test_feedback_is_accepted_after_the_purchase_and_ties_to_the_order(api, cid):
+    order_id = buy(api, cid, "p01")
+    r = api.post("/feedback", json={"client_id": cid, "product_id": "p01", "order_id": order_id, "rating": 4})
+    assert r.status_code == 201, r.text
+
+
+def test_feedback_on_another_clients_order_is_refused(api, cid):
+    other = api.post("/clients", json={**AICHA, "display_name": "Autre (test)"}).json()["client_id"]
+    order_id = buy(api, other, "p01")
+    r = api.post("/feedback", json={"client_id": cid, "product_id": "p01", "order_id": order_id, "rating": 1})
+    assert r.status_code == 422 and r.json()["error"]["code"] == "order_mismatch"
+
+
+def test_feedback_on_a_product_missing_from_the_order_is_refused(api, cid):
+    order_id = buy(api, cid, "p01")
+    r = api.post("/feedback", json={"client_id": cid, "product_id": "p05", "order_id": order_id, "rating": 1})
+    assert r.status_code == 422 and r.json()["error"]["code"] == "order_mismatch"
+
+
+def test_a_cancelled_order_is_not_a_purchase(api, cid):
+    order_id = buy(api, cid, "p01")
+    assert api.post(f"/orders/{order_id}/cancel").status_code == 200
+    r = api.post("/feedback", json={"client_id": cid, "product_id": "p01", "rating": 1})
+    assert r.status_code == 422 and r.json()["error"]["code"] == "purchase_required"
+
+
+# --- erreurs claires, jamais de message interne -------------------------------------------------------
+
+def test_an_unknown_ingredient_is_a_422_not_a_400(api):
+    r = api.post("/clients", json={**AICHA, "allergies": ["ingredient-inconnu"]})
+    assert r.status_code == 422 and r.json()["error"]["code"] == "validation_error"
+    assert "ingredient-inconnu" in r.json()["error"]["message"]
+
+
+def test_updating_an_unknown_client_is_a_404(api):
+    r = api.put("/clients/00000000-0000-4000-8000-0000000000fe/profile", json={"budget_max": 15})
+    assert r.status_code == 404 and r.json()["error"]["code"] == "not_found"
+
+
+def test_updating_with_an_unknown_ingredient_is_a_422(api, cid):
+    r = api.put(f"/clients/{cid}/profile", json={"allergies": ["ingredient-inconnu"]})
+    assert r.status_code == 422 and r.json()["error"]["code"] == "validation_error"
+
+
+def test_an_unexpected_failure_reveals_nothing(api, monkeypatch):
+    """Une panne imprévue (ici, la base qui refuse) ne doit montrer ni requête SQL ni détail technique."""
+    from fastapi.testclient import TestClient
+
+    from app.api.v1.endpoints import clients
+    from app.main import app
+
+    async def broken(*_args, **_kwargs):
+        raise RuntimeError("INSERT INTO clients ... mot de passe secret")
+
+    monkeypatch.setattr(clients, "apply", broken)
+    r = TestClient(app, raise_server_exceptions=False).post("/clients", json=AICHA)
+    assert r.status_code == 500 and r.json()["error"]["code"] == "internal_error"
+    assert "INSERT" not in r.text and "secret" not in r.text
 
 
 # --- simulation ----------------------------------------------------------------------------------
