@@ -1,13 +1,12 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router'
+import { Link, Navigate, useNavigate, useOutletContext, useParams } from 'react-router'
 import ArticlePanel from '../components/ArticlePanel'
 import Board, { type BoardOption } from '../components/Board'
 import Field from '../components/Field'
-import Loader from '../components/Loader'
 import ProductFigure from '../components/ProductFigure'
 import Split from '../components/Split'
 import StrandSample from '../components/StrandSample'
-import { fetchProducts, saveProduct } from '../lib/api'
+import { saveProduct, type SalonView } from '../lib/api'
 import { CATEGORIES, EMPTY_DRAFT, POROSITIES, draftErrors, toDraft, toSheet, type Draft, type DraftErrors } from '../lib/article'
 import type { Product } from '../lib/contract'
 import { withAccents } from '../lib/french'
@@ -42,16 +41,10 @@ const evidenceOptions: BoardOption<string>[] = [
 /** Fiche d'un article, nouveau ou déjà en rayon. */
 export default function Article() {
   const { productId } = useParams()
-
-  return (
-    <Loader load={fetchProducts} waiting="La fiche arrive…" failure="La fiche n’a pas pu être chargée.">
-      {(products) => {
-        const product = productId ? products.find(({ id }) => id === productId) : null
-        if (product === undefined) return <Navigate to="/salon/articles" replace />
-        return <ArticleForm key={productId} product={product} />
-      }}
-    </Loader>
-  )
+  const { products } = useOutletContext<SalonView>()
+  const product = productId ? products.find(({ id }) => id === productId) : null
+  if (product === undefined) return <Navigate to="/salon/articles" replace />
+  return <ArticleForm key={productId} product={product} />
 }
 
 function ArticleForm({ product }: { product: Product | null }) {
@@ -112,7 +105,7 @@ function ArticleForm({ product }: { product: Product | null }) {
             selected={draft.category ? [draft.category] : []}
             onToggle={(category) => change({ category })}
             error={errors.category}
-            columns="grid-cols-3 md:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6 [&>:last-child]:col-span-2"
+            columns="grid-cols-3 md:grid-cols-6 lg:grid-cols-3 2xl:grid-cols-6 [&>:last-child]:col-span-2"
           />
           <div className="flex flex-wrap items-start gap-x-12 gap-y-9">
             <Field
@@ -144,7 +137,7 @@ function ArticleForm({ product }: { product: Product | null }) {
               selected={draft.hairTypes}
               onToggle={(type) => change({ hairTypes: toggle(draft.hairTypes, type) })}
               error={errors.hairTypes}
-              columns="grid-cols-3 sm:grid-cols-6"
+              columns="grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 2xl:grid-cols-6"
               multiple
             />
             <Check

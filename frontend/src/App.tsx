@@ -42,9 +42,9 @@ export default function App() {
             <Route element={<SalonLayout />}>
               <Route index element={<Dashboard />} />
               <Route path="articles" element={<Articles />} />
+              <Route path="articles/nouveau" element={<Article />} />
+              <Route path="articles/:productId" element={<Article />} />
             </Route>
-            <Route path="articles/nouveau" element={<Article />} />
-            <Route path="articles/:productId" element={<Article />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

@@ -1,18 +1,18 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
-import { restock } from '../lib/api'
 import { withAccents } from '../lib/french'
 import { formatPrice } from '../lib/profile'
 import { plural, type StockLine } from '../lib/salon'
 import ProductFigure from './ProductFigure'
+import Restock from './Restock'
 
-/** Articles du salon. Ceux qui manquent se réassortissent sans ouvrir leur fiche. */
+/** Articles du salon. Ceux qui manquent se réapprovisionnent sans ouvrir leur fiche. */
 export default function ArticleList({ lines }: { lines: StockLine[] }) {
   const [message, setMessage] = useState('')
 
   return (
     <>
-      {/* Reste affiché même quand l'article, réassorti, quitte la liste */}
+      {/* Reste affiché même quand l'article, réapprovisionné, quitte la liste */}
       <p role="status" className="min-h-7 font-bold">
         {message}
       </p>
@@ -54,54 +54,5 @@ function Article({ line: { product, low, sold }, onRestocked }: Props) {
         </Link>
       </div>
     </li>
-  )
-}
-
-function Restock({ productId, name, onDone }: { productId: string; name: string; onDone: (message: string) => void }) {
-  const [quantity, setQuantity] = useState('10')
-  const [error, setError] = useState('')
-  const [sending, setSending] = useState(false)
-  const id = useId()
-
-  async function submit(event: FormEvent) {
-    event.preventDefault()
-    const received = /^\d+$/.test(quantity.trim()) ? Number(quantity) : 0
-    if (received === 0) return setError('Écrivez une quantité.')
-    setError('')
-    setSending(true)
-    try {
-      await restock(productId, received)
-      onDone(`${name} : ${plural(received, 'article reçu', 'articles reçus')}.`)
-    } catch (failure) {
-      console.error(failure)
-      setError('Réessayez dans un instant.')
-    }
-    setSending(false)
-  }
-
-  return (
-    <form onSubmit={submit} noValidate>
-      <div className="flex gap-2">
-        <label htmlFor={id} className="sr-only">
-          Quantité reçue : {name}
-        </label>
-        <input
-          id={id}
-          className="champ w-16 px-2 text-center"
-          inputMode="numeric"
-          autoComplete="off"
-          value={quantity}
-          aria-invalid={!!error}
-          aria-describedby={`${id}-erreur`}
-          onChange={(event) => setQuantity(event.target.value)}
-        />
-        <button className="champ px-4 font-bold hover:border-indigo" aria-label={`Réassortir : ${name}`} disabled={sending}>
-          Réassortir
-        </button>
-      </div>
-      <p id={`${id}-erreur`} className="erreur" role="alert">
-        {error}
-      </p>
-    </form>
   )
 }

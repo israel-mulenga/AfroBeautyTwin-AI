@@ -44,6 +44,7 @@ type State = {
 export const MOCKS_KEY = 'afrobeautytwin.mocks.2'
 export const SALON_DEMO_CODE = '2026'
 const LOW_STOCK = 5
+const RECENT_ORDERS = 15
 const WEEK = 7 * 24 * 60 * 60 * 1000
 const DEFAULT_WEIGHTS: Weights = { w1: 0.5, w2: 0.2, w3: 0.3 }
 
@@ -124,27 +125,42 @@ function readClientTwin(state: State, id: string): ClientTwinState {
   return { ...client, events }
 }
 
-function readCommercialTwin({ stock, orders, clients }: State): CommercialTwinState {
+function readCommercialTwin({ products, stock, orders, clients }: State): CommercialTwinState {
   const recent = orders.filter(
     ({ status, created_at }) => status !== 'cancelled' && Date.now() - Date.parse(created_at) < WEEK,
   )
+  const inventory = products.map(({ id, name, price }) => {
+    const quantity = stock[id]
+    const sales_7d = recent
+      .flatMap(({ items }) => items)
+      .filter((item) => item.product_id === id)
+      .reduce((sum, { qty }) => sum + qty, 0)
+    return {
+      product_id: id,
+      name,
+      price,
+      quantity,
+      low_stock_threshold: LOW_STOCK,
+      low_stock: quantity <= LOW_STOCK,
+      sales_7d,
+      days_of_stock: sales_7d > 0 ? Math.round((quantity / (sales_7d / 7)) * 10) / 10 : null,
+    }
+  })
   return {
-    inventory: Object.entries(stock).map(([product_id, quantity]) => {
-      const sold = recent
-        .flatMap(({ items }) => items)
-        .filter((item) => item.product_id === product_id)
-        .reduce((sum, { qty }) => sum + qty, 0)
-      return {
-        product_id,
-        quantity,
-        low_stock: quantity <= LOW_STOCK,
-        sold_7_days: sold,
-        days_left: sold > 0 ? quantity / (sold / 7) : null,
-      }
-    }),
-    orders: orders
+    inventory,
+    recent_orders: orders
       .toReversed()
-      .map((order) => ({ ...order, client_name: clients[order.client_id]?.name ?? 'Compte effacé' })),
+      .slice(0, RECENT_ORDERS)
+      .map(({ id, client_id, status, total, created_at, items }) => ({
+        order_id: id,
+        client_id,
+        status,
+        total,
+        created_at,
+        client_name: clients[client_id]?.name ?? 'Compte effacé',
+        items: items.map(({ product_id, qty }) => ({ product_id, qty })),
+      })),
+    low_stock_count: inventory.filter(({ low_stock }) => low_stock).length,
   }
 }
 

@@ -122,7 +122,7 @@ export async function sendFeedback(clientId: string, feedback: Feedback) {
   notifyTwinChange()
 }
 
-export const fetchProducts = (signal: AbortSignal) => request<Product[]>('GET', '/products', { signal })
+const fetchProducts = (signal: AbortSignal) => request<Product[]>('GET', '/products', { signal })
 const fetchTwin = (clientId: string, signal: AbortSignal) =>
   request<ClientTwinState>('GET', `/twins/client/${clientId}`, { signal })
 

@@ -1,0 +1,111 @@
+import { useState } from 'react'
+import { Link } from 'react-router'
+import { withAccents } from '../lib/french'
+import { byUrgency, type StockLine } from '../lib/salon'
+import Restock from './Restock'
+import StockState from './StockState'
+
+const SHOWN = 10
+const COLUMNS = ['Produit', 'Stock', 'Seuil', 'État', 'Vendus en 7\u00a0jours', 'Jours restants']
+
+/**
+ * Stock du salon, ce qui manque en premier. Sur téléphone, chaque ligne se replie en fiche : les rôles
+ * sont écrits, car un tableau affiché autrement perd les siens.
+ */
+export default function StockTable({ lines }: { lines: StockLine[] }) {
+  const [onlyLow, setOnlyLow] = useState(false)
+  const [all, setAll] = useState(false)
+  const [message, setMessage] = useState('')
+  const found = lines.filter(({ low }) => low || !onlyLow).sort(byUrgency)
+  const shown = all ? found : found.slice(0, SHOWN)
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-x-8">
+        <label className="coche">
+          <input type="checkbox" checked={onlyLow} onChange={() => setOnlyLow(!onlyLow)} />
+          <span>Stock bas seulement</span>
+        </label>
+        {/* Reste affiché même quand l'article, réapprovisionné, change de place */}
+        <p role="status" className="font-bold">
+          {message}
+        </p>
+      </div>
+      {found.length === 0 ? (
+        <p className="mt-3">Rien ne manque en rayon.</p>
+      ) : (
+        <table role="table" className="stock mt-2">
+          <thead role="rowgroup">
+            <tr role="row">
+              {COLUMNS.map((label) => (
+                <th key={label} role="columnheader" scope="col">
+                  {label}
+                </th>
+              ))}
+              <th role="columnheader" scope="col">
+                <span className="sr-only">Réapprovisionner</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            {shown.map((line) => (
+              <Row key={line.product.id} line={line} onRestocked={setMessage} />
+            ))}
+          </tbody>
+        </table>
+      )}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-8 gap-y-1">
+        {found.length > SHOWN && (
+          <button type="button" className="lien" aria-expanded={all} onClick={() => setAll(!all)}>
+            {all ? `Voir les ${SHOWN} premiers` : `Voir les ${found.length} produits`}
+          </button>
+        )}
+        <p className="text-sm text-indigo-doux">
+          Jours restants : au rythme des ventes des 7 derniers jours, inconnu sans vente.
+        </p>
+      </div>
+    </>
+  )
+}
+
+function Row({ line, onRestocked }: { line: StockLine; onRestocked: (message: string) => void }) {
+  const { product, low, threshold, sold, daysLeft } = line
+  const name = withAccents(product.name)
+
+  return (
+    <tr role="row">
+      <th role="rowheader" scope="row">
+        <Link to={`/salon/articles/${product.id}`} className="font-bold underline-offset-4 hover:underline">
+          {name}
+        </Link>
+        {product.ingredients === null && (
+          <span className="block text-sm text-indigo-doux">Liste d’ingrédients non vérifiée</span>
+        )}
+      </th>
+      <td role="cell" data-label="Stock" className="font-bold">
+        {product.stock}
+      </td>
+      <td role="cell" data-label="Seuil">
+        {threshold}
+      </td>
+      <td role="cell" data-label="État">
+        <StockState stock={product.stock} low={low} />
+      </td>
+      <td role="cell" data-label="Vendus en 7 jours">
+        {sold}
+      </td>
+      <td role="cell" data-label="Jours restants">
+        {product.stock === 0 ? (
+          0
+        ) : daysLeft === null ? (
+          <span className="text-indigo-doux">Inconnu</span>
+        ) : (
+          `Environ ${Math.max(1, Math.round(daysLeft))}`
+        )}
+      </td>
+      <td role="cell" className="geste">
+        {low && <Restock productId={product.id} name={name} onDone={onRestocked} />}
+      </td>
+    </tr>
+  )
+}

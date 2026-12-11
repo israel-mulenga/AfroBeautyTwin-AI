@@ -120,18 +120,31 @@ export type Order = {
   created_at: string
 }
 
-/** Réponse de GET /twins/commercial. */
+/** Réponse de GET /twins/commercial, d'après backend/app/shemas/stock.py. */
 export type CommercialTwinState = {
   inventory: {
     product_id: string
+    name: string
+    price: number
     quantity: number
+    low_stock_threshold: number
     low_stock: boolean
-    sold_7_days: number
+    sales_7d: number
     /** null = aucune vente récente, durée impossible à estimer. */
-    days_left: number | null
+    days_of_stock: number | null
   }[]
-  /** De la plus récente à la plus ancienne. */
-  orders: (Order & { client_name: string })[]
+  /** Les 15 dernières, de la plus récente à la plus ancienne. */
+  recent_orders: {
+    order_id: string
+    client_id: string
+    status: Order['status']
+    total: number
+    created_at: string
+    /** Pas encore renvoyés par le backend : à demander avant de brancher la route. */
+    client_name: string
+    items: OrderItem[]
+  }[]
+  low_stock_count: number
 }
 
 /** Réponse de POST /simulate. */

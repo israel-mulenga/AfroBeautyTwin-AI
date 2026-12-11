@@ -6,6 +6,8 @@ type Props<T> = {
   load: (signal: AbortSignal) => Promise<T>
   waiting: string
   failure: string
+  /** Marges de l'attente et de la panne, quand la page pose les siennes. */
+  className?: string
   children: (data: T) => ReactNode
 }
 
@@ -13,7 +15,7 @@ type Props<T> = {
  * Charge les données d'une page : attente, panne avec « Réessayer », puis contenu. Les relit dès
  * qu'un jumeau change, même depuis un autre onglet.
  */
-export default function Loader<T>({ load, waiting, failure, children }: Props<T>) {
+export default function Loader<T>({ load, waiting, failure, className = '', children }: Props<T>) {
   const [data, setData] = useState<T | null>(null)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -43,7 +45,7 @@ export default function Loader<T>({ load, waiting, failure, children }: Props<T>
 
   if (failed) {
     return (
-      <div className="max-w-[600px] py-10 lg:py-16" role="alert">
+      <div className={`max-w-[600px] py-10 lg:py-16 ${className}`} role="alert">
         <h1 className="text-4xl sm:text-5xl">{failure}</h1>
         <p className="mt-5 text-lg">
           Le service ne répond pas. Rien n’est perdu : réessayez dans un instant.
@@ -57,7 +59,7 @@ export default function Loader<T>({ load, waiting, failure, children }: Props<T>
 
   if (data === null) {
     return (
-      <p className="py-10 text-lg lg:py-16" role="status">
+      <p className={`py-10 text-lg lg:py-16 ${className}`} role="status">
         {waiting}
       </p>
     )

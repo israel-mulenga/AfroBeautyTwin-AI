@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import logo from '../assets/logo/logo-horizontal.svg'
 import { closeSession, useProfile } from '../lib/profileStore'
+import { NEW_ARTICLE, SALON_PAGES } from '../lib/salon'
 
 type Page = { to: string; label: string }
 type Menu = { pages: Page[]; action: Page }
@@ -32,11 +33,14 @@ const CLIENT: Menu = {
 }
 
 const SALON: Menu = {
-  pages: [
-    { to: '/salon', label: 'Tableau de bord' },
-    { to: '/salon/articles', label: 'Mes articles' },
-  ],
-  action: { to: '/salon/articles/nouveau', label: 'Placer un article' },
+  pages: [...SALON_PAGES, { to: '/', label: 'Retour à la boutique' }],
+  action: NEW_ARTICLE,
+}
+
+/** Le salon en visite dans la boutique. */
+const SALON_VISITING: Menu = {
+  pages: [PUBLIC.pages[0], ...SALON_PAGES],
+  action: NEW_ARTICLE,
 }
 
 /** Pages d'accueil de chaque espace : actives seulement à leur adresse exacte. */
@@ -46,7 +50,9 @@ export default function Navbar() {
   const { session, created } = useProfile()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
-  const { pages, action } = session?.role === 'salon' ? SALON : created ? CLIENT : session ? NEWCOMER : PUBLIC
+  const inSalon = useLocation().pathname.startsWith('/salon')
+  const salonMenu = inSalon ? SALON : SALON_VISITING
+  const { pages, action } = session?.role === 'salon' ? salonMenu : created ? CLIENT : session ? NEWCOMER : PUBLIC
   const close = () => setOpen(false)
 
   function logOut() {

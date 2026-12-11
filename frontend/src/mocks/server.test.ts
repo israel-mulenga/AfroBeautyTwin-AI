@@ -109,7 +109,7 @@ describe('connexion', () => {
     expect(() => twin(aicha)).toThrow()
     expect(twin(mireille).version).toBe(1)
     expect(logIn({ role: 'client', name: 'Aïcha', code: '1234' })).toMatchObject({ client_id: null })
-    expect(salon().orders.map(({ client_name }) => client_name)).toEqual(['Compte effacé'])
+    expect(salon().recent_orders.map(({ client_name }) => client_name)).toEqual(['Compte effacé'])
     expect(stock('p01')).toBe(13)
   })
 })
@@ -136,7 +136,7 @@ describe('articles du salon', () => {
     expect(first.product_id).toBe(id)
   })
 
-  it('modifie un article et réassortit son stock', () => {
+  it('modifie un article et réapprovisionne son stock', () => {
     handle('PUT', '/products/p03', { ...BEURRE, name: 'Huile de ricin', stock: 2 })
     handle('POST', '/stock/restock', { product_id: 'p03', qty: 10 })
     const products = handle('GET', '/products') as Product[]
@@ -159,9 +159,23 @@ describe('commande', () => {
     expect(order(id, 'p01')).toMatchObject({ client_id: id, status: 'paid', total: 12 })
     expect(stock('p01')).toBe(13)
     expect(twin(id).events.map(({ type }) => type)).toEqual(['profile_created', 'purchase_recorded'])
-    const { inventory, orders } = salon()
-    expect(orders).toHaveLength(1)
-    expect(inventory.find((line) => line.product_id === 'p01')).toMatchObject({ quantity: 13, sold_7_days: 1 })
+    const { inventory, recent_orders } = salon()
+    expect(recent_orders).toHaveLength(1)
+    expect(inventory.find((line) => line.product_id === 'p01')).toMatchObject({ quantity: 13, sales_7d: 1 })
+  })
+
+  it('signale le stock bas dès que le seuil est atteint, et les jours restants', () => {
+    const id = create(AICHA)
+    const line = () => salon().inventory.find(({ product_id }) => product_id === 'p01')
+    const before = salon().low_stock_count
+    order(id, 'p01', 8)
+    expect(line()).toMatchObject({ quantity: 6, low_stock: false })
+    order(id, 'p01')
+    expect(line()).toMatchObject({ quantity: 5, low_stock_threshold: 5, low_stock: true, sales_7d: 9 })
+    expect(line()?.days_of_stock).toBeCloseTo(5 / (9 / 7), 1)
+    expect(salon().low_stock_count).toBe(before + 1)
+    handle('POST', '/stock/restock', { product_id: 'p01', qty: 10 })
+    expect(salon().low_stock_count).toBe(before)
   })
 
   it('refuse sans rien enregistrer quand le stock manque', () => {

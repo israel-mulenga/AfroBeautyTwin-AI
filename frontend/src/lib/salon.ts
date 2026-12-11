@@ -2,10 +2,18 @@
 import type { SalonView } from './api'
 import type { Product } from './contract'
 
+/** Pages du salon, dans la barre latérale comme dans le menu du téléphone. */
+export const SALON_PAGES = [
+  { to: '/salon', label: 'Tableau de bord' },
+  { to: '/salon/articles', label: 'Mes articles' },
+]
+export const NEW_ARTICLE = { to: '/salon/articles/nouveau', label: 'Placer un article' }
+
 export type StockLine = {
   product: Product
-  /** À réassortir : épuisé ou presque. */
+  /** Stock bas : au seuil d'alerte ou en dessous, épuisé compris. */
   low: boolean
+  threshold: number
   sold: number
   /** null = aucune vente récente. */
   daysLeft: number | null
@@ -18,11 +26,19 @@ export function stockLines({ products, salon }: SalonView): StockLine[] {
     return {
       product,
       low: line?.low_stock ?? product.stock === 0,
-      sold: line?.sold_7_days ?? 0,
-      daysLeft: line?.days_left ?? null,
+      threshold: line?.low_stock_threshold ?? 0,
+      sold: line?.sales_7d ?? 0,
+      daysLeft: line?.days_of_stock ?? null,
     }
   })
 }
+
+/** Ce qui demande un geste d'abord : le stock bas, puis ce qui partira le plus vite. */
+export const byUrgency = (a: StockLine, b: StockLine) =>
+  Number(b.low) - Number(a.low) ||
+  (a.low ? a.product.stock - b.product.stock : 0) ||
+  (a.daysLeft ?? Number.MAX_SAFE_INTEGER) - (b.daysLeft ?? Number.MAX_SAFE_INTEGER) ||
+  a.product.stock - b.product.stock
 
 export const plural = (count: number, singular: string, many = `${singular}s`) =>
   `${count} ${count > 1 ? many : singular}`
