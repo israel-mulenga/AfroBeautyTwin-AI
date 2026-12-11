@@ -4,7 +4,7 @@ Lancer :  cd backend && python -m app.reco.evaluation            (affiche le tab
           cd backend && python -m app.reco.evaluation --write    (ecrit docs/EVALUATION.md)
 
 Protocole (decrit aussi dans docs/EVALUATION.md et le README) :
-- 15 profils synthetiques (data/clients.json) x catalogue de 40 produits (data/catalog.json).
+- 15 profils synthetiques (data/clients.json) x catalogue de 46 produits (data/catalog.json).
 - Pour chaque profil, on prend les 3 premiers produits proposes par chaque methode.
 - Baselines : « aleatoire » (3 produits en stock tires au hasard, moyenne de 1000 tirages,
   graine fixe) et « populaires » (3 produits en stock les plus vendus, classement synthetique

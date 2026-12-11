@@ -4,6 +4,7 @@ Ce produit aide a choisir des cosmetiques : aucun diagnostic, aucun traitement.
 Une information inconnue est signalee, jamais interpretee comme une preuve d'innocuite.
 """
 import unicodedata
+from collections import Counter
 
 from .models import (
     ClientTwin, Exclusion, ProductTwin, Reason, Recommendation, RecoResult, Weights,
@@ -159,6 +160,15 @@ def score_product(client: ClientTwin, product: ProductTwin, w: Weights) -> Recom
     )
 
 
+def _rank_key(rec: Recommendation, product: ProductTwin) -> tuple:
+    """Ordre du classement : score, puis a score egal niveau de preuve (le plus haut), prix (le plus bas), id.
+
+    Le departage ne change aucun score. Un niveau de preuve inconnu compte comme 0 : pas de bonus
+    pour une absence d'information. L'identifiant ne sert qu'a rendre l'ordre reproductible.
+    """
+    return (-rec.score, -(product.evidence or 0), product.price, product.id)
+
+
 def recommend_full(
     client: ClientTwin,
     products: list[ProductTwin],
@@ -175,7 +185,11 @@ def recommend_full(
             excluded.append(exclusion)
             continue
         scored.append(score_product(client, p, w))
-    scored.sort(key=lambda r: (-r.score, r.product_id))  # departage stable par identifiant
+    by_id = {p.id: p for p in products}
+    scored.sort(key=lambda r: _rank_key(r, by_id[r.product_id]))
+    counts = Counter(r.score for r in scored)
+    for r in scored:
+        r.tied = counts[r.score] > 1
     return RecoResult(weights=w, recommendations=scored[:k], exclusions=excluded)
 
 

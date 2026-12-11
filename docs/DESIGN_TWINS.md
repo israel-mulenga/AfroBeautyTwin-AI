@@ -101,7 +101,7 @@ Ces sous-poids sont des **choix d'expert** faits à la main, à relire et à cal
 | 2e | Lait corps mangue, 0.93 | Masque protéine (p04), **0.33** (ingrédients non vérifiés) |
 | Explication affichée | « dans votre budget, adapté aux cheveux 4B, répond à vos objectifs : hydratation » | « la crème karité n'est plus proposée suite à votre retour » |
 
-Avec seulement 5 produits dans le catalogue d'exemple, il reste moins de 3 recommandations. Sur le catalogue de 40 produits (`data/catalog.json`), le top 3 d'Aïcha passe de p01, p05, p09 à p05, p09, p10 (toutes à 0.93, départagées par identifiant).
+Avec seulement 5 produits dans le catalogue d'exemple, il reste moins de 3 recommandations. Sur le catalogue de 40 produits (`data/catalog.json`, avant l'ajout des produits 3A/3B), le top 3 d'Aïcha passe de p01, p05, p09 à p05, p09, p10 (toutes à 0.93, départagées par identifiant).
 
 **Décision J6 (point 6 du §10)** : exclure d'office un ingrédient à partir d'un seul retour pouvait éliminer trop de produits. On retient l'option prudente : produit exclu tout de suite, ingrédient seulement après deux retours qui le partagent. Le seuil est un paramètre (`min_reports=1` redonne la version « un retour suffit » décrite dans l'exemple E).
 

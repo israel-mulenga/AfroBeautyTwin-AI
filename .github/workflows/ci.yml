@@ -57,17 +57,47 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Demarrer la base et l'API
+      - name: Demarrer la base, l'API et le site
         run: |
           cp .env.example .env
-          docker compose up -d --build --wait --wait-timeout 180
+          # Docker Hub repond parfois 504 : on reessaie avant de conclure a une vraie panne
+          for attempt in 1 2 3; do
+            docker compose up -d --build --wait --wait-timeout 180 && exit 0
+            echo "Tentative $attempt echouee, nouvel essai dans 20 s"
+            docker compose down -v >/dev/null 2>&1 || true
+            sleep 20
+          done
+          exit 1
       - name: L'API repond et les donnees de demo sont chargees
         run: |
           curl -fsS http://localhost:8000/health
           curl -fsS http://localhost:8000/demo/clients | grep -q "Aïcha"
+      - name: Le site repond et parle a l'API
+        run: |
+          curl -fsS http://localhost:5173/ | grep -q 'id="root"'
+          # Une adresse de l'application (React Router) renvoie la page d'accueil, pas une erreur 404
+          curl -fsS http://localhost:5173/soins | grep -q 'id="root"'
+          # /api/ est transmis a l'API : memes donnees que sur le port 8000
+          curl -fsS http://localhost:5173/api/demo/clients | grep -q "Aïcha"
       - name: Journaux en cas d'echec
         if: failure()
         run: docker compose logs
       - run: docker compose down -v
 
-  # frontend : a ajouter quand frontend/ sera sur main (npm ci, npm run lint, npm run build).
+  frontend:
+    name: Frontend (lint, tests, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build

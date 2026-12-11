@@ -50,9 +50,10 @@ class Settings(BaseSettings):
     # --- Base de Données PostgreSQL ---
     POSTGRES_SERVER: str = os.environ.get("POSTGRES_SERVER", "localhost")
     POSTGRES_PORT: int = int(os.environ.get("POSTGRES_PORT", 5432))
-    POSTGRES_USER: str = os.environ.get("POSTGRES_USER")
-    POSTGRES_PASSWORD: str = os.environ.get("POSTGRES_PASSWORD")
-    POSTGRES_DB: str = os.environ.get("POSTGRES_DB")
+    # Seulement nécessaires quand DATABASE_URL n'est pas fournie
+    POSTGRES_USER: Optional[str] = os.environ.get("POSTGRES_USER")
+    POSTGRES_PASSWORD: Optional[str] = os.environ.get("POSTGRES_PASSWORD")
+    POSTGRES_DB: Optional[str] = os.environ.get("POSTGRES_DB")
 
     ASYNC_DATABASE_URI: Optional[str] = None
 
@@ -69,6 +70,17 @@ class Settings(BaseSettings):
             self.ASYNC_DATABASE_URI = database_url.render_as_string(hide_password=False)
             return self
         
+        missing = [
+            name
+            for name in ("POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB")
+            if not getattr(self, name)
+        ]
+        if missing:
+            raise ValueError(
+                "Base de données non configurée : définissez DATABASE_URL, "
+                "ou bien POSTGRES_USER, POSTGRES_PASSWORD et POSTGRES_DB (manquant : " + ", ".join(missing) + ")."
+            )
+
         # Construction sécurisée de l'URL
         self.ASYNC_DATABASE_URI = str(
             PostgresDsn.build(

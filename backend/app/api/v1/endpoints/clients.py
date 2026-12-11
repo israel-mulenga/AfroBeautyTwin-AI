@@ -9,6 +9,7 @@ from sqlalchemy.orm import selectinload
 from app.core.database import get_db
 
 from app.models.jumeau_client import Client
+from app.models.client_twin_row import ClientTwinRow
 from app.models.client_exclusion_row import ClientExclusionRow
 from app.models.client_twin_version import ClientTwinVersion
 from app.models.twin_event import TwinEvent, TwinScope
@@ -27,7 +28,7 @@ from app.shemas.client import (
 )
 from app.shemas.feedback import FeedbackResponse, FeedbackCreateRequest
 
-from app.services.feedback import submit_feedback
+from app.services.feedback import FeedbackNotAllowedError, submit_feedback
 from app.services.ingredients import expand_ingredient_ids, ingredient_ids_from_terms
 from app.services.orders import EntityNotFoundError
 
@@ -70,28 +71,28 @@ async def _client_twin_response(db: AsyncSession, client_id: UUID) -> ClientTwin
 
 @router.post("/clients", response_model=ClientTwinResponse, status_code=status.HTTP_201_CREATED)
 async def create_client(payload: ClientCreateRequest, db: AsyncSession = Depends(get_db)):
-    client_id = uuid.uuid4()
     try:
-        await apply(
-            db,
-            ProfileCreated(
-                client_id=client_id,
-                display_name=payload.display_name or "Cliente",
-                hair_type=payload.hair_type,
-                porosity=payload.porosity,
-                sensitive_skin=payload.sensitive_skin,
-                goals=payload.goals,
-                budget_max=payload.budget_max,
-                prefers_african_makers=payload.prefers_african_makers,
-                photo_consent=payload.photo_consent,
-                allergies=expand_ingredient_ids(payload.allergies),
-            ),
-        )
-        await db.commit()
-    except Exception as exc:
-        await db.rollback()
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        allergies = expand_ingredient_ids(payload.allergies)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail={"code": "validation_error", "message": str(exc)}) from exc
 
+    client_id = uuid.uuid4()
+    await apply(
+        db,
+        ProfileCreated(
+            client_id=client_id,
+            display_name=payload.display_name or "Cliente",
+            hair_type=payload.hair_type,
+            porosity=payload.porosity,
+            sensitive_skin=payload.sensitive_skin,
+            goals=payload.goals,
+            budget_max=payload.budget_max,
+            prefers_african_makers=payload.prefers_african_makers,
+            photo_consent=payload.photo_consent,
+            allergies=allergies,
+        ),
+    )
+    await db.commit()
     return await _client_twin_response(db, client_id)
 
 
@@ -101,22 +102,18 @@ async def update_client_profile(
     payload: ProfileUpdateRequest,
     db: AsyncSession = Depends(get_db),
 ):
+    if await db.get(ClientTwinRow, client_id) is None:
+        raise HTTPException(status_code=404, detail={"code": "not_found", "message": "Cliente introuvable."})
+
     updates = payload.model_dump(exclude_unset=True)
     if "allergies" in updates:
         try:
             updates["allergies"] = expand_ingredient_ids(updates["allergies"] or [])
         except ValueError as exc:
-            raise HTTPException(status_code=422, detail=str(exc)) from exc
-    try:
-        await apply(db, ProfileUpdated(client_id=client_id, **updates))
-        await db.commit()
-    except ValueError as exc:
-        await db.rollback()
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
-    except Exception as exc:
-        await db.rollback()
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+            raise HTTPException(status_code=422, detail={"code": "validation_error", "message": str(exc)}) from exc
 
+    await apply(db, ProfileUpdated(client_id=client_id, **updates))
+    await db.commit()
     return await _client_twin_response(db, client_id)
 
 
@@ -167,9 +164,9 @@ async def create_feedback(payload: FeedbackCreateRequest, db: AsyncSession = Dep
             comment=payload.comment,
         )
     except EntityNotFoundError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
-    except Exception as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise HTTPException(status_code=404, detail={"code": "not_found", "message": str(exc)}) from exc
+    except FeedbackNotAllowedError as exc:
+        raise HTTPException(status_code=422, detail={"code": exc.code, "message": str(exc)}) from exc
 
     fb = result["feedback"]
     return FeedbackResponse(
