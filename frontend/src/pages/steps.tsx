@@ -1,0 +1,234 @@
+import type { ReactNode } from 'react'
+import { Link } from 'react-router'
+import Board, { type BoardOption } from '../components/Board'
+import StrandSample from '../components/StrandSample'
+import { avoidableIngredients, ingredientLabel } from '../lib/ingredients'
+import {
+  CURRENCY,
+  GOAL_LABELS,
+  type Errors,
+  type Goal,
+  type Porosity,
+  type Profile,
+} from '../lib/profile'
+import { updateProfile } from '../lib/profileStore'
+import { HAIR_DETAILS, HAIR_TYPES, type HairType } from '../lib/strands'
+
+type StepProps = { profile: Profile; errors: Errors }
+
+const toggle = <T,>(list: T[], item: T) =>
+  list.includes(item) ? list.filter((i) => i !== item) : [...list, item]
+
+/* ---------- Cheveux ---------- */
+
+const hairOptions: BoardOption<HairType>[] = HAIR_TYPES.map((type) => ({
+  value: type,
+  label: type,
+  detail: HAIR_DETAILS[type],
+  drawing: <StrandSample type={type} className="h-28 w-auto" />,
+}))
+
+/** Une goutte et une mèche : l'eau reste dessus, entre à moitié, ou traverse. */
+function Absorption({ level }: { level: 0 | 1 | 2 }) {
+  return (
+    <svg viewBox="0 0 96 72" className="h-16 w-auto shrink-0" aria-hidden="true">
+      <path
+        d="M4 40H92"
+        stroke="currentColor"
+        strokeWidth={5}
+        strokeLinecap="round"
+        strokeDasharray={['none', '20 9', '7 10'][level]}
+      />
+      <path
+        transform={`translate(48 ${[10, 26, 46][level]})`}
+        d="M0-9C3-2 9 4 9 12C9 17 5 21 0 21C-5 21-9 17-9 12C-9 4-3-2 0-9Z"
+        fill="var(--goutte)"
+        stroke="var(--case-fond)"
+        strokeWidth={2.5}
+      />
+    </svg>
+  )
+}
+
+const porosityOptions: BoardOption<Porosity>[] = [
+  { value: 'basse', label: 'Basse', detail: 'L’eau perle dessus. Ils sont longs à mouiller et à sécher.', drawing: <Absorption level={0} /> },
+  { value: 'moyenne', label: 'Moyenne', detail: 'L’eau entre doucement. Les soins tiennent bien.', drawing: <Absorption level={1} /> },
+  { value: 'haute', label: 'Haute', detail: 'L’eau est bue aussitôt. Ils sèchent vite et restent secs.', drawing: <Absorption level={2} /> },
+]
+
+export function HairStep({ profile, errors }: StepProps) {
+  return (
+    <>
+      <Board
+        legend="Quel dessin ressemble à votre chevelure ?"
+        hint="Regardez vos cheveux propres, sans produit ni coiffure."
+        options={hairOptions}
+        selected={profile.hairType ? [profile.hairType] : []}
+        onToggle={(hairType) => updateProfile({ hairType })}
+        error={errors.hairType}
+        columns="grid-cols-3 xl:grid-cols-6"
+      />
+      <Board
+        legend="Comment réagissent-ils à l’eau ?"
+        hint="C’est la porosité. Laissez tomber quelques gouttes d’eau sur vos cheveux secs pour voir."
+        options={porosityOptions}
+        selected={profile.porosity ? [profile.porosity] : []}
+        onToggle={(porosity) => updateProfile({ porosity })}
+        error={errors.porosity}
+        columns="grid-cols-1 sm:grid-cols-3"
+        rowOnMobile
+      />
+    </>
+  )
+}
+
+/* ---------- Peau ---------- */
+
+export function SkinStep({ profile, errors }: StepProps) {
+  return (
+    <>
+      <Board
+        legend="Votre peau est-elle sensible ?"
+        hint="Pensez aussi au cuir chevelu."
+        options={[
+          { value: 'oui', label: 'Oui', detail: 'Elle tire, pique ou démange facilement.' },
+          { value: 'non', label: 'Non', detail: 'Elle supporte bien la plupart des soins.' },
+        ]}
+        selected={profile.sensitiveSkin === null ? [] : [profile.sensitiveSkin ? 'oui' : 'non']}
+        onToggle={(value) => updateProfile({ sensitiveSkin: value === 'oui' })}
+        error={errors.sensitiveSkin}
+        columns="grid-cols-2"
+      />
+      <fieldset>
+        <legend className="titre text-xl">Que faut-il éviter ?</legend>
+        <p className="mt-1 text-indigo-doux">
+          Cochez vos allergies et ce que vous ne supportez pas. Rien à signaler ? Passez à la suite.
+        </p>
+        <div className="mt-4 grid grid-cols-2 gap-x-6 sm:grid-cols-3">
+          {avoidableIngredients(profile.avoid).map((id) => (
+            <label key={id} className="coche">
+              <input
+                type="checkbox"
+                checked={profile.avoid.includes(id)}
+                onChange={() => updateProfile({ avoid: toggle(profile.avoid, id) })}
+              />
+              <span className="min-w-0 break-words">{ingredientLabel(id)}</span>
+            </label>
+          ))}
+        </div>
+        <p className="mt-4 max-w-[60ch] rounded-lg bg-karite px-4 py-3">
+          Votre jumeau sait écarter ces ingrédients-là. Si vous en évitez un autre, lisez l’étiquette avant
+          d’acheter : il ne pourra pas vous prévenir.
+        </p>
+      </fieldset>
+    </>
+  )
+}
+
+/* ---------- Envies ---------- */
+
+const GOAL_DETAILS: Record<Goal, string> = {
+  hydratation: 'Garder l’eau dans les cheveux et la peau.',
+  definition: 'Dessiner les boucles, calmer les frisottis.',
+  croissance: 'Limiter la casse pour garder la longueur.',
+  reparation: 'Renforcer des cheveux fragilisés.',
+}
+
+const goalOptions = (Object.keys(GOAL_LABELS) as Goal[]).map(
+  (value): BoardOption<Goal> => ({ value, label: GOAL_LABELS[value], detail: GOAL_DETAILS[value] }),
+)
+
+export function GoalsStep({ profile, errors }: StepProps) {
+  return (
+    <>
+      <Board
+        legend="Qu’attendez-vous de vos soins ?"
+        hint="Plusieurs choix possibles."
+        options={goalOptions}
+        selected={profile.goals}
+        onToggle={(goal) => updateProfile({ goals: toggle(profile.goals, goal) })}
+        error={errors.goals}
+        columns="grid-cols-1 sm:grid-cols-2"
+        rowOnMobile
+        multiple
+      />
+      <div>
+        <label htmlFor="budget" className="titre text-xl">
+          Votre budget maximum par produit
+        </label>
+        <p id="budget-aide" className="mt-1 text-indigo-doux">
+          Laissez vide si vous n’avez pas de limite.
+        </p>
+        <div className="mt-3 flex items-center gap-3">
+          <input
+            id="budget"
+            className="champ w-32"
+            inputMode="decimal"
+            autoComplete="off"
+            value={profile.budget}
+            aria-invalid={!!errors.budget}
+            aria-describedby="budget-aide budget-erreur"
+            onChange={(e) => updateProfile({ budget: e.target.value })}
+          />
+          <span className="font-bold">{CURRENCY}</span>
+        </div>
+        <p id="budget-erreur" className="erreur" role="alert">
+          {errors.budget}
+        </p>
+      </div>
+      <label className="coche max-w-lg">
+        <input
+          type="checkbox"
+          checked={profile.africanMakers}
+          onChange={() => updateProfile({ africanMakers: !profile.africanMakers })}
+        />
+        <span>
+          <span className="block font-bold">Privilégier les fabricants africains</span>
+          <span className="block text-sm text-indigo-doux">
+            Leurs produits gagnent des points dans votre classement.
+          </span>
+        </span>
+      </label>
+    </>
+  )
+}
+
+/* ---------- Bilan ---------- */
+
+function Line({ title, to, children }: { title: string; to: string; children: ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-4 border-b border-trait py-4">
+      <div className="min-w-0">
+        <h2 className="text-xl">{title}</h2>
+        <p className="mt-1 break-words">{children}</p>
+      </div>
+      <Link to={to} state={{ review: true }} className="lien -my-1.5 shrink-0" aria-label={`Modifier : ${title}`}>
+        Modifier
+      </Link>
+    </div>
+  )
+}
+
+export function ReviewStep({ profile }: StepProps) {
+  return (
+    <div className="border-t border-trait">
+      <Line title="Cheveux" to="/profil/cheveux">
+        Type {profile.hairType}, porosité {profile.porosity}
+      </Line>
+      <Line title="Peau" to="/profil/peau">
+        {profile.sensitiveSkin ? 'Sensible' : 'Peu sensible'}.{' '}
+        {profile.avoid.length > 0
+          ? `À éviter : ${profile.avoid.map(ingredientLabel).join(', ')}`
+          : 'Aucun ingrédient à éviter déclaré'}
+      </Line>
+      <Line title="Envies" to="/profil/envies">
+        {profile.goals.map((goal) => GOAL_LABELS[goal]).join(', ')}.{' '}
+        {profile.budget.trim()
+          ? `Jusqu’à ${profile.budget.trim()} ${CURRENCY} par produit`
+          : 'Pas de limite de budget'}
+        {profile.africanMakers && ', fabricants africains d’abord'}
+      </Line>
+    </div>
+  )
+}
+

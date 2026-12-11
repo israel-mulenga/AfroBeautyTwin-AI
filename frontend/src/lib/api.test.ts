@@ -1,0 +1,135 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  fetchPurchases,
+  fetchSalon,
+  fetchSelection,
+  isGone,
+  placeOrder,
+  restock,
+  saveTwin,
+  sendFeedback,
+  toExcluded,
+} from './api'
+import { AICHA, captured, replayApi, signal } from './api.testing'
+import type { ApiRanking } from './contract'
+import { formatReason, withAccents } from './french'
+import { toProfile } from './profile'
+
+afterEach(() => vi.unstubAllGlobals())
+
+const profile = toProfile(captured['GET /twins/client'].twin.profile)
+
+describe('soins recommandés', () => {
+  it('garde le classement, les poids et les exclusions du moteur', async () => {
+    replayApi()
+    const { name, selection } = await fetchSelection(AICHA, signal)
+    expect(name).toBe('Aïcha')
+    expect(selection.best.map(({ product }) => product.id)).toEqual(['p05', 'p04'])
+    expect(selection.compared).toBe(5)
+    expect(selection.weights).toEqual({ w1: 0.5, w2: 0.2, w3: 0.3 })
+    expect(selection.uncovered).toEqual([])
+    expect(selection.excluded.map(({ id, motive, detail }) => [id, motive, detail])).toEqual([
+      ['p02', 'évité', 'parfum'],
+      ['p03', 'rupture', null],
+      ['p01', 'avis', null],
+    ])
+  })
+
+  it('distingue ce que la personne évite de ce que ses avis ont rendu suspect', () => {
+    replayApi()
+    const because = (reason: string, code: ApiRanking['excluded'][number]['code'] = 'avoid_ingredient') => {
+      const { motive, detail } = toExcluded({ product_id: 'p', name: 'p', reason, code }, profile)
+      return [motive, detail]
+    }
+    expect(because('contient butyrospermum parkii')).toEqual(['suspect', 'karité'])
+    expect(because('contient ricinus communis', 'allergen')).toEqual(['évité', 'ricin'])
+    expect(because('contient parfum (linalool)')).toEqual(['évité', 'parfum (linalool)'])
+    expect(because('contient parfum (aroma)')).toEqual(['évité', 'parfum'])
+  })
+})
+
+describe('achats et avis', () => {
+  it('relit les achats dans le journal, avec le dernier avis', async () => {
+    replayApi()
+    const { purchases } = await fetchPurchases(AICHA, signal)
+    expect(purchases.map(({ product, feedback }) => [product.id, feedback?.payload.irritation])).toEqual([['p01', true]])
+  })
+
+  it('envoie à l’API ce qu’elle attend', async () => {
+    const writes = replayApi()
+    await placeOrder(AICHA, 'p05')
+    await sendFeedback(AICHA, { product_id: 'p05', rating: 4, irritation: false })
+    await restock('p03', 10)
+    expect(writes).toEqual([
+      { method: 'POST', path: '/orders', body: { client_id: AICHA, items: [{ product_id: 'p05', qty: 1 }] } },
+      { method: 'POST', path: '/feedback', body: { client_id: AICHA, product_id: 'p05', rating: 4, irritation: false } },
+      { method: 'POST', path: '/stock/restock', body: { product_id: 'p03', qty: 10 } },
+    ])
+  })
+})
+
+describe('profil enregistré', () => {
+  it('crée le jumeau avec le prénom et les identifiants d’ingrédients', async () => {
+    const writes = replayApi()
+    expect(await saveTwin(null, 'Aïcha', profile)).toBe('nouveau')
+    expect(writes).toEqual([
+      {
+        method: 'POST',
+        path: '/clients',
+        body: { ...captured['GET /twins/client'].twin.profile, allergies: ['parfum', 'ricin'] },
+      },
+    ])
+  })
+
+  it('n’envoie que les réponses changées, et rien si rien ne change', async () => {
+    const writes = replayApi()
+    await saveTwin(AICHA, 'Aïcha', { ...profile, avoid: profile.avoid.toReversed() })
+    expect(writes).toEqual([])
+    await saveTwin(AICHA, 'Aïcha', { ...profile, budget: '', goals: ['hydratation', 'definition'] })
+    expect(writes).toEqual([
+      { method: 'PUT', path: `/clients/${AICHA}/profile`, body: { goals: ['definition', 'hydratation'], budget_max: null } },
+    ])
+  })
+})
+
+describe('jumeau commercial', () => {
+  it('ajoute à chaque commande le prénom et les articles', async () => {
+    replayApi()
+    const { salon } = await fetchSalon(signal)
+    expect(salon.low_stock_count).toBe(1)
+    expect(salon.recent_orders.map(({ client_name, items, total }) => [client_name, items[0].product_id, total])).toEqual([
+      ['Aïcha', 'p01', 12],
+    ])
+  })
+})
+
+describe('pannes', () => {
+  it('signale un jumeau absent, sans le confondre avec une panne', async () => {
+    replayApi(404)
+    expect(isGone(await fetchSelection(AICHA, signal).catch((error) => error))).toBe(true)
+    replayApi(500)
+    expect(isGone(await fetchSelection(AICHA, signal).catch((error) => error))).toBe(false)
+  })
+})
+
+describe('textes du moteur', () => {
+  it('rétablit les accents sans toucher aux textes déjà corrects', () => {
+    expect(withAccents('convient a la porosite haute')).toBe('Convient à la porosité haute')
+    expect(withAccents("liste d'ingredients non verifiee")).toBe('Liste d’ingrédients non vérifiée')
+    expect(withAccents('Creme hydratante karite')).toBe('Crème hydratante karité')
+    expect(withAccents('Crème au karité')).toBe('Crème au karité')
+    expect(withAccents('Apres-shampoing demelant')).toBe('Après-shampoing démêlant')
+    expect(withAccents('Masque reparateur proteines vegetales')).toBe('Masque réparateur protéines végétales')
+    expect(withAccents('contient des composes parfumes')).toBe('Contient des composés parfumés')
+  })
+
+  it('nomme les envies et les ingrédients comme à l’écran', () => {
+    replayApi()
+    expect(formatReason('repond a vos objectifs : croissance, hydratation')).toBe(
+      'Répond à vos objectifs : longueur, hydratation',
+    )
+    expect(formatReason('composition non verifiee alors que vous evitez : aroma, butyrospermum parkii, parfum')).toBe(
+      'Composition non vérifiée alors que vous évitez : parfum, karité',
+    )
+  })
+})
