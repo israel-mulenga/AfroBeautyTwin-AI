@@ -24,6 +24,10 @@ function facts(profile: Profile): [string, string | null][] {
           ? 'pas de limite'
           : null,
     ],
+    [
+      'Fabricants',
+      profile.africanMakers ? 'africains d’abord' : profile.goals.length > 0 ? 'sans préférence' : null,
+    ],
   ]
 }
 
