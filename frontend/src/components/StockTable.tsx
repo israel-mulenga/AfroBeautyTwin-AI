@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { withAccents } from '../lib/french'
 import { byUrgency, type StockLine } from '../lib/salon'
 import ProductPhoto from './ProductPhoto'
@@ -78,7 +79,9 @@ function Row({ line, onRestocked }: { line: StockLine; onRestocked: (message: st
         <div className="flex items-center gap-4">
           <ProductPhoto category={product.category} className="w-13 shrink-0 rounded-md" />
           <div className="min-w-0">
-            <span className="font-bold">{name}</span>
+            <Link to={`/salon/articles/${product.id}`} className="font-bold underline-offset-4 hover:underline">
+              {name}
+            </Link>
             {product.ingredients === null && (
               <span className="block text-sm text-indigo-doux">Liste d’ingrédients non vérifiée</span>
             )}

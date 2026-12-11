@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import Layout from './components/Layout'
 import SalonLayout from './components/SalonLayout'
 import Site from './components/Site'
+import Article from './pages/Article'
 import Articles from './pages/Articles'
 import Dashboard from './pages/Dashboard'
 import Feedback from './pages/Feedback'
@@ -36,6 +37,8 @@ export default function App() {
           <Route path="salon" element={<SalonLayout />}>
             <Route index element={<Dashboard />} />
             <Route path="articles" element={<Articles />} />
+            <Route path="articles/nouveau" element={<Article />} />
+            <Route path="articles/:productId" element={<Article />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

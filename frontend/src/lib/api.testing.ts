@@ -23,6 +23,7 @@ export function replayApi(status = 200): Call[] {
     [/^\/twins\/commercial$/, captures['GET /twins/commercial']],
     [/^\/events\?/, captures['GET /events']],
     [/^\/orders$/, captures['GET /orders']],
+    [/^\/openapi\.json$/, { paths: { '/products': { get: {} }, '/products/{product_id}': { get: {} } } }],
     [/^\/clients\/[^/]+\/recommendations\?/, captures['GET /recommendations']],
   ]
   vi.stubGlobal('fetch', async (url: string, { method, body }: RequestInit) => {

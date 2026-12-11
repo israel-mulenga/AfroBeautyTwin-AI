@@ -30,6 +30,9 @@ export type Product = {
   warnings: string[]
 }
 
+/** POST /products et PUT /products/{id}. Pour un article déjà en rayon, sans `stock` le stock ne change pas. */
+export type ProductSheet = Omit<Product, 'id' | 'stock'> & { stock?: number }
+
 export type ClientProfile = {
   hair_type: string
   porosity: string
@@ -167,5 +170,7 @@ export type ClientTwinState = {
 
 /** Jumeau commercial, avec le prénom et le contenu de chaque commande. */
 export type CommercialTwinState = Omit<ApiCommercialTwin, 'recent_orders'> & {
+  /** Ce qui a été payé en 7 jours, même si un prix a changé depuis. */
+  income_7d: number
   recent_orders: (Omit<ApiOrder, 'items'> & { client_name: string; items: OrderItem[] })[]
 }

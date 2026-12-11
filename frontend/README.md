@@ -7,7 +7,7 @@ npm install
 npm run dev      # http://localhost:5173, avec l'API lancée
 npm run build
 npm run lint
-npm test         # profil, traduction des réponses de l'API, histoire du jumeau, ordre du stock
+npm test         # profil, fiche d'article, traduction des réponses de l'API, histoire du jumeau, ordre du stock
 ```
 
 ## Données
@@ -27,18 +27,21 @@ Le serveur de dev envoie `/api` vers `http://127.0.0.1:8000`. Pour viser une aut
 | `/soins` | `GET /clients/{id}/recommendations`, `GET /products`, `POST /orders` |
 | `/achats/{produit}` | `POST /feedback` |
 | `/salon`, `/salon/articles` | `GET /twins/commercial`, `GET /orders`, `GET /products`, `POST /stock/restock` |
+| `/salon/articles/nouveau`, `/salon/articles/{produit}` | `GET /ingredients`, `POST /products`, `PUT /products/{id}` |
 
 Le salon relit ses données toutes les quatre secondes : une commande passée sur un autre appareil y apparaît en moins de cinq secondes.
 
 **L'API n'a pas de comptes** : toute personne qui ouvre le site peut ouvrir un jumeau ou le salon. Le navigateur garde seulement l'identifiant des jumeaux déjà ouverts, pour les proposer dans « Retrouver mon jumeau ». N'utiliser que des données fictives.
 
-Pas encore possible, faute de route dans l'API : se connecter avec un code, effacer un jumeau, ajouter ou modifier un article.
+Pas encore possible, faute de route dans l'API : se connecter avec un code, effacer un jumeau, ajouter sa propre photo à un article.
+
+La fiche d'article attend deux routes que le backend n'a pas encore : `POST /products` et `PUT /products/{id}`. Le site lit `GET /openapi.json` pour le savoir : d'ici là, la fiche s'ouvre mais prévient qu'elle ne peut pas être enregistrée. Elle fonctionnera sans rien changer ici dès que les deux routes existeront. Corps envoyé : `ProductSheet` dans `src/lib/contract.ts`.
 
 ## Organisation
 
 | Dossier | Contenu |
 |---|---|
-| `src/pages/` | Accueil, comment ça marche, les trois jumeaux, prénom, jumeaux à retrouver, questionnaire de profil (4 étapes), jumeau, soins recommandés, achats, avis, tableau de bord et articles du salon |
+| `src/pages/` | Accueil, comment ça marche, les trois jumeaux, prénom, jumeaux à retrouver, questionnaire de profil (4 étapes), jumeau, soins recommandés, achats, avis, tableau de bord, articles et fiche d'article du salon |
 | `src/components/` | Barre de navigation, ouverture du logo, mise en page, planche de choix, peigne de progression, portrait du jumeau |
 | `src/lib/contract.ts` | Formes renvoyées par l'API, et celles que lisent les écrans |
 | `src/lib/api.ts` | Appels à l'API et traduction de ses réponses : le seul fichier à reprendre si une route change |
@@ -46,6 +49,7 @@ Pas encore possible, faute de route dans l'API : se connecter avec un code, effa
 | `src/lib/profile.ts` | Règles du questionnaire et traduction vers le profil de l'API |
 | `src/lib/profileStore.ts` | Jumeau ouvert et réponses en cours, gardés par onglet |
 | `src/lib/history.ts` | Histoire du jumeau, racontée à partir de son journal d'événements |
+| `src/lib/article.ts` | Fiche d'un article : contrôles, et traduction vers l'API |
 | `src/lib/photos.ts` | Une photo par catégorie de produit, avec son auteur |
 | `src/lib/salon.ts` | Pages du salon, stock et ventes de chaque article, ordre d'urgence |
 | `src/lib/strands.ts` | Dessin des mèches, de 3A à 4C |

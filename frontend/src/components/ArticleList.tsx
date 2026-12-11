@@ -1,11 +1,12 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { withAccents } from '../lib/french'
 import { formatPrice } from '../lib/profile'
 import { plural, type StockLine } from '../lib/salon'
 import ProductPhoto from './ProductPhoto'
 import Restock from './Restock'
 
-/** Articles du salon. Ceux qui manquent se réapprovisionnent sur place. */
+/** Articles du salon. Ceux qui manquent se réapprovisionnent sans ouvrir leur fiche. */
 export default function ArticleList({ lines }: { lines: StockLine[] }) {
   const [message, setMessage] = useState('')
 
@@ -46,11 +47,12 @@ function Article({ line: { product, low, sold }, onRestocked }: Props) {
         </p>
         {ingredients === null && <p className="text-indigo-doux">Liste d’ingrédients non vérifiée</p>}
       </div>
-      {low && (
-        <div className="max-sm:col-span-2 min-[360px]:max-sm:col-span-1 min-[360px]:max-sm:col-start-2">
-          <Restock productId={id} name={name} onDone={onRestocked} />
-        </div>
-      )}
+      <div className="flex flex-wrap items-center gap-x-5 max-sm:col-span-2 min-[360px]:max-sm:col-span-1 min-[360px]:max-sm:col-start-2 sm:justify-end">
+        {low && <Restock productId={id} name={name} onDone={onRestocked} />}
+        <Link to={`/salon/articles/${id}`} className="lien" aria-label={`Modifier : ${name}`}>
+          Modifier
+        </Link>
+      </div>
     </li>
   )
 }

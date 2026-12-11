@@ -93,6 +93,11 @@ describe('profil enregistré', () => {
 })
 
 describe('jumeau commercial', () => {
+  it('sait si l’API peut enregistrer un article', async () => {
+    replayApi()
+    expect((await fetchSalon(signal)).canSaveProducts).toBe(false)
+  })
+
   it('ajoute à chaque commande le prénom et les articles', async () => {
     replayApi()
     const { salon } = await fetchSalon(signal)
@@ -100,6 +105,17 @@ describe('jumeau commercial', () => {
     expect(salon.recent_orders.map(({ client_name, items, total }) => [client_name, items[0].product_id, total])).toEqual([
       ['Aïcha', 'p01', 12],
     ])
+  })
+
+  it('compte ce qui a été payé depuis 7 jours', async () => {
+    replayApi()
+    const paidAt = Date.parse(captured['GET /orders'][0].created_at)
+    const day = 24 * 60 * 60 * 1000
+    vi.setSystemTime(paidAt + 6 * day)
+    expect((await fetchSalon(signal)).salon.income_7d).toBe(12)
+    vi.setSystemTime(paidAt + 8 * day)
+    expect((await fetchSalon(signal)).salon.income_7d).toBe(0)
+    vi.useRealTimers()
   })
 })
 
