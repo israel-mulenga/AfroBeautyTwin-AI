@@ -38,6 +38,11 @@ def test_recommendations_are_explained_and_exclusions_typed(api, cid):
     assert len(body["recommendations"]) == 3
     for r in body["recommendations"]:
         assert 1 <= len(r["reasons"]) <= 3
+        assert isinstance(r["tied"], bool)
+    # Les scores identiques sont signalés, et départagés par preuve puis prix le plus bas
+    first, second = body["recommendations"][:2]
+    if first["score"] == second["score"]:
+        assert first["tied"] and second["tied"]
     kept = {r["product_id"] for r in body["recommendations"]}
     excluded = {e["product_id"]: e for e in body["excluded"]}
     assert kept.isdisjoint(excluded)

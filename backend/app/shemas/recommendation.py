@@ -16,6 +16,7 @@ class RecommendationItemResponse(BaseModel):
     u: float
     reasons: list[str]
     warnings: list[str]
+    tied: bool = False
 
 
 class ExcludedProductResponse(BaseModel):

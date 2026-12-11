@@ -32,7 +32,7 @@ Ajouter ici toute bibliotheque, image, son ou jeu de donnees ajoute ensuite.
 
 Ajouts du bloc IA : aucune nouvelle bibliotheque (le moteur, le chargement des donnees et l'evaluation
 n'utilisent que la bibliotheque standard de Python).
-Donnees ajoutees : `backend/data/catalog.json` (40 produits fictifs), `backend/data/clients.json` (15 profils fictifs),
+Donnees ajoutees : `backend/data/catalog.json` (46 produits fictifs), `backend/data/clients.json` (15 profils fictifs),
 `backend/data/popularity.json` (ventes fictives, tirage aleatoire graine 2026). Ecrits par l'equipe avec l'aide de Claude
 (Anthropic) ; aucune donnee reelle, aucune marque, aucune image.
 

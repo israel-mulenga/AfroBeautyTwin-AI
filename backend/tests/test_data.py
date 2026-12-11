@@ -3,18 +3,24 @@ import json
 
 from app.reco.data import DATA_DIR
 
-HAIR = {"3C", "4A", "4B", "4C"}
+HAIR = {"3A", "3B", "3C", "4A", "4B", "4C"}
 POROSITY = {"basse", "moyenne", "haute"}
 MEDICAL_WORDS = ("traitement", "soigne", "guerit", "guerison", "diagnostic", "dermatite", "eczema",
                  "psoriasis", "alopecie", "pellicule", "therapeut", "medical", "maladie", "infection",
                  "mycose", "chute")
 
 
-def test_catalog_has_40_unique_products(catalog):
+def test_catalog_has_46_unique_products(catalog):
     ids = [p.id for p in catalog]
-    assert len(ids) == 40
-    assert len(set(ids)) == 40
-    assert ids == [f"p{i:02d}" for i in range(1, 41)]
+    assert len(ids) == 46
+    assert len(set(ids)) == 46
+    assert ids == [f"p{i:02d}" for i in range(1, 47)]
+
+
+def test_every_hair_type_of_the_questionnaire_has_products(catalog):
+    for hair in sorted(HAIR):
+        targeted = [p for p in catalog if hair in p.hair_types]
+        assert len(targeted) >= 5, hair   # un produit « * » ne compte pas : il convient a tout le monde
 
 
 def test_first_five_products_match_the_documented_sample(catalog, sample):

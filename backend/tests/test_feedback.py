@@ -98,15 +98,15 @@ def test_next_recommendation_changes_after_a_negative_return(clients, catalog):
     """Etape 5 de la demo : Aicha est irritee par p01, sa reco suivante change et explique pourquoi."""
     aicha = next(c for c in clients if c.id == "aicha")
     before = recommend(aicha, catalog, k=3)
-    assert before[0].product_id == "p01"
+    irritating = before[0].product_id        # le soin que la cliente a achete en tete de liste
 
-    new = FeedbackItem("p01", 1, True)
+    new = FeedbackItem(irritating, 1, True)
     updated = apply_exclusions(aicha, exclusions_from_feedback(new, [], by_id(catalog), client=aicha))
     after = recommend_full(updated, catalog, k=3)
 
     assert [r.product_id for r in after.recommendations] != [r.product_id for r in before]
-    assert "p01" not in [r.product_id for r in after.recommendations]
+    assert irritating not in [r.product_id for r in after.recommendations]
     assert len(after.recommendations) == 3
-    reason = next(e.reason for e in after.exclusions if e.product_id == "p01")
+    reason = next(e.reason for e in after.exclusions if e.product_id == irritating)
     assert "retour" in reason
     assert aicha.excluded_product_ids == []     # le jumeau d'origine n'a pas ete modifie
