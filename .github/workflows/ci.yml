@@ -60,7 +60,14 @@ jobs:
       - name: Demarrer la base, l'API et le site
         run: |
           cp .env.example .env
-          docker compose up -d --build --wait --wait-timeout 180
+          # Docker Hub repond parfois 504 : on reessaie avant de conclure a une vraie panne
+          for attempt in 1 2 3; do
+            docker compose up -d --build --wait --wait-timeout 180 && exit 0
+            echo "Tentative $attempt echouee, nouvel essai dans 20 s"
+            docker compose down -v >/dev/null 2>&1 || true
+            sleep 20
+          done
+          exit 1
       - name: L'API repond et les donnees de demo sont chargees
         run: |
           curl -fsS http://localhost:8000/health
