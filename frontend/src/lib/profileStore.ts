@@ -1,14 +1,20 @@
-// Personne connectée et réponses en cours. Gardées par onglet : fermer l'onglet déconnecte, et la
-// cliente et le salon peuvent être ouverts côte à côte.
+// Jumeau ouvert et réponses en cours de saisie. Gardés par onglet : deux personnes peuvent être ouvertes
+// côte à côte. Rien d'autre n'est enregistré ici : le jumeau lui-même est dans l'API.
 import { useSyncExternalStore } from 'react'
-import type { Session } from './contract'
 import { EMPTY_PROFILE, type Profile } from './profile'
 import { readStored, writeStored } from './storage'
 
-type State = { session: Session | null; profile: Profile }
+type State = {
+  /** Prénom, vide tant que la personne ne l'a pas donné. */
+  name: string
+  /** Identifiant du jumeau dans l'API, null tant qu'il n'est pas créé. */
+  clientId: string | null
+  /** Réponses du questionnaire, pas encore envoyées si elles diffèrent du jumeau. */
+  profile: Profile
+}
 
-const KEY = 'afrobeautytwin.session'
-const initial: State = { session: null, profile: EMPTY_PROFILE }
+const KEY = 'afrobeautytwin.jumeau'
+const initial: State = { name: '', clientId: null, profile: EMPTY_PROFILE }
 
 let state = readStored<State>(KEY, 'session') ?? initial
 const listeners = new Set<() => void>()
@@ -24,23 +30,29 @@ const subscribe = (notify: () => void) => {
   return () => listeners.delete(notify)
 }
 
-export function useProfile() {
-  const { session, profile } = useSyncExternalStore(subscribe, () => state)
-  const client = session?.role === 'client' ? session : null
-  return { session, client, profile, clientId: client?.client_id ?? null, created: !!client?.client_id }
-}
+export const useProfile = () => useSyncExternalStore(subscribe, () => state)
 
 export const updateProfile = (patch: Partial<Profile>) =>
   set({ ...state, profile: { ...state.profile, ...patch } })
 
-/** Les réponses données avant de se connecter sont gardées, jamais celles d'une autre personne. */
-export const openSession = (session: Session, profile: Profile | null = null) =>
-  set({ session, profile: profile ?? (state.session ? EMPTY_PROFILE : state.profile) })
-export const closeSession = () => set(initial)
+/** Commence un nouveau jumeau. Les réponses déjà données sont gardées, jamais celles d'un jumeau ouvert. */
+export const startTwin = (name: string) =>
+  set({ name, clientId: null, profile: state.clientId ? EMPTY_PROFILE : state.profile })
 
-/** Relie la personne connectée à son jumeau, ou l'en détache (null) en effaçant ses réponses. */
-export function linkTwin(clientId: string | null) {
-  if (state.session?.role !== 'client') return
-  const session = { ...state.session, client_id: clientId }
-  set({ session, profile: clientId ? state.profile : EMPTY_PROFILE })
+// L'API n'a pas de comptes : on garde seulement l'identifiant des jumeaux déjà ouverts sur cet appareil
+const DEVICE_KEY = 'afrobeautytwin.jumeaux'
+const DEVICE_COUNT = 6
+
+/** Le dernier ouvert en premier. */
+export const deviceTwins = () => readStored<string[]>(DEVICE_KEY) ?? []
+
+export function openTwin(clientId: string, name: string, profile: Profile) {
+  set({ name, clientId, profile })
+  writeStored(DEVICE_KEY, [clientId, ...deviceTwins().filter((id) => id !== clientId)].slice(0, DEVICE_COUNT))
+}
+
+/** Le jumeau n'existe plus dans l'API, par exemple après une remise à zéro de la base. */
+export function forgetTwin(clientId: string) {
+  writeStored(DEVICE_KEY, deviceTwins().filter((id) => id !== clientId))
+  if (state.clientId === clientId) set(initial)
 }

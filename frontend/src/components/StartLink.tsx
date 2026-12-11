@@ -1,20 +1,12 @@
 import { Link } from 'react-router'
 import { useProfile } from '../lib/profileStore'
 
-/** Action principale : ouvrir son espace, puis créer son jumeau, puis retrouver ses soins. */
+/** Action principale : créer son jumeau, puis retrouver ses soins. */
 export default function StartLink({ className = '' }: { className?: string }) {
-  const { session, created } = useProfile()
-  const [to, label] =
-    session?.role === 'salon'
-      ? ['/salon', 'Ouvrir le tableau de bord']
-      : created
-        ? ['/soins', 'Voir mes soins']
-        : session
-          ? ['/profil', 'Créer mon jumeau']
-          : ['/inscription', 'Créer mon espace']
+  const { clientId, name } = useProfile()
   return (
-    <Link to={to} className={`bouton ${className}`}>
-      {label}
+    <Link to={clientId ? '/soins' : name ? '/profil' : '/inscription'} className={`bouton ${className}`}>
+      {clientId ? 'Voir mes soins' : 'Créer mon jumeau'}
     </Link>
   )
 }

@@ -172,6 +172,21 @@
     text-underline-offset: 8px;
   }
 
+  /* Retrouver son jumeau : une personne par ligne, la ligne entière se clique */
+  .personne {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+    padding: 14px 12px;
+    text-align: left;
+    transition: background-color 0.15s;
+  }
+
+  .personne:hover {
+    background: var(--color-bissap-pale);
+  }
+
   .champ {
     min-height: 52px;
     padding: 8px 14px;
@@ -272,64 +287,6 @@
   .peigne a:hover {
     text-decoration: underline;
     text-underline-offset: 3px;
-  }
-
-  /* Code de connexion : chaque chiffre remplit une dent */
-  .peigne-code {
-    position: relative;
-    width: 264px;
-    margin-top: 18px;
-    border-radius: 12px;
-  }
-
-  .peigne-code:has(:focus-visible) {
-    outline: 3px solid var(--color-aloe);
-    outline-offset: 6px;
-  }
-
-  .peigne-code input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    opacity: 0;
-  }
-
-  .peigne-code li {
-    height: 62px;
-  }
-
-  .peigne-code li[data-etat='a-venir'] {
-    --dent: var(--color-trait-champ);
-  }
-
-  /* Une perle par chiffre, un trait là où le prochain est attendu */
-  .peigne-code li > ::after {
-    content: '';
-    position: absolute;
-    inset: 24px 0 auto;
-    width: 18px;
-    height: 18px;
-    margin: auto;
-    border-radius: 50%;
-    background: var(--color-white);
-  }
-
-  .peigne-code li[data-etat='a-venir'] > ::after,
-  .peigne-code [data-chiffre]::after {
-    display: none;
-  }
-
-  .peigne-code li > * {
-    padding-top: 16px;
-    font-size: 1.5rem;
-    font-weight: 700;
-    line-height: 34px;
-  }
-
-  .peigne-code:has(:focus) li[data-suivante] > ::after {
-    display: block;
-    width: 3px;
-    border-radius: 2px;
   }
 
   /* Ventes : un peigne couché, le dos à gauche et une dent par article */
@@ -538,12 +495,6 @@
       font-size: 0.875rem;
       font-weight: 400;
     }
-  }
-
-  /* Sur fond indigo */
-  .contenants-clairs {
-    --contenant: var(--color-white);
-    --contenant-fond: var(--color-indigo);
   }
 
   /* Ouverture du site */

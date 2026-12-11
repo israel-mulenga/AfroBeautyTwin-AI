@@ -1,7 +1,6 @@
-import { WEIGHTS } from '../lib/api'
-import type { Product, Recommendation } from '../lib/contract'
+import type { Product, Recommendation, Weights } from '../lib/contract'
 import { formatReason, withAccents } from '../lib/french'
-import { CURRENCY, formatPrice, ingredientLabel } from '../lib/profile'
+import { CURRENCY, formatPrice } from '../lib/profile'
 import Evidence from './Evidence'
 import OrderButton from './OrderButton'
 import ProductFigure from './ProductFigure'
@@ -10,8 +9,8 @@ type Props = {
   rank: number
   product: Product
   recommendation: Recommendation
-  /** Ingrédients que la personne évite, pour préciser ce qu'on ne peut pas garantir. */
-  avoid: string[]
+  /** Poids de chaque critère dans le score. */
+  weights: Weights
   /** null = pas de limite. */
   budget: number | null
   clientId: string
@@ -19,25 +18,20 @@ type Props = {
 
 const percent = (value: number) => `${Math.round(value * 100)} %`
 
-export default function RankedProduct({ rank, product, recommendation, avoid, budget, clientId }: Props) {
+export default function RankedProduct({ rank, product, recommendation, weights, budget, clientId }: Props) {
   const { stock } = product
   const { score, m, e, u, reasons, warnings } = recommendation
   const criteria = [
-    ['Accord avec votre profil', percent(m), WEIGHTS.w1],
+    ['Accord avec votre profil', percent(m), weights.w1],
     // Le moteur compte 0 quand le niveau est inconnu : on ne le montre pas comme un mauvais résultat
-    ['Preuves', product.evidence === null ? 'inconnu' : percent(e), WEIGHTS.w2],
-    ['Vos préférences', percent(u), WEIGHTS.w3],
+    ['Preuves', product.evidence === null ? 'inconnu' : percent(e), weights.w2],
+    ['Vos préférences', percent(u), weights.w3],
   ] as const
 
-  const notices = warnings.map(withAccents)
+  const notices = warnings.map(formatReason)
   // Le budget est une préférence pour le moteur : il peut proposer un produit plus cher
   if (budget !== null && product.price > budget) {
     notices.push(`Ce produit dépasse votre budget de ${budget.toLocaleString('fr-FR')} ${CURRENCY}`)
-  }
-  if (product.ingredients === null && avoid.length > 0) {
-    notices.push(
-      `Nous ne pouvons pas confirmer l’absence de : ${avoid.map(ingredientLabel).join(', ').toLowerCase()}. Lisez l’étiquette avant d’acheter`,
-    )
   }
 
   return (

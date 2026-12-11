@@ -1,4 +1,3 @@
-import { Link } from 'react-router'
 import { withAccents } from '../lib/french'
 import { plural, type StockLine } from '../lib/salon'
 
@@ -16,9 +15,7 @@ export default function SalesComb({ lines }: { lines: StockLine[] }) {
         {sales.slice(0, SHOWN).map(({ product, sold, daysLeft }) => (
           <li key={product.id}>
             <div className="min-w-0 py-2.5 pr-4 leading-snug">
-              <Link to={`/salon/articles/${product.id}`} className="font-bold underline-offset-4 hover:underline">
-                {withAccents(product.name)}
-              </Link>
+              <span className="font-bold">{withAccents(product.name)}</span>
               <span className="block text-sm text-indigo-doux">
                 {product.stock === 0 ? 'Épuisé' : `Reste ${product.stock}`}
                 {daysLeft !== null && daysLeft > 0 && (

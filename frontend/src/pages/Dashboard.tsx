@@ -1,14 +1,12 @@
 import type { ReactNode } from 'react'
-import { Link, useOutletContext } from 'react-router'
+import { useOutletContext } from 'react-router'
 import SalesComb from '../components/SalesComb'
 import { StockAlert } from '../components/StockState'
 import StockTable from '../components/StockTable'
-import { SIMULATED, type SalonView } from '../lib/api'
+import type { SalonView } from '../lib/api'
 import { formatMoment, withAccents } from '../lib/french'
 import { formatPrice } from '../lib/profile'
-import { NEW_ARTICLE, stockLines } from '../lib/salon'
-import { notifyTwinChange } from '../lib/twinChanges'
-import { resetMocks } from '../mocks/server'
+import { stockLines } from '../lib/salon'
 
 const SHOWN_ORDERS = 6
 
@@ -21,26 +19,13 @@ export default function Dashboard() {
   const income = inventory.reduce((sum, { sales_7d, price }) => sum + sales_7d * price, 0)
   const unverified = view.products.filter(({ ingredients }) => ingredients === null).length
 
-  function reset() {
-    if (!window.confirm('Effacer les comptes, les commandes et les articles ajoutés, pour revenir au catalogue de départ ?')) return
-    resetMocks()
-    notifyTwinChange()
-  }
-
   return (
     <main className="max-w-[1240px] px-5 pt-8 pb-12 sm:px-8 lg:px-14 lg:pt-12">
       <title>Tableau de bord | AfroBeautyTwin</title>
-      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
-        <div>
-          <h1 className="text-4xl sm:text-5xl">Tableau de bord</h1>
-          <p className="mt-3 max-w-[60ch] text-lg">
-            Le jumeau commercial du salon. Il se met à jour tout seul à chaque commande.
-          </p>
-        </div>
-        <Link to={NEW_ARTICLE.to} className="bouton max-sm:w-full">
-          {NEW_ARTICLE.label}
-        </Link>
-      </div>
+      <h1 className="text-4xl sm:text-5xl">Tableau de bord</h1>
+      <p className="mt-3 max-w-[60ch] text-lg">
+        Le jumeau commercial du salon. Il se met à jour tout seul à chaque commande.
+      </p>
 
       <dl className="chiffres mt-9" aria-live="polite">
         <Figure
@@ -66,14 +51,17 @@ export default function Dashboard() {
             <p className="mt-3">La première commande s’affichera ici dès qu’elle sera passée.</p>
           ) : (
             <ul className="mt-5 border-b border-trait">
-              {recent_orders.slice(0, SHOWN_ORDERS).map(({ order_id, client_name, items, created_at, total }) => (
+              {recent_orders.slice(0, SHOWN_ORDERS).map(({ order_id, client_name, items, created_at, total, status }) => (
                 <li key={order_id} className="flex items-baseline justify-between gap-6 border-t border-trait py-4">
                   <div className="min-w-0">
                     <p className="break-words">
                       <span className="font-bold">{client_name}</span>,{' '}
                       {items.map(({ product_id, qty }) => nameOf(view, product_id) + (qty > 1 ? ` × ${qty}` : '')).join(', ')}
                     </p>
-                    <p className="text-sm text-indigo-doux">{formatMoment(created_at)}</p>
+                    <p className="text-sm text-indigo-doux">
+                      {formatMoment(created_at)}
+                      {status === 'cancelled' && ', annulée'}
+                    </p>
                   </div>
                   <p className="shrink-0 font-bold">{formatPrice(total)}</p>
                 </li>
@@ -86,14 +74,6 @@ export default function Dashboard() {
           {sold > 0 ? <SalesComb lines={lines} /> : <p className="mt-3">Aucune vente sur les 7 derniers jours.</p>}
         </Section>
       </div>
-
-      {SIMULATED && (
-        <div className="mt-14 border-t border-trait pt-5">
-          <button type="button" className="lien" onClick={reset}>
-            Remettre la démonstration à zéro
-          </button>
-        </div>
-      )}
     </main>
   )
 }

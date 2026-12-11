@@ -10,8 +10,8 @@ import { HAIR_DETAILS, HAIR_TYPES } from '../lib/strands'
 let splashPending = window.location.pathname === '/'
 
 export default function Home() {
-  const { session, profile, created } = useProfile()
-  const choosing = !created && session?.role !== 'salon'
+  const { profile, clientId } = useProfile()
+  const choosing = !clientId
   const [splash, setSplash] = useState(splashPending)
   const hair = profile.hairType
 

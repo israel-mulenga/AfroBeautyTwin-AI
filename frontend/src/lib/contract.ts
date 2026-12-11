@@ -1,16 +1,26 @@
-// Formes échangées avec l'API, d'après docs/DESIGN_TWINS.md (§3, §4 et §8) et backend/app/reco/models.py.
-// À remplacer par les types générés quand openapi.json sera publié (tâche G1).
+// Formes renvoyées par l'API (backend/app/shemas), et celles que lisent les écrans.
 
-/** Fiche d'un article, telle que le salon la remplit (événement `product_upserted`). */
-export type ProductSheet = {
+/* ---------- Réponses de l'API ---------- */
+
+/** GET /ingredients : ce que le moteur sait écarter. */
+export type KnownIngredient = {
+  id: string
+  label: string
+  /** Noms possibles sur une étiquette. */
+  terms: string[]
+}
+
+/** GET /products */
+export type Product = {
+  id: string
   name: string
   category: string
   price: number
+  stock: number
   /** ["*"] = tous. */
   hair_types: string[]
   /** ["*"] = toutes. */
   porosities: string[]
-  /** Bienfaits visés : « hydratation », « sans-parfum »… */
   tags: string[]
   /** null = liste inconnue, à ne jamais présenter comme « sans risque ». */
   ingredients: string[] | null
@@ -20,7 +30,45 @@ export type ProductSheet = {
   warnings: string[]
 }
 
-export type Product = ProductSheet & { id: string; stock: number }
+export type ClientProfile = {
+  hair_type: string
+  porosity: string
+  sensitive_skin: boolean
+  /** Identifiants de GET /ingredients. */
+  allergies: string[]
+  goals: string[]
+  budget_max: number | null
+  prefers_african_makers: boolean
+}
+
+export type Exclusion = {
+  kind: 'allergy' | 'avoid_ingredient' | 'avoid_product'
+  /** Ingrédient en minuscules, ou identifiant du produit. */
+  value: string
+  source_event_id: number
+}
+
+/** GET /twins/client/{id}. Les instantanés ne portent pas les allergies. */
+export type ApiTwin = {
+  twin: {
+    client_id: string
+    version: number
+    profile: ClientProfile & { display_name: string }
+    exclusions: Exclusion[]
+  }
+  versions: {
+    version: number
+    snapshot: Omit<ClientProfile, 'allergies'>
+    event_id: number
+    created_at: string
+  }[]
+}
+
+/** GET /events, du plus récent au plus ancien. */
+export type ApiEvent = { id: number; type: string; payload: Record<string, unknown>; created_at: string }
+
+/** Poids du score R = w1·M + w2·E + w3·U. */
+export type Weights = { w1: number; w2: number; w3: number }
 
 export type Recommendation = {
   product_id: string
@@ -33,95 +81,34 @@ export type Recommendation = {
   warnings: string[]
 }
 
-/** Poids du score R = w1·M + w2·E + w3·U. */
-export type Weights = { w1: number; w2: number; w3: number }
-
-/**
- * Personne connectée. Les routes /auth ne sont pas dans DESIGN_TWINS.md : à valider avec le backend.
- * `client_id` reste null tant que la personne n'a pas créé son jumeau.
- */
-export type ClientSession = { role: 'client'; account_id: string; name: string; client_id: string | null }
-export type Session = ClientSession | { role: 'salon' }
-
-export type ClientProfile = {
-  hair_type: string
-  porosity: string
-  sensitive_skin: boolean
-  allergies: string[]
-  goals: string[]
-  budget_max: number | null
-  prefers_african_makers: boolean
+/** GET /clients/{id}/recommendations */
+export type ApiRanking = {
+  weights: Weights
+  compared: number
+  recommendations: Recommendation[]
+  excluded: {
+    product_id: string
+    name: string
+    /** « contient parfum », ou « contient parfum (linalool) » quand un composé proche est en cause. */
+    reason: string
+    code: 'out_of_stock' | 'allergen' | 'avoid_ingredient' | 'avoid_product'
+  }[]
 }
-
-/** Entrée du moteur de recommandation. */
-export type ClientTwin = ClientProfile & {
-  id: string
-  /** Ingrédients suspects appris par les retours. */
-  disliked_ingredients?: string[]
-}
-
-export type Exclusion = {
-  kind: 'allergy' | 'avoid_ingredient' | 'avoid_product'
-  /** Ingrédient en minuscules, ou identifiant du produit. */
-  value: string
-  source_event_id: number
-}
-
-export type Feedback = {
-  product_id: string
-  /** De 1 à 5. */
-  rating: number
-  irritation: boolean
-  comment?: string
-}
-
-type EventOf<Twin, Type, Payload> = {
-  id: number
-  twin: Twin
-  entity_id: string
-  type: Type
-  payload: Payload
-  created_at: string
-}
-
-export type ClientEvent =
-  | EventOf<'client', 'profile_created', ClientProfile>
-  | EventOf<'client', 'profile_updated', Partial<ClientProfile>>
-  | EventOf<'client', 'purchase_recorded', { order_id: string; product_ids: string[] }>
-  | EventOf<'client', 'feedback_submitted', Omit<Feedback, 'comment'>>
 
 export type OrderItem = { product_id: string; qty: number }
 
-export type CommercialEvent =
-  | EventOf<'commercial', 'order_placed', { order_id: string; client_id: string; items: OrderItem[] }>
-  | EventOf<'commercial', 'restock', { product_id: string; qty: number }>
-  | EventOf<'commercial', 'stock_adjusted', { product_id: string; new_quantity: number; reason: string }>
-
-export type ProductEvent = EventOf<'product', 'product_upserted', ProductSheet>
-
-export type TwinEvent = ClientEvent | CommercialEvent | ProductEvent
-
-/** Réponse de GET /twins/client/{id}. */
-export type ClientTwinState = {
-  client_id: string
-  version: number
-  profile: ClientProfile
-  exclusions: Exclusion[]
-  versions: { version: number; snapshot: ClientProfile; event_id: number; created_at: string }[]
-  events: ClientEvent[]
-}
-
-export type Order = {
-  id: string
+/** GET /orders */
+export type ApiOrder = {
+  order_id: string
   client_id: string
   status: 'paid' | 'prepared' | 'delivered' | 'cancelled'
   total: number
-  items: (OrderItem & { unit_price: number })[]
   created_at: string
+  items: (OrderItem & { unit_price: number })[]
 }
 
-/** Réponse de GET /twins/commercial, d'après backend/app/shemas/stock.py. */
-export type CommercialTwinState = {
+/** GET /twins/commercial */
+export type ApiCommercialTwin = {
   inventory: {
     product_id: string
     name: string
@@ -134,21 +121,18 @@ export type CommercialTwinState = {
     days_of_stock: number | null
   }[]
   /** Les 15 dernières, de la plus récente à la plus ancienne. */
-  recent_orders: {
-    order_id: string
-    client_id: string
-    status: Order['status']
-    total: number
-    created_at: string
-    /** Pas encore renvoyés par le backend : à demander avant de brancher la route. */
-    client_name: string
-    items: OrderItem[]
-  }[]
+  recent_orders: Omit<ApiOrder, 'items'>[]
   low_stock_count: number
 }
 
-/** Réponse de POST /simulate. */
-export type Simulation = { before: Recommendation[]; after: Recommendation[]; changes: string[] }
+/** POST /feedback */
+export type Feedback = {
+  product_id: string
+  /** De 1 à 5. */
+  rating: number
+  irritation: boolean
+  comment?: string
+}
 
 export class ApiError extends Error {
   status: number
@@ -157,4 +141,31 @@ export class ApiError extends Error {
     super(message)
     this.status = status
   }
+}
+
+/* ---------- Formes lues par les écrans ---------- */
+
+type EventOf<Type, Payload> = { id: number; type: Type; payload: Payload; created_at: string }
+
+export type ClientEvent =
+  | EventOf<'profile_created', ClientProfile>
+  /** Seulement les réponses changées. */
+  | EventOf<'profile_updated', Partial<ClientProfile>>
+  | EventOf<'purchase_recorded', { order_id: string; product_ids: string[] }>
+  | EventOf<'feedback_submitted', Omit<Feedback, 'comment'>>
+
+/** Jumeau client, avec ses versions complètes et son journal dans l'ordre. */
+export type ClientTwinState = {
+  client_id: string
+  name: string
+  version: number
+  profile: ClientProfile
+  exclusions: Exclusion[]
+  versions: { version: number; snapshot: ClientProfile; event_id: number; created_at: string }[]
+  events: ClientEvent[]
+}
+
+/** Jumeau commercial, avec le prénom et le contenu de chaque commande. */
+export type CommercialTwinState = Omit<ApiCommercialTwin, 'recent_orders'> & {
+  recent_orders: (Omit<ApiOrder, 'items'> & { client_name: string; items: OrderItem[] })[]
 }

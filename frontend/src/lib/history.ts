@@ -1,7 +1,8 @@
 // Histoire du jumeau, racontée à partir de son journal d'événements et de ses versions.
 import type { ClientEvent, ClientProfile, ClientTwinState, Product } from './contract'
 import { withAccents } from './french'
-import { CURRENCY, GOAL_LABELS, inciLabel, inciName, termLabel, type Goal } from './profile'
+import { ingredientLabel, termLabel, termName } from './ingredients'
+import { CURRENCY, GOAL_LABELS, type Goal } from './profile'
 
 export type TwinView = { twin: ClientTwinState; products: Product[] }
 
@@ -15,14 +16,13 @@ export type HistoryEntry = {
   version: number | null
 }
 
-/** Liste sans doublon : « parfum » et « fragrance » donnent le même nom. */
-const names = (items: string[]) => [...new Set(items)].join(', ').toLowerCase()
+const names = (items: string[]) => items.join(', ').toLowerCase()
 
 const FIELDS: { [Key in keyof ClientProfile]: [label: string, format: (value: ClientProfile[Key]) => string] } = {
   hair_type: ['Cheveux', (value) => value],
   porosity: ['Porosité', (value) => value],
   sensitive_skin: ['Peau', (value) => (value ? 'sensible' : 'peu sensible')],
-  allergies: ['À éviter', (value) => names(value.map(termLabel)) || 'rien de déclaré'],
+  allergies: ['À éviter', (value) => names(value.map(ingredientLabel)) || 'rien de déclaré'],
   goals: ['Envies', (value) => names(value.map((goal) => GOAL_LABELS[goal as Goal] ?? goal))],
   budget_max: ['Budget', (value) => (value === null ? 'pas de limite' : `${value.toLocaleString('fr-FR')} ${CURRENCY}`)],
   prefers_african_makers: ['Fabricants', (value) => (value ? 'africains d’abord' : 'sans préférence')],
@@ -74,7 +74,7 @@ function tell(event: ClientEvent, { twin, products }: TwinView): Pick<HistoryEnt
         details.push('Depuis, il ne vous propose plus ce produit.')
       }
       if (suspects.length > 0) {
-        details.push(`Il évite aussi : ${suspects.map(({ value }) => inciLabel(value)).join(', ')}.`)
+        details.push(`Il évite aussi : ${suspects.map(({ value }) => termLabel(value)).join(', ')}.`)
       }
       return {
         kind: 'avis',
@@ -102,6 +102,6 @@ export function learnedFromFeedback({ twin, products }: TwinView) {
     twin.exclusions.filter(({ kind }) => kind === wanted).map(({ value }) => value)
   return {
     products: valuesOf('avoid_product').map((id) => productName(products, id)),
-    ingredients: valuesOf('avoid_ingredient').map(inciName),
+    ingredients: valuesOf('avoid_ingredient').map(termName),
   }
 }

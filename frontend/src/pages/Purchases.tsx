@@ -1,22 +1,16 @@
 import { useCallback } from 'react'
-import { Link, Navigate } from 'react-router'
+import { Link, useOutletContext } from 'react-router'
 import Loader from '../components/Loader'
 import ProductFigure from '../components/ProductFigure'
 import { fetchPurchases } from '../lib/api'
 import { withAccents } from '../lib/french'
-import { useProfile } from '../lib/profileStore'
 import type { Purchase } from '../lib/purchases'
 
 const formatDate = (date: string) =>
   new Date(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 
 export default function Purchases() {
-  const { clientId } = useProfile()
-  if (!clientId) return <Navigate to="/profil" replace />
-  return <PurchaseList clientId={clientId} />
-}
-
-function PurchaseList({ clientId }: { clientId: string }) {
+  const clientId = useOutletContext<string>()
   const load = useCallback((signal: AbortSignal) => fetchPurchases(clientId, signal), [clientId])
 
   return (

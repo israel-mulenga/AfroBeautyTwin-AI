@@ -1,65 +1,47 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, useLocation, useNavigate } from 'react-router'
+import { Link, NavLink, useLocation } from 'react-router'
 import logo from '../assets/logo/logo-horizontal.svg'
-import { closeSession, useProfile } from '../lib/profileStore'
-import { NEW_ARTICLE, SALON_PAGES } from '../lib/salon'
+import { useProfile } from '../lib/profileStore'
+import { SALON_PAGES } from '../lib/salon'
 
 type Page = { to: string; label: string }
 type Menu = { pages: Page[]; action: Page }
 
-const PUBLIC: Menu = {
+const VISITOR: Menu = {
   pages: [
     { to: '/', label: 'Accueil' },
     { to: '/comment-ca-marche', label: 'Comment ça marche' },
     { to: '/les-trois-jumeaux', label: 'Les trois jumeaux' },
   ],
-  action: { to: '/connexion', label: 'Se connecter' },
+  action: { to: '/connexion', label: 'Retrouver mon jumeau' },
 }
 
-/** Connexion faite, jumeau pas encore créé. */
-const NEWCOMER: Menu = {
-  pages: PUBLIC.pages,
-  action: { to: '/profil', label: 'Créer mon jumeau' },
-}
-
+/** Un jumeau est ouvert dans cet onglet. */
 const CLIENT: Menu = {
   pages: [
     { to: '/', label: 'Accueil' },
     { to: '/comment-ca-marche', label: 'Comment ça marche' },
     { to: '/soins', label: 'Mes soins' },
     { to: '/achats', label: 'Mes achats' },
+    { to: '/connexion', label: 'Changer de jumeau' },
   ],
   action: { to: '/jumeau', label: 'Mon jumeau' },
 }
 
 const SALON: Menu = {
-  pages: [...SALON_PAGES, { to: '/', label: 'Retour à la boutique' }],
-  action: NEW_ARTICLE,
-}
-
-/** Le salon en visite dans la boutique. */
-const SALON_VISITING: Menu = {
-  pages: [PUBLIC.pages[0], ...SALON_PAGES],
-  action: NEW_ARTICLE,
+  pages: SALON_PAGES,
+  action: { to: '/', label: 'Retour à la boutique' },
 }
 
 /** Pages d'accueil de chaque espace : actives seulement à leur adresse exacte. */
 const EXACT = ['/', '/salon']
 
 export default function Navbar() {
-  const { session, created } = useProfile()
-  const navigate = useNavigate()
+  const { clientId } = useProfile()
   const [open, setOpen] = useState(false)
   const inSalon = useLocation().pathname.startsWith('/salon')
-  const salonMenu = inSalon ? SALON : SALON_VISITING
-  const { pages, action } = session?.role === 'salon' ? salonMenu : created ? CLIENT : session ? NEWCOMER : PUBLIC
+  const { pages, action } = inSalon ? SALON : clientId ? CLIENT : VISITOR
   const close = () => setOpen(false)
-
-  function logOut() {
-    close()
-    navigate('/')
-    closeSession()
-  }
 
   useEffect(() => {
     if (!open) return
@@ -86,11 +68,6 @@ export default function Navbar() {
               {label}
             </NavLink>
           ))}
-          {session && (
-            <button type="button" className="nav-lien" onClick={logOut}>
-              Se déconnecter
-            </button>
-          )}
           <NavLink to={action.to} className="bouton min-h-11 px-5">
             {action.label}
           </NavLink>
@@ -119,11 +96,6 @@ export default function Navbar() {
               {label}
             </NavLink>
           ))}
-          {session && (
-            <button type="button" className="menu-lien titre text-left" onClick={logOut}>
-              Se déconnecter
-            </button>
-          )}
           <NavLink to={action.to} onClick={close} className="bouton mt-8">
             {action.label}
           </NavLink>

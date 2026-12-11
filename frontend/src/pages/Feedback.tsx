@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, Navigate, useParams } from 'react-router'
+import { Link, Navigate, useOutletContext, useParams } from 'react-router'
 import Board, { type BoardOption } from '../components/Board'
 import Loader from '../components/Loader'
 import { fetchPurchases, sendFeedback } from '../lib/api'
 import type { ClientTwinState, Product } from '../lib/contract'
 import { withAccents } from '../lib/french'
-import { inciLabel } from '../lib/profile'
-import { useProfile } from '../lib/profileStore'
+import { termLabel } from '../lib/ingredients'
 import type { FeedbackEvent } from '../lib/purchases'
 
 type Rating = '1' | '2' | '3' | '4' | '5'
@@ -34,12 +33,7 @@ const irritationOptions: BoardOption<YesNo>[] = [
 
 export default function Feedback() {
   const { productId } = useParams()
-  const { clientId } = useProfile()
-  if (!clientId) return <Navigate to="/profil" replace />
-  return <FeedbackScreen clientId={clientId} productId={productId} />
-}
-
-function FeedbackScreen({ clientId, productId }: { clientId: string; productId?: string }) {
+  const clientId = useOutletContext<string>()
   const load = useCallback((signal: AbortSignal) => fetchPurchases(clientId, signal), [clientId])
 
   return (
@@ -179,7 +173,7 @@ function Thanks({ product, feedback, twin }: ThanksProps) {
           </p>
           <ul className="mt-3 grid list-disc gap-1 pl-5 text-lg marker:text-bissap">
             {suspects.map(({ value }) => (
-              <li key={value}>{inciLabel(value)}</li>
+              <li key={value}>{termLabel(value)}</li>
             ))}
           </ul>
         </>

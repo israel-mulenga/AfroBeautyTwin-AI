@@ -1,5 +1,6 @@
 // Le moteur et le catalogue renvoient des textes sans accents. On les rétablit à l'affichage,
 // sans changer le sens. À retirer quand l'API renverra des textes accentués (tâche J4).
+import { termName } from './ingredients'
 import { GOAL_LABELS } from './profile'
 
 const WORDS: Record<string, string> = {
@@ -8,10 +9,12 @@ const WORDS: Record<string, string> = {
   composes: 'composés',
   controle: 'contrôle',
   creme: 'crème',
+  criteres: 'critères',
   definition: 'définition',
   demelage: 'démêlage',
   demelant: 'démêlant',
   eclat: 'éclat',
+  evitez: 'évitez',
   ingredients: 'ingrédients',
   karite: 'karité',
   legere: 'légère',
@@ -53,12 +56,12 @@ export function withAccents(text: string): string {
   return capitalize(accented)
 }
 
-/** Les objectifs y sont cités par identifiant (« croissance ») : on remet le nom vu à l'écran. */
+/** Les envies et les ingrédients y sont cités par identifiant : on remet le nom vu à l'écran. */
 export function formatReason(reason: string): string {
-  const [label, goals] = reason.split(' : ')
-  if (!goals) return withAccents(reason)
-  const names = goals
+  const [label, items] = reason.split(' : ')
+  if (!items) return withAccents(reason)
+  const names = items
     .split(', ')
-    .map((goal) => (goal in GOAL_LABELS ? GOAL_LABELS[goal as keyof typeof GOAL_LABELS] : goal))
-  return `${withAccents(label)} : ${names.join(', ').toLowerCase()}`
+    .map((item) => (item in GOAL_LABELS ? GOAL_LABELS[item as keyof typeof GOAL_LABELS].toLowerCase() : termName(item)))
+  return `${withAccents(label)} : ${[...new Set(names)].join(', ')}`
 }

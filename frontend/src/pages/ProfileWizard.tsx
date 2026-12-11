@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-route
 import CombProgress from '../components/CombProgress'
 import { isGone, saveTwin } from '../lib/api'
 import { STEPS, stepErrors, type Errors, type StepSlug } from '../lib/profile'
-import { closeSession, linkTwin, useProfile } from '../lib/profileStore'
+import { forgetTwin, openTwin, useProfile } from '../lib/profileStore'
 import { GoalsStep, HairStep, ReviewStep, SkinStep } from './steps'
 
 const CONTENT = {
@@ -28,7 +28,7 @@ export default function ProfileWizard() {
 }
 
 function WizardStep({ slug, index }: { slug: StepSlug; index: number }) {
-  const { profile, client, created } = useProfile()
+  const { name, profile, clientId } = useProfile()
   const navigate = useNavigate()
   const review = useLocation().state?.review === true
   const [submitted, setSubmitted] = useState(false)
@@ -61,13 +61,12 @@ function WizardStep({ slug, index }: { slug: StepSlug; index: number }) {
       navigate(`/profil/${review ? 'bilan' : STEPS[index + 1].slug}`)
       return
     }
-    if (!client) return
     setSaving('en cours')
     try {
-      linkTwin(await saveTwin(client, profile))
+      openTwin(await saveTwin(clientId, name, profile), name, profile)
       navigate('/jumeau')
     } catch (error) {
-      if (isGone(error)) return closeSession()
+      if (clientId && isGone(error)) return forgetTwin(clientId)
       console.error(error)
       setSaving('échec')
     }
@@ -88,12 +87,12 @@ function WizardStep({ slug, index }: { slug: StepSlug; index: number }) {
           'Votre jumeau n’a pas pu être enregistré. Vos réponses sont gardées : réessayez dans un instant.'}
       </p>
       <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
-        <Link to={index === 0 ? '/' : `/profil/${review ? 'bilan' : STEPS[index - 1].slug}`} className="lien">
+        <Link to={index === 0 ? (clientId ? '/jumeau' : '/inscription') : `/profil/${review ? 'bilan' : STEPS[index - 1].slug}`} className="lien">
           Retour
         </Link>
         <button className="bouton" disabled={saving === 'en cours'}>
           {last
-            ? created
+            ? clientId
               ? 'Mettre à jour mon jumeau'
               : 'Créer mon jumeau'
             : review

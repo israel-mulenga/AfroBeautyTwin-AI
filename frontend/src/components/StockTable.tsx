@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
 import { withAccents } from '../lib/french'
 import { byUrgency, type StockLine } from '../lib/salon'
 import Restock from './Restock'
@@ -75,9 +74,7 @@ function Row({ line, onRestocked }: { line: StockLine; onRestocked: (message: st
   return (
     <tr role="row">
       <th role="rowheader" scope="row">
-        <Link to={`/salon/articles/${product.id}`} className="font-bold underline-offset-4 hover:underline">
-          {name}
-        </Link>
+        <span className="font-bold">{name}</span>
         {product.ingredients === null && (
           <span className="block text-sm text-indigo-doux">Liste d’ingrédients non vérifiée</span>
         )}

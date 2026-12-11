@@ -1,70 +1,37 @@
-// Appels à l'API FastAPI. Les routes qu'elle ne sert pas encore sont jouées par src/mocks.
-import { handle } from '../mocks/server'
+// Toutes les données viennent de l'API (dossier backend/). Ses réponses sont traduites ici vers les
+// formes que lisent les écrans : si une route change, c'est le seul fichier à reprendre.
 import {
   ApiError,
-  type ClientSession,
+  type ApiCommercialTwin,
+  type ApiEvent,
+  type ApiOrder,
+  type ApiRanking,
+  type ApiTwin,
+  type ClientEvent,
+  type ClientProfile,
   type ClientTwinState,
   type CommercialTwinState,
   type Feedback,
-  type Order,
+  type KnownIngredient,
+  type OrderItem,
   type Product,
-  type ProductSheet,
   type Recommendation,
-  type Session,
   type Weights,
 } from './contract'
 import type { TwinView } from './history'
-import {
-  inciName,
-  ingredientLabel,
-  ingredientTerms,
-  toClientProfile,
-  toClientTwin,
-  toProfile,
-  type Goal,
-  type Profile,
-} from './profile'
+import { setIngredients, termId, termName } from './ingredients'
+import { toClientProfile, toProfile, type Goal, type Profile } from './profile'
+import { deviceTwins, forgetTwin } from './profileStore'
 import { listPurchases } from './purchases'
 import { notifyTwinChange } from './twinChanges'
 
-export type Selection = {
-  best: { recommendation: Recommendation; product: Product }[]
-  /** Nombre de produits du catalogue comparés. */
-  compared: number
-  excluded: ExcludedProduct[]
-  /** Envies qu'aucun des meilleurs soins ne vise. */
-  uncovered: Goal[]
-}
-
-export type ExcludedProduct = {
-  product: Product
-  motive: 'avis' | 'évité' | 'suspect' | 'rupture' | 'inconnu'
-  /** Ingrédients en cause, quand c'est le motif. */
-  detail: string | null
-}
-
-export const WEIGHTS: Weights = { w1: 0.5, w2: 0.2, w3: 0.3 }
-
 const BASE = import.meta.env.VITE_API_URL ?? '/api'
-const BEST_COUNT = 3
-
-/**
- * Routes envoyées à la vraie API avec `npm run dev:api`. Ajouter ici chaque route livrée par le
- * backend. `/products` attend `/orders` : le stock affiché doit baisser après une commande.
- */
-const SERVED = import.meta.env.MODE === 'api' ? ['POST /recommendations'] : []
-const isServed = (method: string, path: string) =>
-  SERVED.some((route) => `${method} ${path}`.startsWith(route))
-
-/** Vrai tant que les commandes et les retours ne quittent pas le navigateur. */
-export const SIMULATED = !isServed('POST', '/orders')
 
 async function request<T>(
-  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  method: 'GET' | 'POST' | 'PUT',
   path: string,
   { body, signal }: { body?: unknown; signal?: AbortSignal } = {},
 ): Promise<T> {
-  if (!isServed(method, path)) return handle(method, path, body) as T
   const response = await fetch(BASE + path, {
     method,
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
@@ -75,83 +42,151 @@ async function request<T>(
   return response.json()
 }
 
-export const register = (name: string, code: string) =>
-  request<Session>('POST', '/auth/register', { body: { name, code } })
-
-type Credentials = { role: 'client'; name: string; code: string } | { role: 'salon'; code: string }
-
-/** Ouvre une session, avec les réponses déjà enregistrées si la personne a un jumeau. */
-export async function logIn(credentials: Credentials): Promise<{ session: Session; profile: Profile | null }> {
-  const session = await request<Session>('POST', '/auth/login', { body: credentials })
-  if (session.role !== 'client' || !session.client_id) return { session, profile: null }
-  const twin = await request<ClientTwinState>('GET', `/twins/client/${session.client_id}`)
-  return { session, profile: toProfile(twin.profile) }
-}
-
-/** Crée le jumeau, ou met à jour celui qui existe. Renvoie son identifiant. */
-export async function saveTwin(
-  { account_id, name, client_id: clientId }: ClientSession,
-  profile: Profile,
-): Promise<string> {
-  const body = toClientProfile(profile)
-  if (clientId) {
-    await request('PUT', `/clients/${clientId}/profile`, { body })
-    notifyTwinChange()
-    return clientId
-  }
-  const created = await request<ClientTwinState>('POST', '/clients', {
-    body: { ...body, display_name: name, account_id },
-  })
-  return created.client_id
-}
-
-/** Vrai si le compte ou le jumeau n'existe plus, par exemple après une remise à zéro. */
+/** Vrai si le jumeau n'existe plus, par exemple après une remise à zéro de la base. */
 export const isGone = (error: unknown) => error instanceof ApiError && error.status === 404
 
-export const eraseTwin = (clientId: string) => request<null>('DELETE', `/clients/${clientId}`)
+/* ---------- Ingrédients et produits ---------- */
 
-export async function placeOrder(clientId: string, productId: string) {
-  await request<Order>('POST', '/orders', {
-    body: { client_id: clientId, items: [{ product_id: productId, qty: 1 }] },
-  })
-  notifyTwinChange()
-}
+let ingredients: Promise<KnownIngredient[]> | null = null
 
-export async function sendFeedback(clientId: string, feedback: Feedback) {
-  await request<Feedback>('POST', '/feedback', { body: { client_id: clientId, ...feedback } })
-  notifyTwinChange()
+/** Chargés une seule fois. Les textes de l'écran les lisent ensuite dans ingredients.ts. */
+export function loadIngredients(): Promise<KnownIngredient[]> {
+  ingredients ??= request<KnownIngredient[]>('GET', '/ingredients')
+    .then((list) => {
+      setIngredients(list)
+      return list
+    })
+    .catch((error) => {
+      ingredients = null
+      throw error
+    })
+  return ingredients
 }
 
 const fetchProducts = (signal: AbortSignal) => request<Product[]>('GET', '/products', { signal })
-const fetchTwin = (clientId: string, signal: AbortSignal) =>
-  request<ClientTwinState>('GET', `/twins/client/${clientId}`, { signal })
+
+/* ---------- Jumeau client ---------- */
+
+const PROFILE_KEYS = [
+  'hair_type',
+  'porosity',
+  'sensitive_skin',
+  'allergies',
+  'goals',
+  'budget_max',
+  'prefers_african_makers',
+] as const
+
+/** Seulement les réponses qui diffèrent. */
+function changes(before: ClientProfile, after: ClientProfile): Partial<ClientProfile> {
+  const changed = PROFILE_KEYS.filter((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]))
+  return Object.fromEntries(changed.map((key) => [key, after[key]]))
+}
+
+const CLIENT_EVENTS = ['profile_created', 'profile_updated', 'purchase_recorded', 'feedback_submitted']
+
+/** Complète les versions du jumeau, et garde dans chaque événement du profil ce qu'il a changé. */
+export function toTwinState({ twin, versions }: ApiTwin, journal: ApiEvent[]): ClientTwinState {
+  const { display_name: name, ...profile } = twin.profile
+  const events = journal.filter(({ type }) => CLIENT_EVENTS.includes(type)).toReversed()
+
+  // Les allergies d'une version se lisent dans l'événement qui l'a créée, ou dans une version d'avant
+  let allergies: string[] = []
+  const complete = versions.map(({ snapshot, ...version }) => {
+    const declared = events.find(({ id }) => id === version.event_id)?.payload.allergies
+    if (Array.isArray(declared)) allergies = [...new Set(declared.map(termId))].sort()
+    const { hair_type, porosity, sensitive_skin, goals, budget_max, prefers_african_makers } = snapshot
+    return {
+      ...version,
+      snapshot: { hair_type, porosity, sensitive_skin, allergies, goals, budget_max, prefers_african_makers },
+    }
+  })
+
+  return {
+    client_id: twin.client_id,
+    name,
+    version: twin.version,
+    profile,
+    exclusions: twin.exclusions,
+    versions: complete,
+    events: events.map((event) => {
+      const index = complete.findIndex(({ event_id }) => event_id === event.id)
+      if (event.type === 'profile_created') return { ...event, payload: complete[index].snapshot } as ClientEvent
+      if (event.type !== 'profile_updated') return event as ClientEvent
+      return { ...event, payload: changes(complete[index - 1].snapshot, complete[index].snapshot) } as ClientEvent
+    }),
+  }
+}
+
+const readTwin = (clientId: string, signal?: AbortSignal) =>
+  request<ApiTwin>('GET', `/twins/client/${clientId}`, { signal })
+
+async function fetchTwin(clientId: string, signal: AbortSignal): Promise<ClientTwinState> {
+  const [twin, journal] = await Promise.all([
+    readTwin(clientId, signal),
+    request<ApiEvent[]>('GET', `/events?twin=client&entity_id=${clientId}&limit=100`, { signal }),
+    loadIngredients(),
+  ])
+  return toTwinState(twin, journal)
+}
 
 export async function fetchTwinView(clientId: string, signal: AbortSignal): Promise<TwinView> {
   const [products, twin] = await Promise.all([fetchProducts(signal), fetchTwin(clientId, signal)])
   return { products, twin }
 }
 
-export type SalonView = { products: Product[]; salon: CommercialTwinState }
+export type TwinCard = { clientId: string; name: string; profile: Profile }
 
-export async function fetchSalon(signal: AbortSignal): Promise<SalonView> {
-  const [products, salon] = await Promise.all([
-    fetchProducts(signal),
-    request<CommercialTwinState>('GET', '/twins/commercial', { signal }),
-  ])
-  return { products, salon }
+/** Jumeaux à retrouver : ceux déjà ouverts sur cet appareil, puis ceux de la démonstration. */
+export async function fetchTwinCards(signal: AbortSignal): Promise<TwinCard[]> {
+  const demo = await request<{ client_id: string }[]>('GET', '/demo/clients', { signal })
+  const ids = new Set([...deviceTwins(), ...demo.map(({ client_id }) => client_id)])
+  const cards = await Promise.all(
+    [...ids].map(async (clientId) => {
+      try {
+        const { profile } = (await readTwin(clientId, signal)).twin
+        return { clientId, name: profile.display_name, profile: toProfile(profile) }
+      } catch (error) {
+        if (!isGone(error)) throw error
+        forgetTwin(clientId)
+        return null
+      }
+    }),
+  )
+  return cards.filter((card) => card !== null)
 }
 
-/** Met un article en rayon, ou modifie celui qui porte cet identifiant. */
-export async function saveProduct(id: string | null, sheet: ProductSheet & { stock: number }): Promise<Product> {
-  const saved = id
-    ? await request<Product>('PUT', `/products/${id}`, { body: sheet })
-    : await request<Product>('POST', '/products', { body: sheet })
+/**
+ * Crée le jumeau, ou met à jour celui qui existe. Renvoie son identifiant. L'API ajoute une version à
+ * chaque envoi : on n'envoie que ce qui a changé, et rien sinon.
+ */
+export async function saveTwin(clientId: string | null, name: string, profile: Profile): Promise<string> {
+  const answers = toClientProfile(profile)
+  if (!clientId) {
+    const body = { ...answers, display_name: name }
+    return (await request<{ client_id: string }>('POST', '/clients', { body })).client_id
+  }
+  const { profile: saved } = (await readTwin(clientId)).twin
+  const before = { ...saved, allergies: saved.allergies.toSorted(), goals: saved.goals.toSorted() }
+  const body = changes(before, answers)
+  if (Object.keys(body).length > 0) {
+    await request('PUT', `/clients/${clientId}/profile`, { body })
+    notifyTwinChange()
+  }
+  return clientId
+}
+
+/* ---------- Commandes et avis ---------- */
+
+export async function placeOrder(clientId: string, productId: string) {
+  await request('POST', '/orders', {
+    body: { client_id: clientId, items: [{ product_id: productId, qty: 1 }] },
+  })
   notifyTwinChange()
-  return saved
 }
 
-export async function restock(productId: string, qty: number) {
-  await request<Product>('POST', '/stock/restock', { body: { product_id: productId, qty } })
+export async function sendFeedback(clientId: string, feedback: Feedback) {
+  await request('POST', '/feedback', { body: { client_id: clientId, ...feedback } })
   notifyTwinChange()
 }
 
@@ -160,79 +195,114 @@ export async function fetchPurchases(clientId: string, signal: AbortSignal) {
   return { twin, purchases: listPurchases(products, twin) }
 }
 
-/** Ce que le jumeau a appris des avis, en plus des réponses au questionnaire. */
-type Learned = Pick<ClientTwinState, 'exclusions' | 'events'>
+/* ---------- Recommandations ---------- */
 
-const isAvoided = ({ exclusions }: Learned, product: Product) =>
-  exclusions.some(({ kind, value }) => kind === 'avoid_product' && value === product.id)
-
-const suspectIngredients = ({ exclusions }: Learned) =>
-  exclusions.filter(({ kind }) => kind === 'avoid_ingredient')
-
-/** Explique un refus. C'est le moteur qui décide : ici on retrouve seulement le motif. */
-function exclusionReason(product: Product, profile: Profile, learned: Learned): Omit<ExcludedProduct, 'product'> {
-  if (isAvoided(learned, product)) return { motive: 'avis', detail: null }
-  if (product.stock <= 0) return { motive: 'rupture', detail: null }
-
-  const contains = (term: string) =>
-    product.ingredients?.some((ingredient) => ingredient.toLowerCase().includes(term))
-  const declared = profile.avoid.filter((item) => ingredientTerms(item).some(contains))
-  if (declared.length > 0) {
-    return { motive: 'évité', detail: declared.map(ingredientLabel).join(', ').toLowerCase() }
-  }
-  const suspects = suspectIngredients(learned).filter(({ value }) => contains(value))
-  if (suspects.length > 0) {
-    return { motive: 'suspect', detail: suspects.map(({ value }) => inciName(value)).join(', ') }
-  }
-  return { motive: 'inconnu', detail: null }
+export type Selection = {
+  weights: Weights
+  best: { recommendation: Recommendation; product: Product }[]
+  /** Nombre de produits du catalogue comparés. */
+  compared: number
+  excluded: ExcludedProduct[]
+  /** Envies qu'aucun des meilleurs soins ne vise. */
+  uncovered: Goal[]
 }
 
-export function buildSelection(
-  products: Product[],
-  ranking: Recommendation[],
-  profile: Profile,
-  learned: Learned,
-): Selection {
-  const byId = new Map(products.map((product) => [product.id, product]))
-  const ranked = ranking.map((recommendation) => {
-    const product = byId.get(recommendation.product_id)
+export type ExcludedProduct = {
+  id: string
+  name: string
+  motive: 'avis' | 'évité' | 'suspect' | 'rupture'
+  /** Ingrédient en cause, quand c'est le motif. */
+  detail: string | null
+}
+
+/** « contient parfum (linalool) » : l'ingrédient évité, puis celui trouvé sur l'étiquette. */
+const CONTAINS = /^contient (.+?)(?: \((.+)\))?$/
+
+/** Le moteur décide ; on retrouve seulement si l'ingrédient vient du questionnaire ou d'un avis. */
+export function toExcluded({ product_id, name, reason, code }: ApiRanking['excluded'][number], profile: Profile): ExcludedProduct {
+  const product = { id: product_id, name }
+  if (code === 'out_of_stock') return { ...product, motive: 'rupture', detail: null }
+  if (code === 'avoid_product') return { ...product, motive: 'avis', detail: null }
+  const [, term, found] = CONTAINS.exec(reason) ?? []
+  const motive = term && !profile.avoid.includes(termId(term)) ? 'suspect' : 'évité'
+  if (!term) return { ...product, motive, detail: null }
+  const label = termName(term)
+  return { ...product, motive, detail: found && termName(found) !== label ? `${label} (${termName(found)})` : label }
+}
+
+export function toSelection(products: Product[], ranking: ApiRanking, profile: Profile): Selection {
+  const best = ranking.recommendations.map((recommendation) => {
+    const product = products.find(({ id }) => id === recommendation.product_id)
     if (!product) throw new Error(`Produit ${recommendation.product_id} absent du catalogue`)
     return { recommendation, product }
   })
-  // Le moteur ne connaît pas encore les produits à éviter (tâche J6), et en mode « api » son stock
-  // ne suit pas les commandes simulées : on applique ces deux règles dures ici.
-  const eligible = ranked.filter(({ product }) => product.stock > 0 && !isAvoided(learned, product))
-  const eligibleIds = new Set(eligible.map(({ product }) => product.id))
-  const best = eligible.slice(0, BEST_COUNT)
   return {
+    weights: ranking.weights,
     best,
-    compared: products.length,
-    excluded: products
-      .filter(({ id }) => !eligibleIds.has(id))
-      .map((product) => ({ product, ...exclusionReason(product, profile, learned) })),
+    compared: ranking.compared,
+    excluded: ranking.excluded.map((item) => toExcluded(item, profile)),
     uncovered: profile.goals.filter((goal) => !best.some(({ product }) => product.tags.includes(goal))),
   }
 }
 
-export async function fetchSelection(
-  clientId: string,
-  profile: Profile,
-  signal: AbortSignal,
-): Promise<Selection> {
-  const { products, twin } = await fetchTwinView(clientId, signal)
-  // On demande tout le classement : un produit absent a donc été écarté par le moteur
-  const query = new URLSearchParams({
-    w1: String(WEIGHTS.w1),
-    w2: String(WEIGHTS.w2),
-    w3: String(WEIGHTS.w3),
-    k: String(Math.max(products.length, BEST_COUNT)),
-  })
-  const ranking = await request<Recommendation[]>('POST', `/recommendations?${query}`, {
-    body: {
-      ...toClientTwin(clientId, profile),
-      disliked_ingredients: suspectIngredients(twin).map(({ value }) => value),
-    },
-    signal,
-  })
-  return buildSelection(products, ranking, profile, twin)
+/** Les `count` meilleurs soins de cette personne, et tous ceux que le moteur écarte. */
+export async function fetchSelection(clientId: string, signal: AbortSignal, count = 3) {
+  const [products, ranking, { twin }] = await Promise.all([
+    fetchProducts(signal),
+    request<ApiRanking>('GET', `/clients/${clientId}/recommendations?k=${count}`, { signal }),
+    readTwin(clientId, signal),
+    loadIngredients(),
+  ])
+  const profile = toProfile(twin.profile)
+  return { name: twin.profile.display_name, profile, products, selection: toSelection(products, ranking, profile) }
+}
+
+/** La première cliente de démonstration, et son classement le plus long (20 au plus dans l'API). */
+export async function fetchExample(signal: AbortSignal) {
+  const [demo] = await request<{ client_id: string }[]>('GET', '/demo/clients', { signal })
+  if (!demo) throw new Error('Aucune cliente de démonstration dans la base')
+  return fetchSelection(demo.client_id, signal, 20)
+}
+
+/* ---------- Jumeau commercial ---------- */
+
+export type SalonView = { products: Product[]; salon: CommercialTwinState }
+
+const clientNames = new Map<string, Promise<string>>()
+
+/** Les commandes ne donnent que l'identifiant de la personne : on lit son prénom une seule fois. */
+function readName(clientId: string): Promise<string> {
+  const known = clientNames.get(clientId)
+  if (known) return known
+  const name = readTwin(clientId)
+    .then(({ twin }) => twin.profile.display_name)
+    .catch((error) => {
+      console.error(error)
+      clientNames.delete(clientId)
+      return 'Cliente'
+    })
+  clientNames.set(clientId, name)
+  return name
+}
+
+export async function fetchSalon(signal: AbortSignal): Promise<SalonView> {
+  const [products, salon, orders] = await Promise.all([
+    fetchProducts(signal),
+    request<ApiCommercialTwin>('GET', '/twins/commercial', { signal }),
+    request<ApiOrder[]>('GET', '/orders', { signal }),
+  ])
+  const items = new Map<string, OrderItem[]>(orders.map((order) => [order.order_id, order.items]))
+  const recent_orders = await Promise.all(
+    salon.recent_orders.map(async (order) => ({
+      ...order,
+      client_name: await readName(order.client_id),
+      items: items.get(order.order_id) ?? [],
+    })),
+  )
+  return { products, salon: { ...salon, recent_orders } }
+}
+
+export async function restock(productId: string, qty: number) {
+  await request('POST', '/stock/restock', { body: { product_id: productId, qty } })
+  notifyTwinChange()
 }

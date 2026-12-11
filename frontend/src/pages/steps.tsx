@@ -1,14 +1,11 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import Board, { type BoardOption } from '../components/Board'
 import StrandSample from '../components/StrandSample'
+import { avoidableIngredients, ingredientLabel } from '../lib/ingredients'
 import {
-  COMMON_INGREDIENTS,
   CURRENCY,
   GOAL_LABELS,
-  ingredientLabel,
-  isKnownIngredient,
-  resolveIngredient,
   type Errors,
   type Goal,
   type Porosity,
@@ -88,20 +85,6 @@ export function HairStep({ profile, errors }: StepProps) {
 /* ---------- Peau ---------- */
 
 export function SkinStep({ profile, errors }: StepProps) {
-  const [entry, setEntry] = useState('')
-  const [entryError, setEntryError] = useState('')
-  const added = profile.avoid.filter((item) => !COMMON_INGREDIENTS.some(({ id }) => id === item))
-  const unknown = added.filter((item) => !isKnownIngredient(item))
-
-  function add() {
-    // Un terme trop court exclurait presque tout le catalogue
-    if (entry.trim().length < 3) return setEntryError('Écrivez au moins trois lettres.')
-    const item = resolveIngredient(entry)
-    if (!profile.avoid.includes(item)) updateProfile({ avoid: [...profile.avoid, item] })
-    setEntry('')
-    setEntryError('')
-  }
-
   return (
     <>
       <Board
@@ -122,7 +105,7 @@ export function SkinStep({ profile, errors }: StepProps) {
           Cochez vos allergies et ce que vous ne supportez pas. Rien à signaler ? Passez à la suite.
         </p>
         <div className="mt-4 grid grid-cols-2 gap-x-6 sm:grid-cols-3">
-          {[...COMMON_INGREDIENTS.map(({ id }) => id), ...added].map((id) => (
+          {avoidableIngredients(profile.avoid).map((id) => (
             <label key={id} className="coche">
               <input
                 type="checkbox"
@@ -133,36 +116,9 @@ export function SkinStep({ profile, errors }: StepProps) {
             </label>
           ))}
         </div>
-
-        <label htmlFor="autre" className="mt-5 block font-bold">
-          Un autre ingrédient
-        </label>
-        <div className="mt-1.5 flex max-w-md gap-2">
-          <input
-            id="autre"
-            className="champ min-w-0 flex-1"
-            value={entry}
-            autoComplete="off"
-            aria-invalid={!!entryError}
-            aria-describedby="autre-erreur autre-note"
-            onChange={(e) => setEntry(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                add()
-              }
-            }}
-          />
-          <button type="button" className="champ px-5 font-bold hover:border-indigo" onClick={add}>
-            Ajouter
-          </button>
-        </div>
-        <p id="autre-erreur" className="erreur" role="alert">
-          {entryError}
-        </p>
-        <p id="autre-note" className="mt-2 max-w-[56ch] text-sm text-indigo-doux">
-          {unknown.length > 0 &&
-            `Nous chercherons « ${unknown.join(' », « ')} » tel quel dans les listes d’ingrédients. Le nom sur l’étiquette peut être différent : vérifiez-la aussi.`}
+        <p className="mt-4 max-w-[60ch] rounded-lg bg-karite px-4 py-3">
+          Votre jumeau sait écarter ces ingrédients-là. Si vous en évitez un autre, lisez l’étiquette avant
+          d’acheter : il ne pourra pas vous prévenir.
         </p>
       </fieldset>
     </>
@@ -173,11 +129,7 @@ export function SkinStep({ profile, errors }: StepProps) {
 
 const GOAL_DETAILS: Record<Goal, string> = {
   hydratation: 'Garder l’eau dans les cheveux et la peau.',
-  nutrition: 'Nourrir des longueurs sèches avec des corps gras.',
   definition: 'Dessiner les boucles, calmer les frisottis.',
-  demelage: 'Passer le peigne sans tirer.',
-  brillance: 'Raviver des cheveux ternes.',
-  'nettoyage-doux': 'Laver sans dessécher.',
   croissance: 'Limiter la casse pour garder la longueur.',
   reparation: 'Renforcer des cheveux fragilisés.',
 }

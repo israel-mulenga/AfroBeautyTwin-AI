@@ -1,15 +1,13 @@
 import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router'
-import { useProfile } from '../lib/profileStore'
 import Footer from './Footer'
 import Navbar from './Navbar'
 
 /** Cadre commun à toutes les pages : la barre de navigation, la page ouverte, le pied de page. */
 export default function Site() {
   const { pathname } = useLocation()
-  const { session } = useProfile()
   // Sur grand écran, l'espace salon a sa propre barre, sur le côté
-  const inSalon = session?.role === 'salon' && pathname.startsWith('/salon')
+  const inSalon = pathname.startsWith('/salon')
 
   useEffect(() => {
     // Accolades nécessaires : scrollTo renvoie une promesse dans les navigateurs récents

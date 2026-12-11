@@ -4,67 +4,51 @@ React, TypeScript, Tailwind CSS et Vite.
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173, sans API : tout passe par les mocks
-npm run dev:api  # la même chose, avec le vrai moteur de recommandation
+npm run dev      # http://localhost:5173, avec l'API lancée
 npm run build
 npm run lint
-npm test         # règles du profil, des articles et du stock, sélection des soins et mocks
+npm test         # profil, traduction des réponses de l'API, histoire du jumeau, ordre du stock
 ```
 
-## Mocks et API
+## Données
 
-Les mocks (`src/mocks/`) répondent aux routes de [DESIGN_TWINS.md](../docs/DESIGN_TWINS.md) §8 que l'API ne sert pas encore : jumeaux, commandes, avis, simulation.
-Ils appliquent les règles du document et gardent leur état dans le navigateur. Le pied de page signale que les comptes, les commandes et les avis sont simulés.
+Toutes les données viennent de l'API (`backend/`) : produits, ingrédients, jumeaux, recommandations, commandes, avis et stock. Le frontend n'a ni catalogue, ni moteur, ni réponse simulée : sans l'API, les pages affichent une erreur et un bouton « Réessayer ».
 
-- `src/mocks/catalog.json` est une copie de `backend/data/catalog.json` (40 produits) : à recopier si le catalogue change.
-- Quand une route est livrée par le backend, l'ajouter à `SERVED` dans `src/lib/api.ts`.
+Depuis la racine du dépôt : `make up` lance la base et l'API, `make demo-reset` remet Aïcha, Mireille, le catalogue et les stocks à leur état de départ.
 
-En mode `dev:api`, le serveur de dev envoie `/api` vers `http://127.0.0.1:8000`. Pour viser une autre adresse : `API_PROXY=http://... npm run dev:api`.
-L'API demande PostgreSQL : elle se lance avec Docker depuis la racine du dépôt (`make up`, voir le README principal).
+Le serveur de dev envoie `/api` vers `http://127.0.0.1:8000`. Pour viser une autre adresse : `API_PROXY=http://... npm run dev`. Pour un site construit avec `npm run build`, l'adresse de l'API se donne dans `VITE_API_URL` (`/api` par défaut).
 
-## Connexion et espaces
+| Écran | Routes lues ou appelées |
+|---|---|
+| `/comment-ca-marche` | `GET /demo/clients`, puis les recommandations d'Aïcha |
+| `/inscription`, `/profil` | `GET /ingredients`, `POST /clients`, `PUT /clients/{id}/profile` |
+| `/connexion` | `GET /demo/clients`, `GET /twins/client/{id}` |
+| `/jumeau`, `/achats` | `GET /twins/client/{id}`, `GET /events`, `GET /products` |
+| `/soins` | `GET /clients/{id}/recommendations`, `GET /products`, `POST /orders` |
+| `/achats/{produit}` | `POST /feedback` |
+| `/salon`, `/salon/articles` | `GET /twins/commercial`, `GET /orders`, `GET /products`, `POST /stock/restock` |
 
-Les pages de présentation sont publiques. Tout le reste demande de se connecter :
+Le salon relit ses données toutes les quatre secondes : une commande passée sur un autre appareil y apparaît en moins de cinq secondes.
 
-| Espace | Adresse | Accès |
-|---|---|---|
-| Personne | `/inscription`, `/connexion`, puis `/profil`, `/jumeau`, `/soins`, `/achats` | Prénom et code à quatre chiffres, choisi à l'inscription |
-| Salon | `/salon/connexion`, puis `/salon`, `/salon/articles` | Code de démonstration `2026` |
+**L'API n'a pas de comptes** : toute personne qui ouvre le site peut ouvrir un jumeau ou le salon. Le navigateur garde seulement l'identifiant des jumeaux déjà ouverts, pour les proposer dans « Retrouver mon jumeau ». N'utiliser que des données fictives.
 
-La session est propre à l'onglet : on peut ouvrir le salon dans un onglet et une personne dans un autre. Le stock du salon baisse en direct à chaque commande.
-« Remettre la démonstration à zéro », en bas du tableau de bord, efface les comptes, les commandes et les articles ajoutés.
-
-**Cette connexion est simulée et ne protège rien** : les comptes sont dans le navigateur. Elle deviendra réelle quand l'API vérifiera le code (haché) et la session à chaque requête.
-
-Routes attendues du backend, en plus de celles de DESIGN_TWINS.md §8 (formes exactes dans `src/lib/contract.ts`) :
-
-| Route | Corps | Réponse |
-|---|---|---|
-| `POST /auth/register` | `{name, code}` | `{role: "client", account_id, name, client_id: null}`, 409 si le prénom est pris |
-| `POST /auth/login` | `{role: "client", name, code}` ou `{role: "salon", code}` | La session, 401 si le code est faux |
-| `POST /clients` | Le profil, avec `display_name` et `account_id` en plus | Le jumeau client |
-| `DELETE /clients/{id}` | | `null` ; les commandes restent au salon |
-| `POST /products`, `PUT /products/{id}` | La fiche de l'article et `stock` | Le produit enregistré |
-| `POST /stock/restock` | `{product_id, qty}` | Le produit avec son nouveau stock |
-| `GET /twins/commercial` | | Comme l'API actuelle, avec `client_name` et `items` en plus sur chaque commande récente |
-
-Un article placé par le salon n'est connu que des mocks : avec `dev:api`, le vrai moteur ne le propose pas encore.
+Pas encore possible, faute de route dans l'API : se connecter avec un code, effacer un jumeau, ajouter ou modifier un article.
 
 ## Organisation
 
 | Dossier | Contenu |
 |---|---|
-| `src/pages/` | Accueil, « Comment ça marche », « Les trois jumeaux », connexion, questionnaire de profil (4 étapes), jumeau, soins recommandés, achats, avis, tableau de bord et articles du salon |
+| `src/pages/` | Accueil, comment ça marche, les trois jumeaux, prénom, jumeaux à retrouver, questionnaire de profil (4 étapes), jumeau, soins recommandés, achats, avis, tableau de bord et articles du salon |
 | `src/components/` | Barre de navigation, ouverture du logo, mise en page, planche de choix, peigne de progression, portrait du jumeau |
-| `src/mocks/` | Faux serveur et copie du moteur, en attendant l'API |
-| `src/lib/contract.ts` | Formes échangées avec l'API |
-| `src/lib/profile.ts` | Règles du profil et traduction vers le `ClientTwin` du moteur |
-| `src/lib/api.ts` | Appels à l'API, trois meilleurs produits et motifs d'exclusion |
-| `src/lib/article.ts` | Fiche d'un article : contrôles, et mises en garde déduites de la liste d'ingrédients |
-| `src/lib/salon.ts` | Pages du salon, stock et ventes de chaque article, ordre d'urgence |
-| `src/lib/profileStore.ts` | Personne connectée et réponses en cours, gardées par onglet |
+| `src/lib/contract.ts` | Formes renvoyées par l'API, et celles que lisent les écrans |
+| `src/lib/api.ts` | Appels à l'API et traduction de ses réponses : le seul fichier à reprendre si une route change |
+| `src/lib/ingredients.ts` | Noms courants des ingrédients, d'après `GET /ingredients` |
+| `src/lib/profile.ts` | Règles du questionnaire et traduction vers le profil de l'API |
+| `src/lib/profileStore.ts` | Jumeau ouvert et réponses en cours, gardés par onglet |
 | `src/lib/history.ts` | Histoire du jumeau, racontée à partir de son journal d'événements |
+| `src/lib/salon.ts` | Pages du salon, stock et ventes de chaque article, ordre d'urgence |
 | `src/lib/strands.ts` | Dessin des mèches, de 3A à 4C |
+| `src/lib/api.captures.json` | Vraies réponses de l'API, rejouées par les tests seulement |
 
 L'écran reprend le logo : la personne répond à gauche, son jumeau se construit à droite. Au salon, une barre latérale remplace celle du haut sur grand écran, et le tableau de bord montre le jumeau commercial : stock, alertes, ventes et commandes récentes.
 

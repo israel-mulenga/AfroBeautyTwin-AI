@@ -7,7 +7,6 @@ const MOTIVES: [ExcludedProduct['motive'], string][] = [
   ['évité', 'Contient ce que vous évitez'],
   ['suspect', 'Contient un ingrédient suspect depuis vos avis'],
   ['rupture', 'En rupture de stock'],
-  ['inconnu', 'Motif non précisé par le moteur'],
 ]
 
 /** Au-delà, la liste est repliée pour ne pas noyer les autres motifs. */
@@ -34,9 +33,9 @@ export default function ExcludedProducts({ excluded }: { excluded: ExcludedProdu
                 <span className="lien hidden shrink-0 group-open:inline-flex">Masquer</span>
               </summary>
               <ul className="grid gap-x-8 gap-y-1.5 pb-5 sm:grid-cols-2">
-                {items.map(({ product, detail }) => (
-                  <li key={product.id}>
-                    {withAccents(product.name)}
+                {items.map(({ id, name, detail }) => (
+                  <li key={id}>
+                    {withAccents(name)}
                     {detail && <span className="text-indigo-doux">, {detail}</span>}
                   </li>
                 ))}

@@ -1,4 +1,5 @@
-import { CURRENCY, GOAL_LABELS, ingredientLabel, parseBudget, type Profile } from '../lib/profile'
+import { ingredientLabel } from '../lib/ingredients'
+import { CURRENCY, GOAL_LABELS, parseBudget, type Profile } from '../lib/profile'
 import Facts from './Facts'
 import HairPortrait from './HairPortrait'
 import TwinPortrait from './TwinPortrait'

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fetchTwinView, isGone } from './api'
 import type { TwinView } from './history'
-import { closeSession } from './profileStore'
+import { forgetTwin } from './profileStore'
 import { onTwinChange } from './twinChanges'
 
 /** Jumeau à jour : relu après chaque commande, avis ou modification du profil. */
@@ -22,7 +22,7 @@ export function useTwin(clientId: string | null): TwinView | null {
         })
         .catch((error) => {
           if (signal.aborted) return
-          if (isGone(error)) closeSession()
+          if (isGone(error)) forgetTwin(clientId!)
           else console.error(error)
         })
     }
@@ -35,5 +35,6 @@ export function useTwin(clientId: string | null): TwinView | null {
     }
   }, [clientId])
 
-  return clientId ? view : null
+  // Le jumeau d'avant reste en mémoire le temps de lire le suivant
+  return view?.twin.client_id === clientId ? view : null
 }
