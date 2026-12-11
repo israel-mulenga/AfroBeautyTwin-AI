@@ -1,31 +1,37 @@
 import type { ReactNode } from 'react'
-import { useOutletContext } from 'react-router'
+import { Link, useOutletContext } from 'react-router'
 import SalesComb from '../components/SalesComb'
 import { StockAlert } from '../components/StockState'
 import StockTable from '../components/StockTable'
 import type { SalonView } from '../lib/api'
 import { formatMoment, withAccents } from '../lib/french'
 import { formatPrice } from '../lib/profile'
-import { stockLines } from '../lib/salon'
+import { NEW_ARTICLE, stockLines } from '../lib/salon'
 
 const SHOWN_ORDERS = 6
 
 /** Le jumeau commercial : ce qui manque, ce qui se vend, et à qui. */
 export default function Dashboard() {
   const view = useOutletContext<SalonView>()
-  const { inventory, recent_orders, low_stock_count: low } = view.salon
+  const { inventory, recent_orders, income_7d: income, low_stock_count: low } = view.salon
   const lines = stockLines(view)
   const sold = inventory.reduce((sum, { sales_7d }) => sum + sales_7d, 0)
-  const income = inventory.reduce((sum, { sales_7d, price }) => sum + sales_7d * price, 0)
   const unverified = view.products.filter(({ ingredients }) => ingredients === null).length
 
   return (
     <main className="max-w-[1240px] px-5 pt-8 pb-12 sm:px-8 lg:px-14 lg:pt-12">
       <title>Tableau de bord | AfroBeautyTwin</title>
-      <h1 className="text-4xl sm:text-5xl">Tableau de bord</h1>
-      <p className="mt-3 max-w-[60ch] text-lg">
-        Le jumeau commercial du salon. Il se met à jour tout seul à chaque commande.
-      </p>
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+        <div>
+          <h1 className="text-4xl sm:text-5xl">Tableau de bord</h1>
+          <p className="mt-3 max-w-[60ch] text-lg">
+            Le jumeau commercial du salon. Il se met à jour tout seul à chaque commande.
+          </p>
+        </div>
+        <Link to={NEW_ARTICLE.to} className="bouton max-sm:w-full">
+          {NEW_ARTICLE.label}
+        </Link>
+      </div>
 
       <dl className="chiffres mt-9" aria-live="polite">
         <Figure

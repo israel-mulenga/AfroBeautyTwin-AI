@@ -74,6 +74,12 @@ function Cards({ cards, onPreview }: { cards: TwinCard[]; onPreview: (hair: Hair
           Créer mon jumeau
         </Link>
       </p>
+      <p className="mt-2">
+        Vous tenez le salon ?{' '}
+        <Link to="/salon" className="lien">
+          Ouvrir l’espace salon
+        </Link>
+      </p>
     </div>
   )
 }

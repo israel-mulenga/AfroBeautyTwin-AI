@@ -30,6 +30,9 @@ export type Product = {
   warnings: string[]
 }
 
+/** POST /products et PUT /products/{id}. Pour un article déjà en rayon, sans `stock` le stock ne change pas. */
+export type ProductSheet = Omit<Product, 'id' | 'stock'> & { stock?: number }
+
 export type ClientProfile = {
   hair_type: string
   porosity: string
@@ -95,6 +98,9 @@ export type ApiRanking = {
   }[]
 }
 
+/** POST /simulate : les classements avant et après, calculés en mémoire, sans rien enregistrer. */
+export type ApiSimulation = Record<'before' | 'after', Pick<ApiRanking, 'recommendations' | 'excluded'>>
+
 export type OrderItem = { product_id: string; qty: number }
 
 /** GET /orders */
@@ -132,6 +138,8 @@ export type Feedback = {
   rating: number
   irritation: boolean
   comment?: string
+  /** Commande par laquelle le produit a été acheté. */
+  order_id?: string
 }
 
 export class ApiError extends Error {
@@ -152,7 +160,7 @@ export type ClientEvent =
   /** Seulement les réponses changées. */
   | EventOf<'profile_updated', Partial<ClientProfile>>
   | EventOf<'purchase_recorded', { order_id: string; product_ids: string[] }>
-  | EventOf<'feedback_submitted', Omit<Feedback, 'comment'>>
+  | EventOf<'feedback_submitted', Omit<Feedback, 'comment' | 'order_id'>>
 
 /** Jumeau client, avec ses versions complètes et son journal dans l'ordre. */
 export type ClientTwinState = {
@@ -167,5 +175,7 @@ export type ClientTwinState = {
 
 /** Jumeau commercial, avec le prénom et le contenu de chaque commande. */
 export type CommercialTwinState = Omit<ApiCommercialTwin, 'recent_orders'> & {
+  /** Ce qui a été payé en 7 jours, même si un prix a changé depuis. */
+  income_7d: number
   recent_orders: (Omit<ApiOrder, 'items'> & { client_name: string; items: OrderItem[] })[]
 }

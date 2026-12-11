@@ -1,11 +1,12 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { withAccents } from '../lib/french'
 import { formatPrice } from '../lib/profile'
 import { plural, type StockLine } from '../lib/salon'
-import ProductFigure from './ProductFigure'
+import ProductPhoto from './ProductPhoto'
 import Restock from './Restock'
 
-/** Articles du salon. Ceux qui manquent se réapprovisionnent sur place. */
+/** Articles du salon. Ceux qui manquent se réapprovisionnent sans ouvrir leur fiche. */
 export default function ArticleList({ lines }: { lines: StockLine[] }) {
   const [message, setMessage] = useState('')
 
@@ -31,8 +32,8 @@ function Article({ line: { product, low, sold }, onRestocked }: Props) {
   const name = withAccents(product.name)
 
   return (
-    <li className="grid grid-cols-[64px_minmax(0,1fr)] items-center gap-x-5 gap-y-3 border-t border-trait py-5 sm:grid-cols-[72px_minmax(0,1fr)_auto]">
-      <ProductFigure category={category} className="w-full max-sm:self-start" />
+    <li className="grid grid-cols-[72px_minmax(0,1fr)] items-center gap-x-5 gap-y-3 border-t border-trait py-5 sm:grid-cols-[88px_minmax(0,1fr)_auto]">
+      <ProductPhoto category={category} className="w-full rounded-lg max-sm:self-start" />
       <div>
         <h3 className="titre text-xl">{name}</h3>
         <p className="text-indigo-doux">
@@ -46,11 +47,12 @@ function Article({ line: { product, low, sold }, onRestocked }: Props) {
         </p>
         {ingredients === null && <p className="text-indigo-doux">Liste d’ingrédients non vérifiée</p>}
       </div>
-      {low && (
-        <div className="max-sm:col-span-2 min-[360px]:max-sm:col-span-1 min-[360px]:max-sm:col-start-2">
-          <Restock productId={id} name={name} onDone={onRestocked} />
-        </div>
-      )}
+      <div className="flex flex-wrap items-center gap-x-5 max-sm:col-span-2 min-[360px]:max-sm:col-span-1 min-[360px]:max-sm:col-start-2 sm:justify-end">
+        {low && <Restock productId={id} name={name} onDone={onRestocked} />}
+        <Link to={`/salon/articles/${id}`} className="lien" aria-label={`Modifier : ${name}`}>
+          Modifier
+        </Link>
+      </div>
     </li>
   )
 }

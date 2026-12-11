@@ -7,14 +7,14 @@ npm install
 npm run dev      # http://localhost:5173, avec l'API lancée
 npm run build
 npm run lint
-npm test         # profil, traduction des réponses de l'API, histoire du jumeau, ordre du stock
+npm test         # profil, fiche d'article, traduction des réponses de l'API, histoire du jumeau, ordre du stock
 ```
 
 ## Données
 
 Toutes les données viennent de l'API (`backend/`) : produits, ingrédients, jumeaux, recommandations, commandes, avis et stock. Le frontend n'a ni catalogue, ni moteur, ni réponse simulée : sans l'API, les pages affichent une erreur et un bouton « Réessayer ».
 
-Depuis la racine du dépôt : `make up` lance la base et l'API, `make demo-reset` remet Aïcha, Mireille, le catalogue et les stocks à leur état de départ.
+Depuis la racine du dépôt : `make up` lance la base, l'API et le site construit (service `web`, http://localhost:5173), `make demo-reset` remet Aïcha, Mireille, le catalogue et les stocks à leur état de départ.
 
 Le serveur de dev envoie `/api` vers `http://127.0.0.1:8000`. Pour viser une autre adresse : `API_PROXY=http://... npm run dev`. Pour un site construit avec `npm run build`, l'adresse de l'API se donne dans `VITE_API_URL` (`/api` par défaut).
 
@@ -23,22 +23,26 @@ Le serveur de dev envoie `/api` vers `http://127.0.0.1:8000`. Pour viser une aut
 | `/comment-ca-marche` | `GET /demo/clients`, puis les recommandations d'Aïcha |
 | `/inscription`, `/profil` | `GET /ingredients`, `POST /clients`, `PUT /clients/{id}/profile` |
 | `/connexion` | `GET /demo/clients`, `GET /twins/client/{id}` |
-| `/jumeau`, `/achats` | `GET /twins/client/{id}`, `GET /events`, `GET /products` |
+| `/jumeau`, `/achats` | `GET /twins/client/{id}`, `GET /events`, `GET /orders`, `GET /products`, `POST /orders/{id}/cancel` |
+| `/et-si` | `GET /clients/{id}/recommendations`, `POST /simulate` |
 | `/soins` | `GET /clients/{id}/recommendations`, `GET /products`, `POST /orders` |
 | `/achats/{produit}` | `POST /feedback` |
 | `/salon`, `/salon/articles` | `GET /twins/commercial`, `GET /orders`, `GET /products`, `POST /stock/restock` |
+| `/salon/articles/nouveau`, `/salon/articles/{produit}` | `GET /ingredients`, `POST /products`, `PUT /products/{id}` |
 
 Le salon relit ses données toutes les quatre secondes : une commande passée sur un autre appareil y apparaît en moins de cinq secondes.
 
 **L'API n'a pas de comptes** : toute personne qui ouvre le site peut ouvrir un jumeau ou le salon. Le navigateur garde seulement l'identifiant des jumeaux déjà ouverts, pour les proposer dans « Retrouver mon jumeau ». N'utiliser que des données fictives.
 
-Pas encore possible, faute de route dans l'API : se connecter avec un code, effacer un jumeau, ajouter ou modifier un article.
+Pas encore possible, faute de route dans l'API : se connecter avec un code, effacer un jumeau, ajouter sa propre photo à un article.
+
+La fiche d'article attend deux routes que le backend n'a pas encore : `POST /products` et `PUT /products/{id}`. Le site lit `GET /openapi.json` pour le savoir : d'ici là, la fiche s'ouvre mais prévient qu'elle ne peut pas être enregistrée. Elle fonctionnera sans rien changer ici dès que les deux routes existeront. Corps envoyé : `ProductSheet` dans `src/lib/contract.ts`.
 
 ## Organisation
 
 | Dossier | Contenu |
 |---|---|
-| `src/pages/` | Accueil, comment ça marche, les trois jumeaux, prénom, jumeaux à retrouver, questionnaire de profil (4 étapes), jumeau, soins recommandés, achats, avis, tableau de bord et articles du salon |
+| `src/pages/` | Accueil, comment ça marche, les trois jumeaux, prénom, jumeaux à retrouver, questionnaire de profil (4 étapes), jumeau, soins recommandés, simulation « et si ? », achats, avis, tableau de bord, articles et fiche d'article du salon |
 | `src/components/` | Barre de navigation, ouverture du logo, mise en page, planche de choix, peigne de progression, portrait du jumeau |
 | `src/lib/contract.ts` | Formes renvoyées par l'API, et celles que lisent les écrans |
 | `src/lib/api.ts` | Appels à l'API et traduction de ses réponses : le seul fichier à reprendre si une route change |
@@ -46,6 +50,10 @@ Pas encore possible, faute de route dans l'API : se connecter avec un code, effa
 | `src/lib/profile.ts` | Règles du questionnaire et traduction vers le profil de l'API |
 | `src/lib/profileStore.ts` | Jumeau ouvert et réponses en cours, gardés par onglet |
 | `src/lib/history.ts` | Histoire du jumeau, racontée à partir de son journal d'événements |
+| `src/lib/article.ts` | Fiche d'un article : contrôles, et traduction vers l'API |
+| `src/lib/photos.ts` | Une photo par catégorie de produit, avec son auteur |
+| `src/lib/whatIf.ts` | Simulation « et si ? » : réglages envoyés à l'API et écart entre les deux classements |
+| `src/lib/purchases.ts` | Achats d'une personne, commandes annulées comprises |
 | `src/lib/salon.ts` | Pages du salon, stock et ventes de chaque article, ordre d'urgence |
 | `src/lib/strands.ts` | Dessin des mèches, de 3A à 4C |
 | `src/lib/api.captures.json` | Vraies réponses de l'API, rejouées par les tests seulement |
@@ -63,13 +71,25 @@ L'écran reprend le logo : la personne répond à gauche, son jumeau se construi
 
 ## Photos de produits
 
-`src/assets/produits/` : les trois photos de « Comment ça marche ». Ce sont de vrais produits sans marque, choisis pour illustrer un catalogue fictif. L'auteur s'affiche au survol de chaque photo : leurs licences demandent de le citer.
+`src/assets/produits/` : une photo par catégorie de produit (`src/lib/photos.ts`), affichée partout où un produit apparaît. Ce sont de vrais produits sans marque, choisis pour illustrer un catalogue fictif : la photo montre un produit du même genre, pas l'article lui-même. L'auteur s'affiche au survol : certaines licences demandent de le citer.
 
-| Fichier | Source (Wikimedia Commons) | Auteur | Licence | Retouche |
+| Fichier | Source | Auteur | Licence | Retouche |
 |---|---|---|---|---|
 | `creme-karite.webp` | [Mélange du Beurre de karité et huiles essentielles](https://commons.wikimedia.org/wiki/File:M%C3%A9lange_du_Beurre_de_karit%C3%A9_et_huiles_essentielles_dans_une_boite_pour_massage_02.jpg) | Adoscam | CC BY-SA 4.0 (l'image retouchée garde cette licence) | Recadrée, éclaircie |
 | `gel-tubes.webp` | [Moisturiser and Hair Conditioner](https://commons.wikimedia.org/wiki/File:Moisturiser_and_Hair_Conditioner.jpg) | geehairimages | CC BY 2.0 | Recadrée |
 | `masque-pot.webp` | [Person holding an open jar of natural skincare product](https://commons.wikimedia.org/wiki/File:Person_holding_an_open_jar_of_natural_skincare_product_in_a_cozy_setting_during_daylight.jpg) | Shixart1985 | CC BY 2.0 | Recadrée |
+| `creme-pot.webp` | [Facial cream](https://www.flickr.com/photos/194961536@N05/52302063517) | Relax Photos | CC BY 2.0 | Recadrée |
+| `gel-vert.webp` | [hair gel](https://www.flickr.com/photos/53611153@N00/267355026) | Darwin Bell | CC BY 2.0 | Recadrée |
+| `spray-salon.webp` | [Hair Salon Water Spray Bottle](https://www.flickr.com/photos/144152028@N08/32182141195) | aronbaker2 | CC BY 2.0 | Recadrée |
+| `shampoing-solide.webp` | [Shampoo y crema de enjuage sólidos](https://commons.wikimedia.org/wiki/File:Shampoo_y_crema_de_enjuage_s%C3%B3lidos.jpg) | Sangianense | CC BY-SA 4.0 (l'image retouchée garde cette licence) | Recadrée |
+| `beurre-bocal.webp` | [ROGANE-NARGIL](https://commons.wikimedia.org/wiki/File:ROGANE-NARGIL.jpg) | Dana Tentis | CC0 | Recadrée |
+| `huiles-flacons.webp` | [rawpixel 11515788](https://www.rawpixel.com/image/11515788/bottles-beard-oil-blank-label) | non indiqué | CC0 | Recadrée |
+| `serum-flacon.webp` | [rawpixel 11524368](https://www.rawpixel.com/image/11524368/back-side-beard-oil-bottle) | non indiqué | CC0 | Recadrée |
+| `baume-boite.webp` | [rawpixel 11524197](https://www.rawpixel.com/image/11524197/photo-image-texture-public-domain-products) | non indiqué | CC0 | Recadrée |
+| `lait-pompe.webp` | [rawpixel 5944151](https://www.rawpixel.com/image/5944151/free-public-domain-cc0-photo) | non indiqué | CC0 | Recadrée |
+| `bouteilles-blanches.webp` | [rawpixel 5945833](https://www.rawpixel.com/image/5945833/free-public-domain-cc0-photo) | non indiqué | CC0 | Recadrée |
+| `savons.webp` | [rawpixel 5958811](https://www.rawpixel.com/image/5958811/free-public-domain-cc0-photo) | non indiqué | CC0 | Recadrée |
+| `gommage-pot.webp` | [rawpixel 5941887](https://www.rawpixel.com/image/5941887/free-public-domain-cc0-photo) | non indiqué | CC0 | Recadrée |
 
 ## Logo
 

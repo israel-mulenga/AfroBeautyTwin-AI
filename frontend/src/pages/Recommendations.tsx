@@ -67,9 +67,14 @@ function Results({ selection, profile, clientId }: ResultsProps) {
 
       {excluded.length > 0 && <ExcludedProducts excluded={excluded} />}
 
-      <Link to="/profil/bilan" className="lien mt-8">
-        Modifier mon profil
-      </Link>
+      <div className="mt-8 flex flex-wrap gap-x-7">
+        <Link to="/et-si" className="lien">
+          Et si un soin était épuisé ?
+        </Link>
+        <Link to="/profil/bilan" className="lien">
+          Modifier mon profil
+        </Link>
+      </div>
     </div>
   )
 }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import logo from '../assets/logo/logo-horizontal.svg'
 import { useProfile } from '../lib/profileStore'
-import { SALON_PAGES } from '../lib/salon'
+import { NEW_ARTICLE, SALON_PAGES } from '../lib/salon'
 
 type Page = { to: string; label: string }
 type Menu = { pages: Page[]; action: Page }
@@ -23,14 +23,15 @@ const CLIENT: Menu = {
     { to: '/comment-ca-marche', label: 'Comment ça marche' },
     { to: '/soins', label: 'Mes soins' },
     { to: '/achats', label: 'Mes achats' },
+    { to: '/et-si', label: 'Et si ?' },
     { to: '/connexion', label: 'Changer de jumeau' },
   ],
   action: { to: '/jumeau', label: 'Mon jumeau' },
 }
 
 const SALON: Menu = {
-  pages: SALON_PAGES,
-  action: { to: '/', label: 'Retour à la boutique' },
+  pages: [...SALON_PAGES, { to: '/', label: 'Retour à la boutique' }],
+  action: NEW_ARTICLE,
 }
 
 /** Pages d'accueil de chaque espace : actives seulement à leur adresse exacte. */

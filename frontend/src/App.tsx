@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import Layout from './components/Layout'
 import SalonLayout from './components/SalonLayout'
 import Site from './components/Site'
+import Article from './pages/Article'
 import Articles from './pages/Articles'
 import Dashboard from './pages/Dashboard'
 import Feedback from './pages/Feedback'
@@ -14,6 +15,7 @@ import Recommendations from './pages/Recommendations'
 import ThreeTwins from './pages/ThreeTwins'
 import Twin from './pages/Twin'
 import Welcome from './pages/Welcome'
+import WhatIf from './pages/WhatIf'
 
 export default function App() {
   return (
@@ -25,6 +27,7 @@ export default function App() {
           <Route path="les-trois-jumeaux" element={<ThreeTwins />} />
           <Route path="inscription" element={<Welcome />} />
           <Route path="connexion" element={<FindTwin />} />
+          <Route path="et-si" element={<WhatIf />} />
           <Route element={<Layout />}>
             <Route path="profil" element={<Navigate to="/profil/cheveux" replace />} />
             <Route path="profil/:step" element={<ProfileWizard />} />
@@ -36,6 +39,8 @@ export default function App() {
           <Route path="salon" element={<SalonLayout />}>
             <Route index element={<Dashboard />} />
             <Route path="articles" element={<Articles />} />
+            <Route path="articles/nouveau" element={<Article />} />
+            <Route path="articles/:productId" element={<Article />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

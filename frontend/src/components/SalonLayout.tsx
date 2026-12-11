@@ -1,7 +1,7 @@
 import { Link, NavLink, Outlet } from 'react-router'
 import logo from '../assets/logo/logo-horizontal-blanc.svg'
 import { fetchSalon } from '../lib/api'
-import { SALON_PAGES } from '../lib/salon'
+import { NEW_ARTICLE, SALON_PAGES } from '../lib/salon'
 import Loader from './Loader'
 
 /** Une commande passée sur un autre appareil apparaît en moins de cinq secondes. */
@@ -16,7 +16,7 @@ export default function SalonLayout() {
           <img src={logo} alt="" className="h-11 w-auto" />
         </Link>
         <nav aria-label="Espace salon" className="mt-10 grid gap-1">
-          {SALON_PAGES.map(({ to, label }) => (
+          {[...SALON_PAGES, NEW_ARTICLE].map(({ to, label }) => (
             <NavLink key={to} to={to} end className="barre-lien">
               {label}
             </NavLink>

@@ -1,10 +1,10 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { Link, useOutletContext } from 'react-router'
 import Loader from '../components/Loader'
-import ProductFigure from '../components/ProductFigure'
-import { fetchPurchases } from '../lib/api'
+import ProductPhoto from '../components/ProductPhoto'
+import { cancelOrder, fetchPurchases } from '../lib/api'
 import { withAccents } from '../lib/french'
-import type { Purchase } from '../lib/purchases'
+import { isCancellable, isCancelled, type Purchase } from '../lib/purchases'
 
 const formatDate = (date: string) =>
   new Date(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -43,28 +43,76 @@ export default function Purchases() {
   )
 }
 
-function PurchaseRow({ product, boughtAt, feedback }: Purchase) {
+function PurchaseRow({ product, order, feedback }: Purchase) {
   const name = withAccents(product.name)
+  const cancelled = isCancelled(order)
 
   return (
     <li className="grid grid-cols-[72px_minmax(0,1fr)] items-center gap-x-5 gap-y-4 border-t border-trait py-6 sm:grid-cols-[88px_minmax(0,1fr)_auto] sm:gap-x-8">
-      <ProductFigure category={product.category} className="w-full" />
+      <ProductPhoto category={product.category} className={`w-full rounded-lg ${cancelled ? 'opacity-50' : ''}`} />
       <div>
         <h2 className="text-2xl">{name}</h2>
-        <p className="mt-1 text-indigo-doux">Commandé le {formatDate(boughtAt)}</p>
+        <p className="mt-1 text-indigo-doux">Commandé le {formatDate(order.created_at)}</p>
+        {cancelled && <p className="mt-1 font-bold">Commande annulée</p>}
         {feedback && (
           <p className="mt-1 font-bold">
-            Votre note : {feedback.payload.rating} sur 5{feedback.payload.irritation && ', irritation signalée'}
+            Votre note : {feedback.payload.rating} sur 5{feedback.payload.irritation && ', irritation signalée'}
           </p>
         )}
+        {/* Après un avis, le produit a servi : il n'y a plus rien à annuler */}
+        {!feedback && isCancellable(order) && <CancelOrder orderId={order.order_id} name={name} />}
       </div>
-      <Link
-        to={`/achats/${product.id}`}
-        className={feedback ? 'lien max-sm:col-start-2' : 'bouton max-sm:col-span-2'}
-        aria-label={`${feedback ? 'Voir mon avis' : 'Donner mon avis'} : ${name}`}
-      >
-        {feedback ? 'Voir mon avis' : 'Donner mon avis'}
-      </Link>
+      {(feedback || !cancelled) && (
+        <Link
+          to={`/achats/${product.id}`}
+          className={feedback ? 'lien max-sm:col-start-2' : 'bouton max-sm:col-span-2'}
+          aria-label={`${feedback ? 'Voir mon avis' : 'Donner mon avis'} : ${name}`}
+        >
+          {feedback ? 'Voir mon avis' : 'Donner mon avis'}
+        </Link>
+      )}
     </li>
+  )
+}
+
+function CancelOrder({ orderId, name }: { orderId: string; name: string }) {
+  const [state, setState] = useState<'non' | 'à confirmer' | 'envoi' | 'échec'>('non')
+
+  async function cancel() {
+    setState('envoi')
+    try {
+      await cancelOrder(orderId)
+    } catch (error) {
+      console.error(error)
+      setState('échec')
+    }
+  }
+
+  return (
+    <div>
+      {state === 'à confirmer' || state === 'envoi' ? (
+        <p className="flex flex-wrap items-center gap-x-5">
+          <span>Annuler cette commande ?</span>
+          <button type="button" autoFocus className="lien" disabled={state === 'envoi'} onClick={cancel}>
+            Oui, l’annuler
+          </button>
+          <button type="button" className="lien" disabled={state === 'envoi'} onClick={() => setState('non')}>
+            Non
+          </button>
+        </p>
+      ) : (
+        <button
+          type="button"
+          className="lien"
+          aria-label={`Annuler la commande : ${name}`}
+          onClick={() => setState('à confirmer')}
+        >
+          Annuler la commande
+        </button>
+      )}
+      <p className="erreur" role="alert">
+        {state === 'échec' && 'La commande n’a pas pu être annulée. Réessayez dans un instant.'}
+      </p>
+    </div>
   )
 }

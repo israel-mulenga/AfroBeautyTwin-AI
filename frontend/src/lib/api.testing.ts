@@ -22,15 +22,16 @@ export function replayApi(status = 200): Call[] {
     [/^\/twins\/client\//, captures['GET /twins/client']],
     [/^\/twins\/commercial$/, captures['GET /twins/commercial']],
     [/^\/events\?/, captures['GET /events']],
-    [/^\/orders$/, captures['GET /orders']],
+    [/^\/orders(\?|$)/, captures['GET /orders']],
+    [/^\/openapi\.json$/, { paths: { '/products': { get: {} }, '/products/{product_id}': { get: {} } } }],
     [/^\/clients\/[^/]+\/recommendations\?/, captures['GET /recommendations']],
   ]
   vi.stubGlobal('fetch', async (url: string, { method, body }: RequestInit) => {
     const path = url.replace(/^\/api/, '')
     if (status !== 200) return new Response('{}', { status })
     if (method !== 'GET') {
-      writes.push({ method: method!, path, body: JSON.parse(String(body)) })
-      return Response.json({ client_id: 'nouveau' })
+      writes.push({ method: method!, path, body: body ? JSON.parse(String(body)) : undefined })
+      return Response.json({ client_id: 'nouveau', after: { recommendations: [] } })
     }
     const found = reads.find(([route]) => route.test(path))
     return found ? Response.json(found[1]) : new Response('{}', { status: 404 })

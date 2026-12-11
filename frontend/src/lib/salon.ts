@@ -7,6 +7,7 @@ export const SALON_PAGES = [
   { to: '/salon', label: 'Tableau de bord' },
   { to: '/salon/articles', label: 'Mes articles' },
 ]
+export const NEW_ARTICLE = { to: '/salon/articles/nouveau', label: 'Placer un article' }
 
 export type StockLine = {
   product: Product

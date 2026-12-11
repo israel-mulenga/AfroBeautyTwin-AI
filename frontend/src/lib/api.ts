@@ -6,6 +6,7 @@ import {
   type ApiEvent,
   type ApiOrder,
   type ApiRanking,
+  type ApiSimulation,
   type ApiTwin,
   type ClientEvent,
   type ClientProfile,
@@ -15,6 +16,7 @@ import {
   type KnownIngredient,
   type OrderItem,
   type Product,
+  type ProductSheet,
   type Recommendation,
   type Weights,
 } from './contract'
@@ -44,6 +46,9 @@ async function request<T>(
 
 /** Vrai si le jumeau n'existe plus, par exemple après une remise à zéro de la base. */
 export const isGone = (error: unknown) => error instanceof ApiError && error.status === 404
+
+/** Vrai si l'API lancée n'a pas cette route. */
+export const isMissingRoute = (error: unknown) => error instanceof ApiError && error.status === 405
 
 /* ---------- Ingrédients et produits ---------- */
 
@@ -131,8 +136,12 @@ async function fetchTwin(clientId: string, signal: AbortSignal): Promise<ClientT
 }
 
 export async function fetchTwinView(clientId: string, signal: AbortSignal): Promise<TwinView> {
-  const [products, twin] = await Promise.all([fetchProducts(signal), fetchTwin(clientId, signal)])
-  return { products, twin }
+  const [products, twin, orders] = await Promise.all([
+    fetchProducts(signal),
+    fetchTwin(clientId, signal),
+    request<ApiOrder[]>('GET', `/orders?client_id=${clientId}`, { signal }),
+  ])
+  return { products, twin, orders }
 }
 
 export type TwinCard = { clientId: string; name: string; profile: Profile }
@@ -185,14 +194,20 @@ export async function placeOrder(clientId: string, productId: string) {
   notifyTwinChange()
 }
 
+/** Le stock est rendu au salon par l'API. */
+export async function cancelOrder(orderId: string) {
+  await request('POST', `/orders/${orderId}/cancel`)
+  notifyTwinChange()
+}
+
 export async function sendFeedback(clientId: string, feedback: Feedback) {
   await request('POST', '/feedback', { body: { client_id: clientId, ...feedback } })
   notifyTwinChange()
 }
 
 export async function fetchPurchases(clientId: string, signal: AbortSignal) {
-  const { products, twin } = await fetchTwinView(clientId, signal)
-  return { twin, purchases: listPurchases(products, twin) }
+  const view = await fetchTwinView(clientId, signal)
+  return { twin: view.twin, purchases: listPurchases(view) }
 }
 
 /* ---------- Recommandations ---------- */
@@ -215,8 +230,8 @@ export type ExcludedProduct = {
   detail: string | null
 }
 
-/** « contient parfum (linalool) » : l'ingrédient évité, puis celui trouvé sur l'étiquette. */
-const CONTAINS = /^contient (.+?)(?: \((.+)\))?$/
+/** « Contient parfum (linalool) » : l'ingrédient évité, puis celui trouvé sur l'étiquette. Majuscule ou non. */
+const CONTAINS = /^contient (.+?)(?: \((.+)\))?$/i
 
 /** Le moteur décide ; on retrouve seulement si l'ingrédient vient du questionnaire ou d'un avis. */
 export function toExcluded({ product_id, name, reason, code }: ApiRanking['excluded'][number], profile: Profile): ExcludedProduct {
@@ -264,9 +279,52 @@ export async function fetchExample(signal: AbortSignal) {
   return fetchSelection(demo.client_id, signal, 20)
 }
 
+/* ---------- Simulation « et si ? » ---------- */
+
+export type WhatIf = {
+  /** Produits supposés épuisés. */
+  soldOut: string[]
+  /** null = inchangé. */
+  weights: Weights | null
+  budget: number | null
+}
+
+/** Classement de cette personne si les choses changeaient. L'API calcule sur une copie : rien n'est enregistré. */
+export async function simulate(clientId: string, { soldOut, weights, budget }: WhatIf, signal: AbortSignal) {
+  const { after } = await request<ApiSimulation>('POST', '/simulate', {
+    signal,
+    body: {
+      client_id: clientId,
+      set_stock: Object.fromEntries(soldOut.map((id) => [id, 0])),
+      weights,
+      set_profile: budget === null ? null : { budget_max: budget },
+    },
+  })
+  return after.recommendations
+}
+
 /* ---------- Jumeau commercial ---------- */
 
-export type SalonView = { products: Product[]; salon: CommercialTwinState }
+export type SalonView = {
+  products: Product[]
+  salon: CommercialTwinState
+  /** Faux tant que l'API n'a pas de route pour enregistrer un article. */
+  canSaveProducts: boolean
+}
+
+let savingRoute: Promise<boolean> | null = null
+
+/** L'API décrit ses routes : on sait avant d'ouvrir la fiche si elle pourra être enregistrée. */
+function hasSavingRoute(): Promise<boolean> {
+  savingRoute ??= request<{ paths: Record<string, object> }>('GET', '/openapi.json')
+    .then(({ paths }) => 'post' in (paths['/products'] ?? {}) && 'put' in (paths['/products/{product_id}'] ?? {}))
+    .catch((error) => {
+      console.error(error)
+      savingRoute = null
+      return true // dans le doute, on laisse essayer : un refus sera dit au moment d'enregistrer
+    })
+  return savingRoute
+}
 
 const clientNames = new Map<string, Promise<string>>()
 
@@ -285,11 +343,22 @@ function readName(clientId: string): Promise<string> {
   return name
 }
 
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000
+
+/** Commandes annulées exclues, comme dans les ventes comptées par l'API. Arrondi au centime. */
+function weekIncome(orders: ApiOrder[]): number {
+  const since = Date.now() - WEEK_MS
+  const recent = orders.filter(({ status, created_at }) => status !== 'cancelled' && Date.parse(created_at) >= since)
+  return Math.round(recent.reduce((sum, { total }) => sum + total, 0) * 100) / 100
+}
+
 export async function fetchSalon(signal: AbortSignal): Promise<SalonView> {
-  const [products, salon, orders] = await Promise.all([
+  const [products, salon, orders, canSaveProducts] = await Promise.all([
     fetchProducts(signal),
     request<ApiCommercialTwin>('GET', '/twins/commercial', { signal }),
     request<ApiOrder[]>('GET', '/orders', { signal }),
+    hasSavingRoute(),
+    loadIngredients(),
   ])
   const items = new Map<string, OrderItem[]>(orders.map((order) => [order.order_id, order.items]))
   const recent_orders = await Promise.all(
@@ -299,7 +368,16 @@ export async function fetchSalon(signal: AbortSignal): Promise<SalonView> {
       items: items.get(order.order_id) ?? [],
     })),
   )
-  return { products, salon: { ...salon, recent_orders } }
+  return { products, canSaveProducts, salon: { ...salon, recent_orders, income_7d: weekIncome(orders) } }
+}
+
+/** Met un article en rayon, ou modifie celui qui porte cet identifiant. */
+export async function saveProduct(id: string | null, sheet: ProductSheet): Promise<Product> {
+  const saved = id
+    ? await request<Product>('PUT', `/products/${id}`, { body: sheet })
+    : await request<Product>('POST', '/products', { body: sheet })
+  notifyTwinChange()
+  return saved
 }
 
 export async function restock(productId: string, qty: number) {

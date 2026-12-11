@@ -1,10 +1,11 @@
 // Histoire du jumeau, racontée à partir de son journal d'événements et de ses versions.
-import type { ClientEvent, ClientProfile, ClientTwinState, Product } from './contract'
+import type { ApiOrder, ClientEvent, ClientProfile, ClientTwinState, Product } from './contract'
 import { withAccents } from './french'
 import { ingredientLabel, termLabel, termName } from './ingredients'
 import { CURRENCY, GOAL_LABELS, type Goal } from './profile'
+import { isCancelled } from './purchases'
 
-export type TwinView = { twin: ClientTwinState; products: Product[] }
+export type TwinView = { twin: ClientTwinState; products: Product[]; orders: ApiOrder[] }
 
 export type HistoryEntry = {
   id: number
@@ -40,7 +41,7 @@ function describeChange<Key extends keyof ClientProfile>(
 const productName = (products: Product[], id: string) =>
   withAccents(products.find((product) => product.id === id)?.name ?? id)
 
-function tell(event: ClientEvent, { twin, products }: TwinView): Pick<HistoryEntry, 'kind' | 'title' | 'details'> {
+function tell(event: ClientEvent, { twin, products, orders }: TwinView): Pick<HistoryEntry, 'kind' | 'title' | 'details'> {
   switch (event.type) {
     case 'profile_created': {
       const { hair_type, porosity, sensitive_skin } = event.payload
@@ -63,7 +64,12 @@ function tell(event: ClientEvent, { twin, products }: TwinView): Pick<HistoryEnt
     }
     case 'purchase_recorded': {
       const bought = event.payload.product_ids.map((id) => productName(products, id))
-      return { kind: 'achat', title: `Vous avez commandé ${bought.join(', ')}`, details: [] }
+      const cancelled = orders.some((order) => order.order_id === event.payload.order_id && isCancelled(order))
+      return {
+        kind: 'achat',
+        title: `Vous avez commandé ${bought.join(', ')}`,
+        details: cancelled ? ['Commande annulée ensuite.'] : [],
+      }
     }
     case 'feedback_submitted': {
       const { product_id, rating, irritation } = event.payload

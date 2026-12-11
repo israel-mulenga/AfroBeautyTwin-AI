@@ -27,7 +27,17 @@ services:
       retries: 20
       start_period: 15s
 
-  # web: a ajouter par Caleb des que frontend/ est sur main (tache C1)
+  # Site construit, servi sur http://localhost:5173 ; ses appels /api passent par le service api.
+  web:
+    build: ./frontend
+    environment:
+      API_PROXY: http://api:8000
+    init: true
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "5173:5173"
 
 volumes:
   dbdata:

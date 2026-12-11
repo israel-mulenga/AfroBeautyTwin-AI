@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  cancelOrder,
   fetchPurchases,
+  fetchTwinView,
   fetchSalon,
   fetchSelection,
   isGone,
@@ -8,12 +10,14 @@ import {
   restock,
   saveTwin,
   sendFeedback,
+  simulate,
   toExcluded,
 } from './api'
 import { AICHA, captured, replayApi, signal } from './api.testing'
 import type { ApiRanking } from './contract'
 import { formatReason, withAccents } from './french'
 import { toProfile } from './profile'
+import { isCancellable, listPurchases } from './purchases'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -41,14 +45,26 @@ describe('soins recommandés', () => {
       const { motive, detail } = toExcluded({ product_id: 'p', name: 'p', reason, code }, profile)
       return [motive, detail]
     }
-    expect(because('contient butyrospermum parkii')).toEqual(['suspect', 'karité'])
-    expect(because('contient ricinus communis', 'allergen')).toEqual(['évité', 'ricin'])
+    expect(because('Contient butyrospermum parkii')).toEqual(['suspect', 'karité'])
+    expect(because('Contient ricinus communis', 'allergen')).toEqual(['évité', 'ricin'])
+    expect(because('Contient parfum (linalool)')).toEqual(['évité', 'parfum (linalool)'])
+    expect(because('Contient parfum (aroma)')).toEqual(['évité', 'parfum'])
     expect(because('contient parfum (linalool)')).toEqual(['évité', 'parfum (linalool)'])
-    expect(because('contient parfum (aroma)')).toEqual(['évité', 'parfum'])
   })
 })
 
 describe('achats et avis', () => {
+  it('efface une commande annulée devant une vraie, et la garde quand elle est seule', async () => {
+    replayApi()
+    const view = await fetchTwinView(AICHA, signal)
+    const [paid] = view.orders
+    const cancelled = { ...paid, order_id: 'annulée', status: 'cancelled' as const, created_at: '2027-01-01T00:00:00Z' }
+    const orderOf = (orders: typeof view.orders) => listPurchases({ ...view, orders }).map(({ order }) => order.order_id)
+    expect(orderOf([cancelled, paid])).toEqual([paid.order_id])
+    expect(orderOf([cancelled])).toEqual(['annulée'])
+    expect([isCancellable(paid), isCancellable(cancelled)]).toEqual([true, false])
+  })
+
   it('relit les achats dans le journal, avec le dernier avis', async () => {
     replayApi()
     const { purchases } = await fetchPurchases(AICHA, signal)
@@ -60,10 +76,12 @@ describe('achats et avis', () => {
     await placeOrder(AICHA, 'p05')
     await sendFeedback(AICHA, { product_id: 'p05', rating: 4, irritation: false })
     await restock('p03', 10)
+    await cancelOrder('c1')
     expect(writes).toEqual([
       { method: 'POST', path: '/orders', body: { client_id: AICHA, items: [{ product_id: 'p05', qty: 1 }] } },
       { method: 'POST', path: '/feedback', body: { client_id: AICHA, product_id: 'p05', rating: 4, irritation: false } },
       { method: 'POST', path: '/stock/restock', body: { product_id: 'p03', qty: 10 } },
+      { method: 'POST', path: '/orders/c1/cancel', body: undefined },
     ])
   })
 })
@@ -92,7 +110,26 @@ describe('profil enregistré', () => {
   })
 })
 
+describe('simulation', () => {
+  it('n’envoie que ce qui change', async () => {
+    const writes = replayApi()
+    await simulate(AICHA, { soldOut: ['p01'], weights: null, budget: 15 }, signal)
+    expect(writes).toEqual([
+      {
+        method: 'POST',
+        path: '/simulate',
+        body: { client_id: AICHA, set_stock: { p01: 0 }, weights: null, set_profile: { budget_max: 15 } },
+      },
+    ])
+  })
+})
+
 describe('jumeau commercial', () => {
+  it('sait si l’API peut enregistrer un article', async () => {
+    replayApi()
+    expect((await fetchSalon(signal)).canSaveProducts).toBe(false)
+  })
+
   it('ajoute à chaque commande le prénom et les articles', async () => {
     replayApi()
     const { salon } = await fetchSalon(signal)
@@ -100,6 +137,17 @@ describe('jumeau commercial', () => {
     expect(salon.recent_orders.map(({ client_name, items, total }) => [client_name, items[0].product_id, total])).toEqual([
       ['Aïcha', 'p01', 12],
     ])
+  })
+
+  it('compte ce qui a été payé depuis 7 jours', async () => {
+    replayApi()
+    const paidAt = Date.parse(captured['GET /orders'][0].created_at)
+    const day = 24 * 60 * 60 * 1000
+    vi.setSystemTime(paidAt + 6 * day)
+    expect((await fetchSalon(signal)).salon.income_7d).toBe(12)
+    vi.setSystemTime(paidAt + 8 * day)
+    expect((await fetchSalon(signal)).salon.income_7d).toBe(0)
+    vi.useRealTimers()
   })
 })
 
