@@ -26,7 +26,7 @@ L'API demande PostgreSQL : elle se lance avec Docker depuis la racine du dépôt
 
 | Dossier | Contenu |
 |---|---|
-| `src/pages/` | Accueil, « Comment ça marche », « Les trois jumeaux », questionnaire de profil (4 étapes), jumeau, soins recommandés |
+| `src/pages/` | Accueil, « Comment ça marche », « Les trois jumeaux », questionnaire de profil (4 étapes), jumeau, soins recommandés, achats, avis |
 | `src/components/` | Barre de navigation, ouverture du logo, mise en page, planche de choix, peigne de progression, portrait du jumeau |
 | `src/mocks/` | Faux serveur et copie du moteur, en attendant l'API |
 | `src/lib/contract.ts` | Formes échangées avec l'API |
