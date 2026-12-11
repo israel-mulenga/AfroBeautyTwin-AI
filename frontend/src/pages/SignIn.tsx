@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 import CodeField, { CODE_LENGTH } from '../components/CodeField'
 import CombEdge from '../components/CombEdge'
+import Field from '../components/Field'
 import Shelf from '../components/Shelf'
 import Split from '../components/Split'
 import TwinPortrait from '../components/TwinPortrait'
@@ -37,7 +38,7 @@ const CONTENT: Record<Mode, { page: string; title: string; intro: string; action
   },
 }
 
-type Errors = { name?: string; code?: string; form?: string }
+type Errors = { name?: string; code?: string; confirmation?: string; form?: string }
 
 function failureMessage(error: unknown, mode: Mode): string {
   const status = error instanceof ApiError ? error.status : null
@@ -95,18 +96,24 @@ function SignInForm({ mode, from }: { mode: Mode; from?: string }) {
   const { session } = useProfile()
   const [name, setName] = useState('')
   const [code, setCode] = useState('')
+  const [confirmation, setConfirmation] = useState('')
+  const [visible, setVisible] = useState(false)
   const [errors, setErrors] = useState<Errors>({})
   const [sending, setSending] = useState(false)
   const form = useRef<HTMLFormElement>(null)
   const { title, intro, action } = CONTENT[mode]
+  // Comparés à chaque chiffre : l'erreur apparaît au premier qui diffère
+  const different = !code.startsWith(confirmation)
+  const confirmed = code.length === CODE_LENGTH && confirmation === code
 
   async function submit(event: FormEvent) {
     event.preventDefault()
     const found: Errors = {}
     if (mode !== 'salon' && name.trim().length < 2) found.name = 'Écrivez votre prénom.'
     if (code.length < CODE_LENGTH) found.code = 'Le code compte quatre chiffres.'
+    else if (mode === 'inscription' && !confirmed) found.confirmation = 'Écrivez une deuxième fois le même code.'
     setErrors(found)
-    if (found.name || found.code) {
+    if (Object.keys(found).length > 0) {
       requestAnimationFrame(() => form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus())
       return
     }
@@ -140,25 +147,17 @@ function SignInForm({ mode, from }: { mode: Mode; from?: string }) {
 
       {mode !== 'salon' && (
         <div className="mt-9">
-          <label htmlFor="prenom" className="titre text-xl">
-            Votre prénom
-          </label>
-          <input
+          <Field
             id="prenom"
-            className="champ mt-3 block w-full max-w-sm"
+            label="Votre prénom"
             value={name}
-            autoComplete="off"
             maxLength={40}
-            aria-invalid={!!errors.name}
-            aria-describedby="prenom-erreur"
+            error={errors.name}
             onChange={(event) => {
               setName(event.target.value)
               setErrors({ ...errors, name: undefined, form: undefined })
             }}
           />
-          <p id="prenom-erreur" className="erreur" role="alert">
-            {errors.name}
-          </p>
         </div>
       )}
 
@@ -171,20 +170,59 @@ function SignInForm({ mode, from }: { mode: Mode; from?: string }) {
             ? 'Quatre chiffres que vous n’utilisez nulle part ailleurs.'
             : 'Quatre chiffres.'}
         </p>
-        <CodeField
-          id="code"
-          code={code}
-          invalid={!!errors.code}
-          describedBy="code-aide code-erreur"
-          onChange={(value) => {
-            setCode(value)
-            setErrors({ ...errors, code: undefined, form: undefined })
-          }}
-        />
+        <div className="flex flex-wrap items-center gap-x-7">
+          <CodeField
+            id="code"
+            code={code}
+            visible={visible}
+            invalid={!!errors.code}
+            describedBy="code-aide code-erreur"
+            onChange={(value) => {
+              setCode(value)
+              setErrors({ ...errors, code: undefined, confirmation: undefined, form: undefined })
+            }}
+          />
+          <button type="button" className="lien mt-4" aria-pressed={visible} onClick={() => setVisible(!visible)}>
+            {visible ? 'Cacher le code' : 'Voir le code'}
+          </button>
+        </div>
         <p id="code-erreur" className="erreur" role="alert">
           {errors.code}
         </p>
       </div>
+
+      {mode === 'inscription' && (
+        <div className="mt-8">
+          <label htmlFor="confirmation" className="titre text-xl">
+            Confirmez votre code
+          </label>
+          <CodeField
+            id="confirmation"
+            code={confirmation}
+            visible={visible}
+            invalid={different || !!errors.confirmation}
+            describedBy="confirmation-erreur"
+            onChange={(value) => {
+              setConfirmation(value)
+              setErrors({ ...errors, confirmation: undefined, form: undefined })
+            }}
+          />
+          <p id="confirmation-erreur" className="erreur" role="alert">
+            {different ? 'Les deux codes sont différents.' : errors.confirmation}
+          </p>
+          <p className="mt-2 font-bold empty:hidden" role="status">
+            {confirmed && (
+              <>
+                <svg viewBox="0 0 20 20" className="mr-2 inline h-5 w-5 align-[-0.2em]" aria-hidden="true">
+                  <circle cx={10} cy={10} r={10} fill="var(--color-aloe)" />
+                  <path d="M5.5 10.5L8.8 13.7L14.5 7" fill="none" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                Les deux codes sont identiques.
+              </>
+            )}
+          </p>
+        </div>
+      )}
 
       {SIMULATED && mode === 'salon' && (
         <p className="mt-6 max-w-sm rounded-lg bg-karite px-4 py-3">

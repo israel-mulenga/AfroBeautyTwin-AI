@@ -300,14 +300,48 @@
     background: var(--color-white);
   }
 
-  .peigne-code li[data-etat='a-venir'] > ::after {
+  .peigne-code li[data-etat='a-venir'] > ::after,
+  .peigne-code [data-chiffre]::after {
     display: none;
+  }
+
+  .peigne-code li > * {
+    padding-top: 16px;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 34px;
   }
 
   .peigne-code:has(:focus) li[data-suivante] > ::after {
     display: block;
     width: 3px;
     border-radius: 2px;
+  }
+
+  /* Ventes : un peigne couché, le dos à gauche et une dent par article */
+  .peigne-ventes li {
+    display: grid;
+    grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
+  }
+
+  .peigne-ventes .dos {
+    border-left: 16px solid var(--color-indigo);
+  }
+
+  .peigne-ventes li:first-child .dos {
+    border-top-left-radius: 12px;
+  }
+
+  .peigne-ventes li:last-child .dos {
+    border-bottom-left-radius: 12px;
+  }
+
+  .peigne-ventes .dent {
+    height: 22px;
+    margin-left: -1px;
+    border-radius: 0 8px 8px 0;
+    background: var(--color-indigo);
+    transition: width 0.4s ease-out;
   }
 
   /* Sur fond indigo */
@@ -390,6 +424,7 @@
   .case {
     --case-fond: var(--color-white);
     --goutte: var(--color-aloe);
+    --contenant-fond: var(--case-fond);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -414,6 +449,7 @@
   .case:has(:checked) {
     --case-fond: var(--color-bissap);
     --goutte: var(--color-white);
+    --contenant: var(--color-white);
     color: var(--color-white);
   }
 
