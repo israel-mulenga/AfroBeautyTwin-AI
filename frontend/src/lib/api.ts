@@ -135,8 +135,12 @@ async function fetchTwin(clientId: string, signal: AbortSignal): Promise<ClientT
 }
 
 export async function fetchTwinView(clientId: string, signal: AbortSignal): Promise<TwinView> {
-  const [products, twin] = await Promise.all([fetchProducts(signal), fetchTwin(clientId, signal)])
-  return { products, twin }
+  const [products, twin, orders] = await Promise.all([
+    fetchProducts(signal),
+    fetchTwin(clientId, signal),
+    request<ApiOrder[]>('GET', `/orders?client_id=${clientId}`, { signal }),
+  ])
+  return { products, twin, orders }
 }
 
 export type TwinCard = { clientId: string; name: string; profile: Profile }
@@ -189,14 +193,20 @@ export async function placeOrder(clientId: string, productId: string) {
   notifyTwinChange()
 }
 
+/** Le stock est rendu au salon par l'API. */
+export async function cancelOrder(orderId: string) {
+  await request('POST', `/orders/${orderId}/cancel`)
+  notifyTwinChange()
+}
+
 export async function sendFeedback(clientId: string, feedback: Feedback) {
   await request('POST', '/feedback', { body: { client_id: clientId, ...feedback } })
   notifyTwinChange()
 }
 
 export async function fetchPurchases(clientId: string, signal: AbortSignal) {
-  const { products, twin } = await fetchTwinView(clientId, signal)
-  return { twin, purchases: listPurchases(products, twin) }
+  const view = await fetchTwinView(clientId, signal)
+  return { twin: view.twin, purchases: listPurchases(view) }
 }
 
 /* ---------- Recommandations ---------- */

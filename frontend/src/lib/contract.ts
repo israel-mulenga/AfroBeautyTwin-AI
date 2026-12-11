@@ -135,6 +135,8 @@ export type Feedback = {
   rating: number
   irritation: boolean
   comment?: string
+  /** Commande par laquelle le produit a été acheté. */
+  order_id?: string
 }
 
 export class ApiError extends Error {
@@ -155,7 +157,7 @@ export type ClientEvent =
   /** Seulement les réponses changées. */
   | EventOf<'profile_updated', Partial<ClientProfile>>
   | EventOf<'purchase_recorded', { order_id: string; product_ids: string[] }>
-  | EventOf<'feedback_submitted', Omit<Feedback, 'comment'>>
+  | EventOf<'feedback_submitted', Omit<Feedback, 'comment' | 'order_id'>>
 
 /** Jumeau client, avec ses versions complètes et son journal dans l'ordre. */
 export type ClientTwinState = {

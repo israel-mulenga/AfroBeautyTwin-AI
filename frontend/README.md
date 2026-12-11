@@ -23,7 +23,7 @@ Le serveur de dev envoie `/api` vers `http://127.0.0.1:8000`. Pour viser une aut
 | `/comment-ca-marche` | `GET /demo/clients`, puis les recommandations d'Aïcha |
 | `/inscription`, `/profil` | `GET /ingredients`, `POST /clients`, `PUT /clients/{id}/profile` |
 | `/connexion` | `GET /demo/clients`, `GET /twins/client/{id}` |
-| `/jumeau`, `/achats` | `GET /twins/client/{id}`, `GET /events`, `GET /products` |
+| `/jumeau`, `/achats` | `GET /twins/client/{id}`, `GET /events`, `GET /orders`, `GET /products`, `POST /orders/{id}/cancel` |
 | `/soins` | `GET /clients/{id}/recommendations`, `GET /products`, `POST /orders` |
 | `/achats/{produit}` | `POST /feedback` |
 | `/salon`, `/salon/articles` | `GET /twins/commercial`, `GET /orders`, `GET /products`, `POST /stock/restock` |
@@ -51,6 +51,7 @@ La fiche d'article attend deux routes que le backend n'a pas encore : `POST /pro
 | `src/lib/history.ts` | Histoire du jumeau, racontée à partir de son journal d'événements |
 | `src/lib/article.ts` | Fiche d'un article : contrôles, et traduction vers l'API |
 | `src/lib/photos.ts` | Une photo par catégorie de produit, avec son auteur |
+| `src/lib/purchases.ts` | Achats d'une personne, commandes annulées comprises |
 | `src/lib/salon.ts` | Pages du salon, stock et ventes de chaque article, ordre d'urgence |
 | `src/lib/strands.ts` | Dessin des mèches, de 3A à 4C |
 | `src/lib/api.captures.json` | Vraies réponses de l'API, rejouées par les tests seulement |

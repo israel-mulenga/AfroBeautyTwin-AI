@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  cancelOrder,
   fetchPurchases,
+  fetchTwinView,
   fetchSalon,
   fetchSelection,
   isGone,
@@ -14,6 +16,7 @@ import { AICHA, captured, replayApi, signal } from './api.testing'
 import type { ApiRanking } from './contract'
 import { formatReason, withAccents } from './french'
 import { toProfile } from './profile'
+import { isCancellable, listPurchases } from './purchases'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -49,6 +52,17 @@ describe('soins recommandés', () => {
 })
 
 describe('achats et avis', () => {
+  it('efface une commande annulée devant une vraie, et la garde quand elle est seule', async () => {
+    replayApi()
+    const view = await fetchTwinView(AICHA, signal)
+    const [paid] = view.orders
+    const cancelled = { ...paid, order_id: 'annulée', status: 'cancelled' as const, created_at: '2027-01-01T00:00:00Z' }
+    const orderOf = (orders: typeof view.orders) => listPurchases({ ...view, orders }).map(({ order }) => order.order_id)
+    expect(orderOf([cancelled, paid])).toEqual([paid.order_id])
+    expect(orderOf([cancelled])).toEqual(['annulée'])
+    expect([isCancellable(paid), isCancellable(cancelled)]).toEqual([true, false])
+  })
+
   it('relit les achats dans le journal, avec le dernier avis', async () => {
     replayApi()
     const { purchases } = await fetchPurchases(AICHA, signal)
@@ -60,10 +74,12 @@ describe('achats et avis', () => {
     await placeOrder(AICHA, 'p05')
     await sendFeedback(AICHA, { product_id: 'p05', rating: 4, irritation: false })
     await restock('p03', 10)
+    await cancelOrder('c1')
     expect(writes).toEqual([
       { method: 'POST', path: '/orders', body: { client_id: AICHA, items: [{ product_id: 'p05', qty: 1 }] } },
       { method: 'POST', path: '/feedback', body: { client_id: AICHA, product_id: 'p05', rating: 4, irritation: false } },
       { method: 'POST', path: '/stock/restock', body: { product_id: 'p03', qty: 10 } },
+      { method: 'POST', path: '/orders/c1/cancel', body: undefined },
     ])
   })
 })

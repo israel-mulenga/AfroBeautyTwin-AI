@@ -6,7 +6,7 @@ import { fetchPurchases, sendFeedback } from '../lib/api'
 import type { ClientTwinState, Product } from '../lib/contract'
 import { withAccents } from '../lib/french'
 import { termLabel } from '../lib/ingredients'
-import type { FeedbackEvent } from '../lib/purchases'
+import { isCancelled, type FeedbackEvent } from '../lib/purchases'
 
 type Rating = '1' | '2' | '3' | '4' | '5'
 type YesNo = 'oui' | 'non'
@@ -42,12 +42,12 @@ export default function Feedback() {
       <Loader load={load} waiting="Nous cherchons votre achat…" failure="Votre achat n’a pas pu être chargé.">
         {({ purchases, twin }) => {
           const purchase = purchases.find(({ product }) => product.id === productId)
-          if (!purchase) return <Navigate to="/achats" replace />
-          const { product, feedback } = purchase
+          if (!purchase || (isCancelled(purchase.order) && !purchase.feedback)) return <Navigate to="/achats" replace />
+          const { product, order, feedback } = purchase
           return feedback ? (
             <Thanks product={product} feedback={feedback} twin={twin} />
           ) : (
-            <FeedbackForm clientId={clientId} product={product} />
+            <FeedbackForm clientId={clientId} product={product} orderId={order.order_id} />
           )
         }}
       </Loader>
@@ -55,7 +55,9 @@ export default function Feedback() {
   )
 }
 
-function FeedbackForm({ clientId, product }: { clientId: string; product: Product }) {
+type FormProps = { clientId: string; product: Product; orderId: string }
+
+function FeedbackForm({ clientId, product, orderId }: FormProps) {
   const [rating, setRating] = useState<Rating | null>(null)
   const [irritation, setIrritation] = useState<YesNo | null>(null)
   const [comment, setComment] = useState('')
@@ -77,6 +79,7 @@ function FeedbackForm({ clientId, product }: { clientId: string; product: Produc
         rating: Number(rating),
         irritation: irritation === 'oui',
         comment: comment.trim() || undefined,
+        order_id: orderId,
       })
     } catch (error) {
       console.error(error)
