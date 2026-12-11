@@ -1,4 +1,5 @@
 // Profil saisi à l'écran, et sa traduction vers le ClientTwin du moteur (backend/app/reco/models.py).
+import type { ClientProfile, ClientTwin } from './contract'
 import type { HairType } from './strands'
 
 export type Porosity = 'basse' | 'moyenne' | 'haute'
@@ -14,17 +15,6 @@ export type Profile = {
   /** Texte du champ ; vide = pas de limite. */
   budget: string
   africanMakers: boolean
-}
-
-export type ClientTwin = {
-  id: string
-  hair_type: string
-  porosity: string
-  sensitive_skin: boolean
-  allergies: string[]
-  goals: string[]
-  budget_max: number | null
-  prefers_african_makers: boolean
 }
 
 export const EMPTY_PROFILE: Profile = {
@@ -126,13 +116,12 @@ export function firstIncompleteStep(profile: Profile): StepSlug | null {
   return STEPS.find(({ slug }) => Object.keys(stepErrors(slug, profile)).length > 0)?.slug ?? null
 }
 
-export function toClientTwin(id: string, profile: Profile): ClientTwin {
+export function toClientProfile(profile: Profile): ClientProfile {
   const { hairType, porosity, sensitiveSkin } = profile
   if (!hairType || !porosity || sensitiveSkin === null || firstIncompleteStep(profile)) {
     throw new Error('Profil incomplet')
   }
   return {
-    id,
     hair_type: hairType,
     porosity,
     sensitive_skin: sensitiveSkin,
@@ -142,3 +131,8 @@ export function toClientTwin(id: string, profile: Profile): ClientTwin {
     prefers_african_makers: profile.africanMakers,
   }
 }
+
+export const toClientTwin = (id: string, profile: Profile): ClientTwin => ({
+  id,
+  ...toClientProfile(profile),
+})

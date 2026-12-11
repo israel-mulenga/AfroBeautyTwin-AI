@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { buildSelection, type Product, type Recommendation } from './api'
+import { buildSelection } from './api'
+import type { Product, Recommendation } from './contract'
 import { formatReason, withAccents } from './french'
 import { EMPTY_PROFILE } from './profile'
 

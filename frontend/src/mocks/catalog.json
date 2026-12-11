@@ -1,0 +1,7 @@
+[
+  {"id":"p01","name":"Creme hydratante karite","category":"soin cheveux","price":12.0,"stock":14,"hair_types":["4A","4B","4C"],"porosities":["haute","moyenne"],"tags":["hydratation","sans-parfum"],"ingredients":["butyrospermum parkii","aqua","glycerin"],"evidence":2,"african_maker":true,"warnings":[]},
+  {"id":"p02","name":"Gel definition boucles","category":"coiffant","price":9.5,"stock":30,"hair_types":["3C","4A","4B"],"porosities":["*"],"tags":["definition"],"ingredients":["aqua","parfum","carbomer"],"evidence":1,"african_maker":false,"warnings":["contient du parfum"]},
+  {"id":"p03","name":"Huile de ricin noire","category":"huile","price":15.0,"stock":0,"hair_types":["*"],"porosities":["*"],"tags":["croissance","hydratation"],"ingredients":["ricinus communis"],"evidence":1,"african_maker":true,"warnings":[]},
+  {"id":"p04","name":"Masque proteine","category":"masque","price":18.0,"stock":8,"hair_types":["4B","4C"],"porosities":["haute"],"tags":["reparation"],"ingredients":null,"evidence":null,"african_maker":false,"warnings":[]},
+  {"id":"p05","name":"Lait corps beurre de mangue","category":"soin peau","price":11.0,"stock":20,"hair_types":["*"],"porosities":["*"],"tags":["hydratation","sans-parfum"],"ingredients":["mangifera indica","aqua"],"evidence":2,"african_maker":true,"warnings":[]}
+]

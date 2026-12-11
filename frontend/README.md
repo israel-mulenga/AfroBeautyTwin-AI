@@ -4,15 +4,22 @@ React, TypeScript, Tailwind CSS et Vite.
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
+npm run dev      # http://localhost:5173, sans API : tout passe par les mocks
+npm run dev:api  # la même chose, avec le vrai moteur de recommandation
 npm run build
 npm run lint
-npm test         # règles du profil
+npm test         # règles du profil, sélection des soins et mocks
 ```
 
-## Relier l'API
+## Mocks et API
 
-Le serveur de dev envoie `/api` vers `http://127.0.0.1:8000`. Pour viser une autre adresse : `API_PROXY=http://... npm run dev`.
+Les mocks (`src/mocks/`) répondent aux routes de [DESIGN_TWINS.md](../docs/DESIGN_TWINS.md) §8 que l'API ne sert pas encore : jumeaux, commandes, avis, simulation.
+Ils appliquent les règles du document et gardent leur état dans le navigateur. Le pied de page signale que les commandes et les avis sont simulés.
+
+- `src/mocks/catalog.json` est une copie de `backend/data/catalog_sample.json` : à recopier si le catalogue change.
+- Quand une route est livrée par le backend, l'ajouter à `SERVED` dans `src/lib/api.ts`.
+
+En mode `dev:api`, le serveur de dev envoie `/api` vers `http://127.0.0.1:8000`. Pour viser une autre adresse : `API_PROXY=http://... npm run dev:api`.
 L'API demande PostgreSQL : elle se lance avec Docker depuis la racine du dépôt (`make up`, voir le README principal).
 
 ## Organisation
@@ -21,6 +28,8 @@ L'API demande PostgreSQL : elle se lance avec Docker depuis la racine du dépôt
 |---|---|
 | `src/pages/` | Accueil, « Comment ça marche », « Les trois jumeaux », questionnaire de profil (4 étapes), jumeau, soins recommandés |
 | `src/components/` | Barre de navigation, ouverture du logo, mise en page, planche de choix, peigne de progression, portrait du jumeau |
+| `src/mocks/` | Faux serveur et copie du moteur, en attendant l'API |
+| `src/lib/contract.ts` | Formes échangées avec l'API |
 | `src/lib/profile.ts` | Règles du profil et traduction vers le `ClientTwin` du moteur |
 | `src/lib/api.ts` | Appels à l'API, trois meilleurs produits et motifs d'exclusion |
 | `src/lib/profileStore.ts` | Profil gardé sur l'appareil, en attendant `POST /clients` (tâche G4) |

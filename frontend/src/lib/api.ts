@@ -1,29 +1,7 @@
-// Appels à l'API FastAPI. Types recopiés de backend/app/reco/models.py en attendant le contrat OpenAPI (tâche G1).
+// Appels à l'API FastAPI. Les routes qu'elle ne sert pas encore sont jouées par src/mocks.
+import { handle } from '../mocks/server'
+import { ApiError, type Product, type Recommendation, type Weights } from './contract'
 import { ingredientLabel, ingredientTerms, toClientTwin, type Profile } from './profile'
-
-export type Product = {
-  id: string
-  name: string
-  category: string
-  price: number
-  stock: number
-  /** null = liste inconnue, à ne jamais présenter comme « sans risque ». */
-  ingredients: string[] | null
-  /** Niveau de preuve de 0 à 3, null = inconnu. */
-  evidence: number | null
-  african_maker: boolean
-}
-
-export type Recommendation = {
-  product_id: string
-  name: string
-  score: number
-  m: number
-  e: number
-  u: number
-  reasons: string[]
-  warnings: string[]
-}
 
 export type Selection = {
   best: { recommendation: Recommendation; product: Product }[]
@@ -32,15 +10,35 @@ export type Selection = {
   excluded: { product: Product; reason: string }[]
 }
 
-/** Poids du score R = w1·M + w2·E + w3·U. */
-export const WEIGHTS = { w1: 0.5, w2: 0.2, w3: 0.3 }
+export const WEIGHTS: Weights = { w1: 0.5, w2: 0.2, w3: 0.3 }
 
 const BASE = import.meta.env.VITE_API_URL ?? '/api'
 const BEST_COUNT = 3
 
-async function request<T>(path: string, init: RequestInit): Promise<T> {
-  const response = await fetch(BASE + path, init)
-  if (!response.ok) throw new Error(`${path} : réponse ${response.status}`)
+/**
+ * Routes envoyées à la vraie API avec `npm run dev:api`. Ajouter ici chaque route livrée par le
+ * backend. `/products` attend `/orders` : le stock affiché doit baisser après une commande.
+ */
+const SERVED = import.meta.env.MODE === 'api' ? ['POST /recommendations'] : []
+const isServed = (method: string, path: string) =>
+  SERVED.some((route) => `${method} ${path}`.startsWith(route))
+
+/** Vrai tant que les commandes et les retours ne quittent pas le navigateur. */
+export const SIMULATED = !isServed('POST', '/orders')
+
+async function request<T>(
+  method: 'GET' | 'POST' | 'PUT',
+  path: string,
+  { body, signal }: { body?: unknown; signal?: AbortSignal } = {},
+): Promise<T> {
+  if (!isServed(method, path)) return handle(method, path, body) as T
+  const response = await fetch(BASE + path, {
+    method,
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal,
+  })
+  if (!response.ok) throw new ApiError(response.status, `${method} ${path} : réponse ${response.status}`)
   return response.json()
 }
 
@@ -79,7 +77,7 @@ export function buildSelection(
 }
 
 export async function fetchSelection(profile: Profile, signal: AbortSignal): Promise<Selection> {
-  const products = await request<Product[]>('/products', { signal })
+  const products = await request<Product[]>('GET', '/products', { signal })
   // On demande tout le classement : un produit absent a donc été écarté par le moteur
   const query = new URLSearchParams({
     w1: String(WEIGHTS.w1),
@@ -87,10 +85,8 @@ export async function fetchSelection(profile: Profile, signal: AbortSignal): Pro
     w3: String(WEIGHTS.w3),
     k: String(Math.max(products.length, BEST_COUNT)),
   })
-  const ranking = await request<Recommendation[]>(`/recommendations?${query}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(toClientTwin('local', profile)),
+  const ranking = await request<Recommendation[]>('POST', `/recommendations?${query}`, {
+    body: toClientTwin('local', profile),
     signal,
   })
   return buildSelection(products, ranking, profile)

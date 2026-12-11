@@ -1,4 +1,5 @@
-import { WEIGHTS, type Product, type Recommendation } from '../lib/api'
+import { WEIGHTS } from '../lib/api'
+import type { Product, Recommendation } from '../lib/contract'
 import { formatReason, withAccents } from '../lib/french'
 import { CURRENCY, ingredientLabel } from '../lib/profile'
 import Evidence from './Evidence'
