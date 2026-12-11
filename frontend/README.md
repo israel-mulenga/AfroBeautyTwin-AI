@@ -36,7 +36,7 @@ Le salon relit ses données toutes les quatre secondes : une commande passée su
 
 Pas encore possible, faute de route dans l'API : se connecter avec un code, effacer un jumeau, ajouter sa propre photo à un article.
 
-La fiche d'article attend deux routes que le backend n'a pas encore : `POST /products` et `PUT /products/{id}`. Le site lit `GET /openapi.json` pour le savoir : d'ici là, la fiche s'ouvre mais prévient qu'elle ne peut pas être enregistrée. Elle fonctionnera sans rien changer ici dès que les deux routes existeront. Corps envoyé : `ProductSheet` dans `src/lib/contract.ts`.
+La fiche d'article enregistre avec `POST /products` (l'API donne l'identifiant du nouvel article) et `PUT /products/{id}`. Le site lit d'abord `GET /openapi.json` : face à une API plus ancienne, sans ces deux routes, la fiche s'ouvre mais prévient qu'elle ne peut pas être enregistrée. Corps envoyé : `ProductSheet` dans `src/lib/contract.ts`.
 
 ## Organisation
 
