@@ -40,14 +40,17 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.txt
       - run: pip install -r requirements.txt
-      - name: Tests
-        run: python -m pytest -q
       - name: Migrations
         run: alembic upgrade head
       - name: Les modeles correspondent a la base
         run: alembic check
       - name: Donnees de demonstration
         run: python -m app.services.seed
+      # Les tests d'API ecrivent dans la base : ils ne tournent que sur cette base jetable (API_TESTS=1).
+      - name: Tests (moteur et API)
+        run: python -m pytest -q
+        env:
+          API_TESTS: "1"
 
   docker:
     name: Docker (demarrage complet)
