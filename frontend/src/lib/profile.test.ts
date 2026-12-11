@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import catalog from '../mocks/catalog.json'
 import {
   EMPTY_PROFILE,
   firstIncompleteStep,
+  ingredientTerms,
   parseBudget,
   resolveIngredient,
   stepErrors,
@@ -25,6 +27,23 @@ describe('ingrédients à éviter', () => {
     expect(resolveIngredient('Beurre de karité')).toBe('karite')
     expect(resolveIngredient(' huile de RICIN ')).toBe('ricin')
     expect(resolveIngredient('Moringa')).toBe('moringa')
+  })
+
+  it('ne confond pas les noms courts avec un morceau de mot', () => {
+    expect(resolveIngredient('Protéines de blé')).toBe('ble')
+    expect(resolveIngredient('Aloès')).toBe('aloe')
+    expect(resolveIngredient('poudre soluble')).toBe('poudre soluble')
+    expect(resolveIngredient('cocoa')).toBe('cocoa')
+  })
+
+  it('reconnaît chaque plante du catalogue par son nom courant', () => {
+    const inci = catalog.flatMap(({ ingredients }) => ingredients ?? [])
+    const typed = 'karité ricin coco mangue glycérine sulfate alcool aloe argan baobab blé cacao cire nigelle palme raisin rose silicone tournesol'
+    for (const name of typed.split(' ')) {
+      const terms = ingredientTerms(resolveIngredient(name))
+      expect(inci.some((item) => terms.some((term) => item.includes(term))), name).toBe(true)
+    }
+    expect(ingredientTerms('alcool').some((term) => 'cetyl alcohol'.includes(term))).toBe(false)
   })
 
   it('les traduit dans les termes présents au catalogue', () => {

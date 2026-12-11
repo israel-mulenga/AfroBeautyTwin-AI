@@ -37,11 +37,13 @@ export const GOAL_LABELS: Record<Goal, string> = {
   reparation: 'Réparation',
 }
 
+type Ingredient = { id: string; label: string; terms: string[] }
+
 /**
  * Le moteur cherche chaque terme dans les listes d'ingrédients, écrites en nomenclature INCI.
- * « karité » n'y apparaît jamais : sans cette table, l'exclusion serait ignorée en silence.
+ * « karité » n'y apparaît jamais : sans ces tables, l'exclusion serait ignorée en silence.
  */
-export const KNOWN_INGREDIENTS: { id: string; label: string; terms: string[] }[] = [
+export const COMMON_INGREDIENTS: Ingredient[] = [
   { id: 'parfum', label: 'Parfum', terms: ['parfum', 'fragrance'] },
   { id: 'karite', label: 'Karité', terms: ['butyrospermum'] },
   { id: 'ricin', label: 'Ricin', terms: ['ricinus'] },
@@ -54,6 +56,25 @@ export const KNOWN_INGREDIENTS: { id: string; label: string; terms: string[] }[]
   { id: 'sulfate', label: 'Sulfates', terms: ['sulfate'] },
 ]
 
+/** Reconnus quand la personne les écrit elle-même. */
+const OTHER_INGREDIENTS: Ingredient[] = [
+  { id: 'alcool', label: 'Alcool', terms: ['alcohol denat'] }, // pas « cetyl alcohol », un corps gras
+  { id: 'aloe', label: 'Aloe vera', terms: ['aloe barbadensis'] },
+  { id: 'argan', label: 'Argan', terms: ['argania'] },
+  { id: 'baobab', label: 'Baobab', terms: ['adansonia'] },
+  { id: 'ble', label: 'Blé', terms: ['wheat', 'triticum'] },
+  { id: 'cacao', label: 'Cacao', terms: ['theobroma cacao'] },
+  { id: 'cire', label: 'Cire d’abeille', terms: ['cera alba'] },
+  { id: 'nigelle', label: 'Nigelle', terms: ['nigella'] },
+  { id: 'palme', label: 'Palme', terms: ['elaeis'] },
+  { id: 'raisin', label: 'Raisin', terms: ['vitis vinifera'] },
+  { id: 'rose', label: 'Rose', terms: ['rosa '] },
+  { id: 'silicone', label: 'Silicones', terms: ['siloxane', 'dimethicon'] },
+  { id: 'tournesol', label: 'Tournesol', terms: ['helianthus'] },
+]
+
+const KNOWN_INGREDIENTS = [...COMMON_INGREDIENTS, ...OTHER_INGREDIENTS]
+
 const plain = (text: string) =>
   text
     .normalize('NFD')
@@ -61,10 +82,14 @@ const plain = (text: string) =>
     .toLowerCase()
     .trim()
 
+/** Un nom court doit être un mot entier : « ble » ne se cherche pas dans « soluble ». */
+const mentions = (text: string, id: string) =>
+  id.length > 4 ? text.includes(id) : new RegExp(`\\b${id}s?\\b`).test(text)
+
 /** « Beurre de karité » → « karite ». Un ingrédient inconnu garde le texte saisi. */
 export function resolveIngredient(text: string): string {
   const value = plain(text)
-  return KNOWN_INGREDIENTS.find(({ id }) => value.includes(id))?.id ?? value
+  return KNOWN_INGREDIENTS.find(({ id }) => mentions(value, id))?.id ?? value
 }
 
 export const isKnownIngredient = (id: string) => KNOWN_INGREDIENTS.some((i) => i.id === id)

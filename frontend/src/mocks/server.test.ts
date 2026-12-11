@@ -1,4 +1,5 @@
-// Les chiffres attendus sont ceux de docs/DESIGN_TWINS.md (§1 bis, exemples A à F).
+// Les chiffres attendus sont ceux de docs/DESIGN_TWINS.md (§1 bis, exemples A à F). Le document
+// raisonne sur 5 produits : ce sont les 5 premiers du catalogue, on ne compare que ceux-là.
 import { beforeEach, describe, expect, it } from 'vitest'
 import type {
   ClientProfile,
@@ -38,9 +39,12 @@ const order = (client_id: string, product_id: string, qty = 1) =>
 const stock = (id: string) => (handle('GET', '/products') as Product[]).find((p) => p.id === id)?.stock
 const feedback = (client_id: string, product_id: string, rating: number, irritation: boolean) =>
   handle('POST', '/feedback', { client_id, product_id, rating, irritation })
-const scores = (list: Recommendation[]) => list.map((r) => [r.product_id, Number(r.score.toFixed(2))])
-const rank = (profile: ClientProfile, query = 'k=5') =>
-  handle('POST', `/recommendations?${query}`, { id: 'x', ...profile }) as Recommendation[]
+const DOCUMENTED = ['p01', 'p02', 'p03', 'p04', 'p05']
+const documented = (list: Recommendation[]) => list.filter((r) => DOCUMENTED.includes(r.product_id))
+const scores = (list: Recommendation[]) =>
+  documented(list).map((r) => [r.product_id, Number(r.score.toFixed(2))])
+const rank = (profile: ClientProfile, weights = '') =>
+  documented(handle('POST', `/recommendations?k=40${weights}`, { id: 'x', ...profile }) as Recommendation[])
 
 beforeEach(resetMocks)
 
@@ -51,8 +55,8 @@ describe('classement', () => {
   })
 
   it('change d’ordre quand les preuves pèsent plus', () => {
-    const ranking = rank(MIREILLE, 'w1=0.2&w2=0.6&w3=0.2&k=3')
-    expect(scores(ranking)).toEqual([['p05', 0.62], ['p02', 0.6], ['p01', 0.55]])
+    const ranking = rank(MIREILLE, '&w1=0.2&w2=0.6&w3=0.2')
+    expect(scores(ranking).slice(0, 3)).toEqual([['p05', 0.62], ['p02', 0.6], ['p01', 0.55]])
   })
 
   it('renvoie les mêmes textes que l’API', () => {

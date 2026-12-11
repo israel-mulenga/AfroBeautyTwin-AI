@@ -16,7 +16,7 @@ npm test         # règles du profil, sélection des soins et mocks
 Les mocks (`src/mocks/`) répondent aux routes de [DESIGN_TWINS.md](../docs/DESIGN_TWINS.md) §8 que l'API ne sert pas encore : jumeaux, commandes, avis, simulation.
 Ils appliquent les règles du document et gardent leur état dans le navigateur. Le pied de page signale que les commandes et les avis sont simulés.
 
-- `src/mocks/catalog.json` est une copie de `backend/data/catalog_sample.json` : à recopier si le catalogue change.
+- `src/mocks/catalog.json` est une copie de `backend/data/catalog.json` (40 produits) : à recopier si le catalogue change.
 - Quand une route est livrée par le backend, l'ajouter à `SERVED` dans `src/lib/api.ts`.
 
 En mode `dev:api`, le serveur de dev envoie `/api` vers `http://127.0.0.1:8000`. Pour viser une autre adresse : `API_PROXY=http://... npm run dev:api`.

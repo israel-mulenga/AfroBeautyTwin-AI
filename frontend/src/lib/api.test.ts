@@ -86,7 +86,7 @@ describe('boucle de retour, avec les mocks', () => {
   it('change les soins proposés après une irritation, et dit pourquoi', async () => {
     const id = await saveTwin(null, aicha)
     const before = await fetchSelection(id, aicha, signal)
-    expect(ids(before.best)).toEqual(['p01', 'p05', 'p04'])
+    expect(ids(before.best)).toEqual(['p01', 'p05', 'p09'])
 
     await placeOrder(id, 'p05')
     await placeOrder(id, 'p01')
@@ -98,7 +98,10 @@ describe('boucle de retour, avec les mocks', () => {
     expect(purchases[0].feedback?.payload).toMatchObject({ rating: 1, irritation: true })
 
     const after = await fetchSelection(id, aicha, signal)
-    expect(ids(after.best)).toEqual(['p05', 'p04'])
+    // p01 a irrité ; p09 contient aussi du karité et de la glycérine, devenus suspects
+    expect(after.best).toHaveLength(3)
+    expect(ids(after.best)[0]).toBe('p05')
+    expect(ids(after.excluded)).toEqual(expect.arrayContaining(['p01', 'p09']))
     expect(after.excluded.find(({ product }) => product.id === 'p01')?.reason).toBe(
       'suite à votre avis : irritation signalée',
     )

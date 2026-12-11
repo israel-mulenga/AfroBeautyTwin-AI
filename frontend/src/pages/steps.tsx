@@ -3,9 +3,9 @@ import { Link } from 'react-router'
 import Board, { type BoardOption } from '../components/Board'
 import StrandSample from '../components/StrandSample'
 import {
+  COMMON_INGREDIENTS,
   CURRENCY,
   GOAL_LABELS,
-  KNOWN_INGREDIENTS,
   ingredientLabel,
   isKnownIngredient,
   resolveIngredient,
@@ -90,7 +90,8 @@ export function HairStep({ profile, errors }: StepProps) {
 export function SkinStep({ profile, errors }: StepProps) {
   const [entry, setEntry] = useState('')
   const [entryError, setEntryError] = useState('')
-  const added = profile.avoid.filter((item) => !isKnownIngredient(item))
+  const added = profile.avoid.filter((item) => !COMMON_INGREDIENTS.some(({ id }) => id === item))
+  const unknown = added.filter((item) => !isKnownIngredient(item))
 
   function add() {
     // Un terme trop court exclurait presque tout le catalogue
@@ -121,7 +122,7 @@ export function SkinStep({ profile, errors }: StepProps) {
           Cochez vos allergies et ce que vous ne supportez pas. Rien à signaler ? Passez à la suite.
         </p>
         <div className="mt-4 grid grid-cols-2 gap-x-6 sm:grid-cols-3">
-          {[...KNOWN_INGREDIENTS.map(({ id }) => id), ...added].map((id) => (
+          {[...COMMON_INGREDIENTS.map(({ id }) => id), ...added].map((id) => (
             <label key={id} className="coche">
               <input
                 type="checkbox"
@@ -160,8 +161,8 @@ export function SkinStep({ profile, errors }: StepProps) {
           {entryError}
         </p>
         <p id="autre-note" className="mt-2 max-w-[56ch] text-sm text-indigo-doux">
-          {added.length > 0 &&
-            `Nous chercherons « ${added.join(' », « ')} » tel quel dans les listes d’ingrédients. Le nom sur l’étiquette peut être différent : vérifiez-la aussi.`}
+          {unknown.length > 0 &&
+            `Nous chercherons « ${unknown.join(' », « ')} » tel quel dans les listes d’ingrédients. Le nom sur l’étiquette peut être différent : vérifiez-la aussi.`}
         </p>
       </fieldset>
     </>
