@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import Footer from './Footer'
 
 type Props = {
   /** Nom de la moitié droite pour les lecteurs d'écran. */
@@ -18,10 +17,7 @@ export default function Split({ label, panel, children }: Props) {
       >
         {panel}
       </aside>
-      <div className="flex min-w-0 flex-col lg:min-h-[calc(100svh-var(--nav))]">
-        <main className="flex-1 px-5 sm:px-8 lg:px-14 lg:pt-8">{children}</main>
-        <Footer />
-      </div>
+      <main className="min-w-0 px-5 pb-12 sm:px-8 lg:px-14 lg:pt-8">{children}</main>
     </div>
   )
 }

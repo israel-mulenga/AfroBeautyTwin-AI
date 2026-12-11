@@ -1,5 +1,4 @@
 import symbolWhite from '../assets/logo/symbole-blanc.svg'
-import Footer from '../components/Footer'
 import StartLink from '../components/StartLink'
 
 const TWINS = [
@@ -21,13 +20,12 @@ export default function ThreeTwins() {
   return (
     <div className="flex min-h-[calc(100svh-var(--nav))] flex-col">
       <title>Les trois jumeaux | AfroBeautyTwin</title>
-      <main className="flex-1 overflow-hidden bg-bissap text-white">
-        <div className="grid h-full gap-x-16 px-5 sm:px-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:px-14">
-          {/* Les dents blanches du logo rejoignent le bas de page blanc */}
+      <main className="grid flex-1 overflow-hidden bg-bissap text-white">
+        <div className="grid gap-x-16 px-5 sm:px-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:px-14">
           <img
             src={symbolWhite}
             alt=""
-            className="mx-auto -mb-12 w-60 self-end pt-12 max-lg:order-2 lg:-mb-20 lg:w-full lg:max-w-[460px] lg:pt-16"
+            className="mx-auto w-60 self-end pt-12 pb-6 max-lg:order-2 lg:w-full lg:max-w-[460px] lg:pt-16"
           />
           <div className="self-center pt-12 lg:py-16">
             <h1 className="max-w-[16ch] text-[2.75rem] sm:text-6xl">Trois jumeaux se mettent d’accord.</h1>
@@ -43,7 +41,6 @@ export default function ThreeTwins() {
           </div>
         </div>
       </main>
-      <Footer />
     </div>
   )
 }

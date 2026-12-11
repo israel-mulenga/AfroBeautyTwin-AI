@@ -1,9 +1,10 @@
 import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { useProfile } from '../lib/profileStore'
+import Footer from './Footer'
 import Navbar from './Navbar'
 
-/** Cadre commun à toutes les pages : la barre de navigation, puis la page ouverte. */
+/** Cadre commun à toutes les pages : la barre de navigation, la page ouverte, le pied de page. */
 export default function Site() {
   const { pathname } = useLocation()
   const { session } = useProfile()
@@ -20,7 +21,11 @@ export default function Site() {
       <div className={`contents ${inSalon ? 'xl:hidden' : ''}`}>
         <Navbar />
       </div>
-      <Outlet />
+      {/* Hauteur d'écran au moins : le pied de page ne saute pas pendant un chargement */}
+      <div className="min-h-[calc(100svh-var(--nav))]">
+        <Outlet />
+      </div>
+      <Footer />
     </>
   )
 }

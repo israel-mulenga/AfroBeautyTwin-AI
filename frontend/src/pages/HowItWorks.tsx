@@ -1,4 +1,3 @@
-import Footer from '../components/Footer'
 import ProductFigure from '../components/ProductFigure'
 import StartLink from '../components/StartLink'
 import { WEIGHTS } from '../lib/api'
@@ -96,8 +95,7 @@ export default function HowItWorks() {
         <StartLink className="mt-14 max-sm:w-full" />
       </main>
       <div className="border-t border-trait">
-        <Footer />
-      </div>
+        </div>
     </>
   )
 }

@@ -103,6 +103,20 @@
     text-decoration-thickness: 2px;
   }
 
+  /* Pied de page : le trait se tire sous le lien */
+  .pied-lien {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    background: linear-gradient(currentColor, currentColor) 0 calc(50% + 0.8em) / 0 2px no-repeat;
+    transition: background-size 0.25s ease-out;
+  }
+
+  .pied-lien:hover,
+  .pied-lien:focus-visible {
+    background-size: 100% 2px;
+  }
+
   /* Sur fond bissap */
   .bouton-clair,
   .bouton-clair:hover {
