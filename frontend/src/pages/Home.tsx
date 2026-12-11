@@ -1,10 +1,10 @@
 import { useState } from 'react'
+import portrait from '../assets/portrait-accueil.webp'
 import CombEdge from '../components/CombEdge'
 import Footer from '../components/Footer'
 import Splash from '../components/Splash'
 import StartLink from '../components/StartLink'
 import StrandSample from '../components/StrandSample'
-import TwinPortrait from '../components/TwinPortrait'
 import { updateProfile, useProfile } from '../lib/profileStore'
 import { HAIR_DETAILS, HAIR_TYPES } from '../lib/strands'
 
@@ -57,10 +57,13 @@ export default function Home() {
                     </label>
                   ))}
                 </div>
+                <p className="mt-2 min-h-[1.55em] text-indigo-doux" aria-live="polite">
+                  {hair && `${hair} : ${HAIR_DETAILS[hair].toLowerCase()}.`}
+                </p>
               </fieldset>
             )}
 
-            <div className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-3">
+            <div className={`${choosing ? 'mt-4' : 'mt-7'} flex flex-wrap items-center gap-x-7 gap-y-3`}>
               <StartLink className="max-sm:w-full" />
               {choosing && <p className="text-indigo-doux">Environ deux minutes, sans photo.</p>}
             </div>
@@ -70,23 +73,17 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Le jumeau et les dents du peigne : la moitié droite du logo, à l'échelle de l'écran */}
-        <div className="flex flex-col text-white lg:sticky lg:top-(--nav) lg:h-[calc(100svh-var(--nav))]">
-          <div className="flex min-h-0 flex-1 justify-between bg-indigo lg:flex-col">
-            <p
-              className="titre min-w-0 flex-1 pt-8 pl-5 text-2xl sm:pl-8 lg:flex-none lg:px-10 xl:px-14"
-              aria-live="polite"
-            >
-              {hair
-                ? `${hair}, ${HAIR_DETAILS[hair].toLowerCase()}. ${created ? 'C’est bien vous.' : 'Je prends forme.'}`
-                : 'Montrez-moi une mèche, je la porterai.'}
-            </p>
-            <TwinPortrait
-              hair={hair ?? [...HAIR_TYPES]}
-              className="mt-5 h-80 w-auto shrink-0 max-lg:mr-3 sm:h-[26rem] sm:max-lg:mr-16 lg:mx-auto lg:h-auto lg:min-h-0 lg:flex-1"
-            />
-          </div>
-          <CombEdge className="-mt-px w-full shrink-0 text-indigo" />
+        {/* La photo prend la forme du peigne, la moitié basse du logo, à l'échelle de l'écran */}
+        <div className="relative aspect-[4/5] overflow-hidden sm:aspect-square lg:sticky lg:top-(--nav) lg:aspect-auto lg:h-[calc(100svh-var(--nav))]">
+          <img
+            src={portrait}
+            width={924}
+            height={1710}
+            fetchPriority="high"
+            alt="Portrait souriant : fines nattes en zigzag sur le devant, petits cheveux en vagues sur le front et grand volume afro noir jusqu’aux épaules."
+            className="size-full object-cover object-[45%_0%]"
+          />
+          <CombEdge cutout className="absolute inset-x-0 -bottom-px w-full text-white" />
         </div>
 
         <div className="pt-6 lg:hidden">

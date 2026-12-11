@@ -1,11 +1,11 @@
-// Bas du panneau indigo : huit dents de peigne, comme le pied du logo.
+// Huit dents de peigne, comme le pied du logo.
 const WIDTH = 576
 const TEETH = 8
 const GAP = 25
 
-function path(): string {
+function path(top = 0): string {
   const tooth = (WIDTH - GAP * (TEETH - 1)) / TEETH
-  let d = 'M0 0'
+  let d = `M0 ${top}V0`
   for (let i = 0; i < TEETH; i++) {
     const left = i * (tooth + GAP)
     const right = left + tooth
@@ -15,15 +15,17 @@ function path(): string {
     d +=
       i < TEETH - 1
         ? `L${right} 22C${right} 6 ${right + GAP} 6 ${right + GAP} 22`
-        : `L${right} 0`
+        : `L${right} 0V${top}`
   }
   return `${d}Z`
 }
 
-export default function CombEdge({ className }: { className?: string }) {
+/** Bas d'un panneau de couleur. Avec `cutout`, dessine l'espace entre les dents, pour découper une photo. */
+export default function CombEdge({ className, cutout }: { className?: string; cutout?: boolean }) {
   return (
     <svg viewBox={`0 0 ${WIDTH} 208`} className={className} fill="currentColor" aria-hidden="true">
-      <path d={path()} />
+      {/* Le cadre déborde du dessin pour ne laisser aucun filet de photo sur les bords */}
+      <path d={cutout ? `M-2 -20H${WIDTH + 2}V212H-2Z${path(-20)}` : path()} fillRule="evenodd" />
     </svg>
   )
 }
