@@ -12,11 +12,17 @@ Israel (DevOps / chef de projet) · Glan (backend) · Jiresse (IA) · Caleb (fro
 
 ## Lancer
 ```bash
-cp .env.example .env
-make up          # API : http://localhost:8000/docs
-make test        # tests du moteur de recommandation (54 tests)
+make up          # cree .env au premier lancement, puis base + API
+make test        # tests du moteur de recommandation (sans base de donnees)
 make eval        # evaluation chiffree du top-3 contre deux baselines (docs/EVALUATION.md)
 ```
+- API et documentation : http://localhost:8000/docs
+- Au demarrage, le conteneur applique les migrations et charge les donnees de demonstration (Aicha, Mireille, catalogue).
+- `make demo-reset` remet la base a l'etat de depart (a lancer entre deux repetitions de la demo).
+- `make reset-db` supprime aussi le volume de la base ; `make logs` suit les journaux de l'API.
+- `make test` lance les tests (depuis un environnement Python avec `pip install -r backend/requirements.txt`).
+
+`.env` n'est jamais commite. `SECRET_KEY` (32 caracteres minimum) est obligatoire : `.env.example` en fournit une de developpement.
 
 ## Architecture
 ```

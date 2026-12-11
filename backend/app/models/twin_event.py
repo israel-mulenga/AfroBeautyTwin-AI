@@ -11,7 +11,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from backend.app.core.database import Base
+from app.core.database import Base
 
 
 class TwinScope(str, enum.Enum):
