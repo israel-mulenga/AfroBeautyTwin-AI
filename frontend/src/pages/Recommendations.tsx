@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useCallback } from 'react'
 import { Link, Navigate } from 'react-router'
+import Loader from '../components/Loader'
 import RankedProduct from '../components/RankedProduct'
 import { fetchSelection, type Selection } from '../lib/api'
 import { withAccents } from '../lib/french'
@@ -9,58 +10,28 @@ import { useProfile } from '../lib/profileStore'
 const TITLES = ['Aucun soin ne passe vos critères', 'Un soin pour vous', 'Deux soins pour vous', 'Trois soins pour vous']
 
 export default function Recommendations() {
-  const { profile, created } = useProfile()
-  const [attempt, setAttempt] = useState(0)
+  const { profile, clientId } = useProfile()
+  const load = useCallback((signal: AbortSignal) => fetchSelection(profile, signal), [profile])
   const missing = firstIncompleteStep(profile)
-  if (!created || missing) return <Navigate to={`/profil/${missing ?? 'bilan'}`} replace />
+  if (!clientId || missing) return <Navigate to={`/profil/${missing ?? 'bilan'}`} replace />
 
   return (
     <>
       <title>Mes soins | AfroBeautyTwin</title>
-      <Results key={attempt} profile={profile} onRetry={() => setAttempt((n) => n + 1)} />
+      <Loader
+        load={load}
+        waiting="Votre jumeau compare les soins…"
+        failure="Vos soins n’ont pas pu être chargés."
+      >
+        {(selection) => <Results selection={selection} profile={profile} clientId={clientId} />}
+      </Loader>
     </>
   )
 }
 
-function Results({ profile, onRetry }: { profile: Profile; onRetry: () => void }) {
-  const [selection, setSelection] = useState<Selection | null>(null)
-  const [failed, setFailed] = useState(false)
+type ResultsProps = { selection: Selection; profile: Profile; clientId: string }
 
-  useEffect(() => {
-    const controller = new AbortController()
-    fetchSelection(profile, AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]))
-      .then(setSelection)
-      .catch((error) => {
-        if (controller.signal.aborted) return
-        console.error(error)
-        setFailed(true)
-      })
-    return () => controller.abort()
-  }, [profile])
-
-  if (failed) {
-    return (
-      <div className="max-w-[600px] py-10 lg:py-16" role="alert">
-        <h1 className="text-4xl sm:text-5xl">Vos soins n’ont pas pu être chargés.</h1>
-        <p className="mt-5 text-lg">
-          Le service de recommandation ne répond pas. Vos réponses sont bien gardées : réessayez dans
-          un instant.
-        </p>
-        <button type="button" className="bouton mt-8 max-sm:w-full" onClick={onRetry}>
-          Réessayer
-        </button>
-      </div>
-    )
-  }
-
-  if (!selection) {
-    return (
-      <p className="py-10 text-lg lg:py-16" role="status">
-        Votre jumeau compare les soins…
-      </p>
-    )
-  }
-
+function Results({ selection, profile, clientId }: ResultsProps) {
   const { best, compared, excluded } = selection
 
   return (
@@ -81,6 +52,7 @@ function Results({ profile, onRetry }: { profile: Profile; onRetry: () => void }
               product={product}
               recommendation={recommendation}
               avoid={profile.avoid}
+              clientId={clientId}
             />
           ))}
         </ol>

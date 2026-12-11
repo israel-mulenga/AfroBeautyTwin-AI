@@ -9,10 +9,16 @@ const PAGES = [
   { to: '/les-trois-jumeaux', label: 'Les trois jumeaux' },
 ]
 
+/** Visibles une fois le jumeau créé. */
+const OWN_PAGES = [
+  { to: '/soins', label: 'Mes soins' },
+  { to: '/achats', label: 'Mes achats' },
+]
+
 export default function Navbar() {
   const { created } = useProfile()
   const [open, setOpen] = useState(false)
-  const pages = created ? [...PAGES, { to: '/soins', label: 'Mes soins' }] : PAGES
+  const pages = created ? [...PAGES, ...OWN_PAGES] : PAGES
   const twin = created
     ? { to: '/jumeau', label: 'Mon jumeau' }
     : { to: '/profil', label: 'Créer mon jumeau' }
@@ -39,7 +45,7 @@ export default function Navbar() {
         {/* Grand écran */}
         <nav aria-label="Principale" className="hidden h-full items-center gap-6 lg:flex xl:gap-9">
           {pages.map(({ to, label }) => (
-            <NavLink key={to} to={to} end className="nav-lien">
+            <NavLink key={to} to={to} end={to === '/'} className="nav-lien">
               {label}
             </NavLink>
           ))}
@@ -67,7 +73,7 @@ export default function Navbar() {
           className="fixed inset-x-0 top-(--nav) bottom-0 flex flex-col overflow-y-auto bg-indigo px-5 pt-6 pb-8 text-white sm:px-8 lg:hidden"
         >
           {pages.map(({ to, label }) => (
-            <NavLink key={to} to={to} end onClick={close} className="menu-lien titre">
+            <NavLink key={to} to={to} end={to === '/'} onClick={close} className="menu-lien titre">
               {label}
             </NavLink>
           ))}

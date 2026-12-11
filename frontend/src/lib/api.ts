@@ -3,6 +3,8 @@ import { handle } from '../mocks/server'
 import {
   ApiError,
   type ClientTwinState,
+  type Feedback,
+  type Order,
   type Product,
   type Recommendation,
   type Weights,
@@ -14,6 +16,7 @@ import {
   toClientTwin,
   type Profile,
 } from './profile'
+import { listPurchases } from './purchases'
 
 export type Selection = {
   best: { recommendation: Recommendation; product: Product }[]
@@ -70,6 +73,23 @@ export async function saveTwin(clientId: string | null, profile: Profile): Promi
   return created.client_id
 }
 
+export const placeOrder = (clientId: string, productId: string) =>
+  request<Order>('POST', '/orders', {
+    body: { client_id: clientId, items: [{ product_id: productId, qty: 1 }] },
+  })
+
+export const sendFeedback = (clientId: string, feedback: Feedback) =>
+  request<Feedback>('POST', '/feedback', { body: { client_id: clientId, ...feedback } })
+
+const fetchProducts = (signal: AbortSignal) => request<Product[]>('GET', '/products', { signal })
+const fetchTwin = (clientId: string, signal: AbortSignal) =>
+  request<ClientTwinState>('GET', `/twins/client/${clientId}`, { signal })
+
+export async function fetchPurchases(clientId: string, signal: AbortSignal) {
+  const [products, twin] = await Promise.all([fetchProducts(signal), fetchTwin(clientId, signal)])
+  return { twin, purchases: listPurchases(products, twin) }
+}
+
 /** Explique un refus du moteur. C'est lui qui décide : ici on retrouve seulement le motif. */
 function exclusionReason(product: Product, profile: Profile): string {
   if (product.stock <= 0) return 'en rupture de stock'
@@ -105,7 +125,7 @@ export function buildSelection(
 }
 
 export async function fetchSelection(profile: Profile, signal: AbortSignal): Promise<Selection> {
-  const products = await request<Product[]>('GET', '/products', { signal })
+  const products = await fetchProducts(signal)
   // On demande tout le classement : un produit absent a donc été écarté par le moteur
   const query = new URLSearchParams({
     w1: String(WEIGHTS.w1),

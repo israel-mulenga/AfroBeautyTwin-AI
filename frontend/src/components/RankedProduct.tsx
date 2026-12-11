@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { WEIGHTS } from '../lib/api'
 import type { Product, Recommendation } from '../lib/contract'
 import { formatReason, withAccents } from '../lib/french'
 import { CURRENCY, ingredientLabel } from '../lib/profile'
 import Evidence from './Evidence'
+import OrderButton from './OrderButton'
 import ProductFigure from './ProductFigure'
 
 type Props = {
@@ -11,11 +13,14 @@ type Props = {
   recommendation: Recommendation
   /** Ingrédients que la personne évite, pour préciser ce qu'on ne peut pas garantir. */
   avoid: string[]
+  clientId: string
 }
 
 const percent = (value: number) => `${Math.round(value * 100)} %`
 
-export default function RankedProduct({ rank, product, recommendation, avoid }: Props) {
+export default function RankedProduct({ rank, product, recommendation, avoid, clientId }: Props) {
+  const [ordered, setOrdered] = useState(0)
+  const stock = product.stock - ordered
   const { score, m, e, u, reasons, warnings } = recommendation
   const criteria = [
     ['Accord avec votre profil', percent(m), WEIGHTS.w1],
@@ -71,9 +76,17 @@ export default function RankedProduct({ rank, product, recommendation, avoid }: 
           </div>
         )}
 
-        <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-2 font-bold">
-          <Evidence level={product.evidence} />
-          <span>{product.stock <= 5 ? `Plus que ${product.stock} en stock` : `${product.stock} en stock`}</span>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+          <div className="flex flex-wrap items-center gap-x-8 gap-y-2 font-bold">
+            <Evidence level={product.evidence} />
+            <span>{stock > 5 || stock === 0 ? `${stock} en stock` : `Plus que ${stock} en stock`}</span>
+          </div>
+          <OrderButton
+            clientId={clientId}
+            productId={product.id}
+            productName={withAccents(product.name)}
+            onOrdered={() => setOrdered(1)}
+          />
         </div>
 
         <details className="mt-2">

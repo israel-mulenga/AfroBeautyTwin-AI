@@ -1,9 +1,11 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import Layout from './components/Layout'
 import Site from './components/Site'
+import Feedback from './pages/Feedback'
 import Home from './pages/Home'
 import HowItWorks from './pages/HowItWorks'
 import ProfileWizard from './pages/ProfileWizard'
+import Purchases from './pages/Purchases'
 import Recommendations from './pages/Recommendations'
 import ThreeTwins from './pages/ThreeTwins'
 import Twin from './pages/Twin'
@@ -21,6 +23,8 @@ export default function App() {
             <Route path="profil/:step" element={<ProfileWizard />} />
             <Route path="jumeau" element={<Twin />} />
             <Route path="soins" element={<Recommendations />} />
+            <Route path="achats" element={<Purchases />} />
+            <Route path="achats/:productId" element={<Feedback />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

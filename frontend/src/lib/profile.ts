@@ -76,6 +76,13 @@ export const ingredientLabel = (id: string) =>
 export const ingredientTerms = (item: string) =>
   KNOWN_INGREDIENTS.find((i) => i.id === item)?.terms ?? [item]
 
+/** « ricinus communis » → « ricin (ricinus communis) » : le nom courant, puis celui de l'étiquette. */
+export function inciLabel(inci: string): string {
+  if (inci === 'aqua') return 'eau (aqua)'
+  const known = KNOWN_INGREDIENTS.find(({ terms }) => terms.some((term) => inci.includes(term)))
+  return known ? `${known.label.toLowerCase()} (${inci})` : inci
+}
+
 /** null = champ vide (pas de limite), NaN = saisie invalide. */
 export function parseBudget(text: string): number | null {
   const value = text.replace(/\s/g, '').replace(',', '.')
