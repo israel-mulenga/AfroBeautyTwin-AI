@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { withAccents } from '../lib/french'
 import { byUrgency, type StockLine } from '../lib/salon'
+import ProductPhoto from './ProductPhoto'
 import Restock from './Restock'
 import StockState from './StockState'
 
@@ -74,10 +75,15 @@ function Row({ line, onRestocked }: { line: StockLine; onRestocked: (message: st
   return (
     <tr role="row">
       <th role="rowheader" scope="row">
-        <span className="font-bold">{name}</span>
-        {product.ingredients === null && (
-          <span className="block text-sm text-indigo-doux">Liste d’ingrédients non vérifiée</span>
-        )}
+        <div className="flex items-center gap-4">
+          <ProductPhoto category={product.category} className="w-13 shrink-0 rounded-md" />
+          <div className="min-w-0">
+            <span className="font-bold">{name}</span>
+            {product.ingredients === null && (
+              <span className="block text-sm text-indigo-doux">Liste d’ingrédients non vérifiée</span>
+            )}
+          </div>
+        </div>
       </th>
       <td role="cell" data-label="Stock" className="font-bold">
         {product.stock}

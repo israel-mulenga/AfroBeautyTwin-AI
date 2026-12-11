@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import { Link, useOutletContext } from 'react-router'
 import Loader from '../components/Loader'
-import ProductFigure from '../components/ProductFigure'
+import ProductPhoto from '../components/ProductPhoto'
 import { fetchPurchases } from '../lib/api'
 import { withAccents } from '../lib/french'
 import type { Purchase } from '../lib/purchases'
@@ -48,7 +48,7 @@ function PurchaseRow({ product, boughtAt, feedback }: Purchase) {
 
   return (
     <li className="grid grid-cols-[72px_minmax(0,1fr)] items-center gap-x-5 gap-y-4 border-t border-trait py-6 sm:grid-cols-[88px_minmax(0,1fr)_auto] sm:gap-x-8">
-      <ProductFigure category={product.category} className="w-full" />
+      <ProductPhoto category={product.category} className="w-full rounded-lg" />
       <div>
         <h2 className="text-2xl">{name}</h2>
         <p className="mt-1 text-indigo-doux">Commandé le {formatDate(boughtAt)}</p>

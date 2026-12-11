@@ -25,8 +25,6 @@
 @layer base {
   :root {
     --nav: 72px; /* hauteur de la barre de navigation */
-    --contenant: var(--color-indigo); /* dessins des produits */
-    --contenant-fond: var(--color-white);
   }
 
   @media (width >= 64rem) {
@@ -571,7 +569,6 @@
   .case {
     --case-fond: var(--color-white);
     --goutte: var(--color-aloe);
-    --contenant-fond: var(--case-fond);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -596,7 +593,6 @@
   .case:has(:checked) {
     --case-fond: var(--color-bissap);
     --goutte: var(--color-white);
-    --contenant: var(--color-white);
     color: var(--color-white);
   }
 

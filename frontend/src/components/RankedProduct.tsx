@@ -3,7 +3,7 @@ import { formatReason, withAccents } from '../lib/french'
 import { CURRENCY, formatPrice } from '../lib/profile'
 import Evidence from './Evidence'
 import OrderButton from './OrderButton'
-import ProductFigure from './ProductFigure'
+import ProductPhoto from './ProductPhoto'
 
 type Props = {
   rank: number
@@ -36,7 +36,7 @@ export default function RankedProduct({ rank, product, recommendation, weights, 
 
   return (
     <li className="grid grid-cols-[72px_minmax(0,1fr)] gap-x-5 border-t border-trait py-8 sm:grid-rows-[auto_1fr] sm:grid-cols-[132px_minmax(0,1fr)] sm:gap-x-8">
-      <ProductFigure category={product.category} className="w-full sm:row-span-2" />
+      <ProductPhoto category={product.category} className="w-full rounded-lg sm:row-span-2" />
       <div>
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
           <h2 className="text-2xl">

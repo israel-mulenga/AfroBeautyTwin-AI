@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { withAccents } from '../lib/french'
 import { formatPrice } from '../lib/profile'
 import { plural, type StockLine } from '../lib/salon'
-import ProductFigure from './ProductFigure'
+import ProductPhoto from './ProductPhoto'
 import Restock from './Restock'
 
 /** Articles du salon. Ceux qui manquent se réapprovisionnent sur place. */
@@ -31,8 +31,8 @@ function Article({ line: { product, low, sold }, onRestocked }: Props) {
   const name = withAccents(product.name)
 
   return (
-    <li className="grid grid-cols-[64px_minmax(0,1fr)] items-center gap-x-5 gap-y-3 border-t border-trait py-5 sm:grid-cols-[72px_minmax(0,1fr)_auto]">
-      <ProductFigure category={category} className="w-full max-sm:self-start" />
+    <li className="grid grid-cols-[72px_minmax(0,1fr)] items-center gap-x-5 gap-y-3 border-t border-trait py-5 sm:grid-cols-[88px_minmax(0,1fr)_auto]">
+      <ProductPhoto category={category} className="w-full rounded-lg max-sm:self-start" />
       <div>
         <h3 className="titre text-xl">{name}</h3>
         <p className="text-indigo-doux">
