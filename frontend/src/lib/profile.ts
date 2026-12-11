@@ -38,6 +38,8 @@ export const EMPTY_PROFILE: Profile = {
 
 /** Le catalogue n'indique pas de devise : à confirmer avec l'équipe, à changer ici seulement. */
 export const CURRENCY = '$'
+export const formatPrice = (price: number) =>
+  `${price.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} ${CURRENCY}`
 
 export const GOAL_LABELS: Record<Goal, string> = {
   hydratation: 'Hydratation',
@@ -50,40 +52,41 @@ export const GOAL_LABELS: Record<Goal, string> = {
   reparation: 'Réparation',
 }
 
-type Ingredient = { id: string; label: string; terms: string[] }
+/** `inci` : nom d'étiquette complet. `terms` : morceaux à chercher dans une liste. */
+type Ingredient = { id: string; label: string; inci: string; terms: string[] }
 
 /**
  * Le moteur cherche chaque terme dans les listes d'ingrédients, écrites en nomenclature INCI.
  * « karité » n'y apparaît jamais : sans ces tables, l'exclusion serait ignorée en silence.
  */
 export const COMMON_INGREDIENTS: Ingredient[] = [
-  { id: 'parfum', label: 'Parfum', terms: ['parfum', 'fragrance'] },
-  { id: 'karite', label: 'Karité', terms: ['butyrospermum'] },
-  { id: 'ricin', label: 'Ricin', terms: ['ricinus'] },
-  { id: 'coco', label: 'Coco', terms: ['cocos nucifera'] },
-  { id: 'mangue', label: 'Mangue', terms: ['mangifera'] },
-  { id: 'arachide', label: 'Arachide', terms: ['arachis'] },
-  { id: 'amande', label: 'Amande', terms: ['prunus amygdalus', 'prunus dulcis'] },
-  { id: 'glycerine', label: 'Glycérine', terms: ['glycerin'] },
-  { id: 'lanoline', label: 'Lanoline', terms: ['lanolin'] },
-  { id: 'sulfate', label: 'Sulfates', terms: ['sulfate'] },
+  { id: 'parfum', label: 'Parfum', inci: 'parfum', terms: ['parfum', 'fragrance'] },
+  { id: 'karite', label: 'Karité', inci: 'butyrospermum parkii', terms: ['butyrospermum'] },
+  { id: 'ricin', label: 'Ricin', inci: 'ricinus communis', terms: ['ricinus'] },
+  { id: 'coco', label: 'Coco', inci: 'cocos nucifera', terms: ['cocos nucifera'] },
+  { id: 'mangue', label: 'Mangue', inci: 'mangifera indica', terms: ['mangifera'] },
+  { id: 'arachide', label: 'Arachide', inci: 'arachis hypogaea', terms: ['arachis'] },
+  { id: 'amande', label: 'Amande', inci: 'prunus amygdalus dulcis', terms: ['prunus amygdalus', 'prunus dulcis'] },
+  { id: 'glycerine', label: 'Glycérine', inci: 'glycerin', terms: ['glycerin'] },
+  { id: 'lanoline', label: 'Lanoline', inci: 'lanolin', terms: ['lanolin'] },
+  { id: 'sulfate', label: 'Sulfates', inci: 'sulfate', terms: ['sulfate'] },
 ]
 
 /** Reconnus quand la personne les écrit elle-même. */
 const OTHER_INGREDIENTS: Ingredient[] = [
-  { id: 'alcool', label: 'Alcool', terms: ['alcohol denat'] }, // pas « cetyl alcohol », un corps gras
-  { id: 'aloe', label: 'Aloe vera', terms: ['aloe barbadensis'] },
-  { id: 'argan', label: 'Argan', terms: ['argania'] },
-  { id: 'baobab', label: 'Baobab', terms: ['adansonia'] },
-  { id: 'ble', label: 'Blé', terms: ['wheat', 'triticum'] },
-  { id: 'cacao', label: 'Cacao', terms: ['theobroma cacao'] },
-  { id: 'cire', label: 'Cire d’abeille', terms: ['cera alba'] },
-  { id: 'nigelle', label: 'Nigelle', terms: ['nigella'] },
-  { id: 'palme', label: 'Palme', terms: ['elaeis'] },
-  { id: 'raisin', label: 'Raisin', terms: ['vitis vinifera'] },
-  { id: 'rose', label: 'Rose', terms: ['rosa '] },
-  { id: 'silicone', label: 'Silicones', terms: ['siloxane', 'dimethicon'] },
-  { id: 'tournesol', label: 'Tournesol', terms: ['helianthus'] },
+  { id: 'alcool', label: 'Alcool', inci: 'alcohol denat.', terms: ['alcohol denat'] }, // pas « cetyl alcohol », un corps gras
+  { id: 'aloe', label: 'Aloe vera', inci: 'aloe barbadensis', terms: ['aloe barbadensis'] },
+  { id: 'argan', label: 'Argan', inci: 'argania spinosa', terms: ['argania'] },
+  { id: 'baobab', label: 'Baobab', inci: 'adansonia digitata', terms: ['adansonia'] },
+  { id: 'ble', label: 'Blé', inci: 'triticum vulgare', terms: ['wheat', 'triticum'] },
+  { id: 'cacao', label: 'Cacao', inci: 'theobroma cacao', terms: ['theobroma cacao'] },
+  { id: 'cire', label: 'Cire d’abeille', inci: 'cera alba', terms: ['cera alba'] },
+  { id: 'nigelle', label: 'Nigelle', inci: 'nigella sativa', terms: ['nigella'] },
+  { id: 'palme', label: 'Palme', inci: 'elaeis guineensis', terms: ['elaeis'] },
+  { id: 'raisin', label: 'Raisin', inci: 'vitis vinifera', terms: ['vitis vinifera'] },
+  { id: 'rose', label: 'Rose', inci: 'rosa damascena', terms: ['rosa '] },
+  { id: 'silicone', label: 'Silicones', inci: 'dimethicone', terms: ['siloxane', 'dimethicon'] },
+  { id: 'tournesol', label: 'Tournesol', inci: 'helianthus annuus', terms: ['helianthus'] },
 ]
 
 const KNOWN_INGREDIENTS = [...COMMON_INGREDIENTS, ...OTHER_INGREDIENTS]
@@ -129,6 +132,35 @@ export function inciName(inci: string): string {
 export function inciLabel(inci: string): string {
   const name = inciName(inci)
   return name === inci ? inci : `${name} (${inci})`
+}
+
+/** Ces mots désignent aussi autre chose : cire de soja, alcool cétylique, argile rose. */
+const AMBIGUOUS: Record<string, RegExp> = {
+  alcool: /^alcool( denature)?$/,
+  cire: /^cire( d'abeilles?)?$/,
+  rose: /(^|\bde )roses?$/,
+}
+
+/**
+ * Ingrédient saisi par le salon → nom d'étiquette. Sans cela, « beurre de karité » ne serait jamais
+ * retrouvé par une personne qui évite le karité.
+ */
+function toInci(text: string): string {
+  const value = text.trim().toLowerCase()
+  if (value === 'eau') return 'aqua'
+  if (KNOWN_INGREDIENTS.some(({ terms }) => terms.some((term) => value.includes(term)))) return value
+  const name = plain(value).replace('’', "'")
+  const known = KNOWN_INGREDIENTS.find(({ id }) => AMBIGUOUS[id]?.test(name) ?? mentions(name, id))
+  return known?.inci ?? value
+}
+
+/** Liste recopiée d'une étiquette → noms d'ingrédients, sans doublon. */
+export function parseIngredients(text: string): string[] {
+  const items = text
+    .replace(/^\s*ingr[ée]dients?\s*:/i, '')
+    .split(/[;\n•]|,(?!\d)/) // la virgule de « 1,2-hexanediol » ne sépare rien
+    .map((item) => toInci(item.replace(/\.\s*$/, '')))
+  return [...new Set(items)].filter(Boolean)
 }
 
 /** null = champ vide (pas de limite), NaN = saisie invalide. */
@@ -190,4 +222,19 @@ export function toClientProfile(profile: Profile): ClientProfile {
 export const toClientTwin = (id: string, profile: Profile): ClientTwin => ({
   id,
   ...toClientProfile(profile),
+})
+
+/** Profil enregistré → réponses à l'écran, quand une personne se reconnecte. */
+export const toProfile = (saved: ClientProfile): Profile => ({
+  hairType: saved.hair_type as HairType,
+  porosity: saved.porosity as Porosity,
+  sensitiveSkin: saved.sensitive_skin,
+  avoid: [
+    ...new Set(
+      saved.allergies.map((term) => KNOWN_INGREDIENTS.find(({ terms }) => terms.includes(term))?.id ?? term),
+    ),
+  ],
+  goals: saved.goals.filter((goal): goal is Goal => goal in GOAL_LABELS),
+  budget: saved.budget_max === null ? '' : String(saved.budget_max).replace('.', ','),
+  africanMakers: saved.prefers_african_makers,
 })

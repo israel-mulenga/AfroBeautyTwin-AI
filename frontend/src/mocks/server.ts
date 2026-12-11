@@ -1,9 +1,11 @@
-// Faux serveur : il répond aux routes de docs/DESIGN_TWINS.md §8 que l'API ne sert pas encore.
+// Faux serveur : il répond aux routes de docs/DESIGN_TWINS.md §8 que l'API ne sert pas encore, et à
+// celles que le front demande en plus (connexion, articles du salon, effacement d'un jumeau).
 // Comme dans le document, seul un événement modifie un jumeau. L'état est gardé dans le navigateur.
 import {
   ApiError,
   type ClientEvent,
   type ClientProfile,
+  type ClientSession,
   type ClientTwin,
   type ClientTwinState,
   type CommercialTwinState,
@@ -11,46 +13,96 @@ import {
   type Feedback,
   type Order,
   type OrderItem,
+  type Product,
+  type ProductSheet,
+  type Session,
   type Simulation,
   type TwinEvent,
   type Weights,
 } from '../lib/contract'
 import { readStored, writeStored } from '../lib/storage'
 import catalog from './catalog.json'
-import { exclusion, recommend, type CatalogProduct } from './engine'
+import { exclusion, recommend } from './engine'
 
-type ClientRow = Omit<ClientTwinState, 'events'> & { feedback: Feedback[] }
+type ClientRow = Omit<ClientTwinState, 'events'> & { name: string; feedback: Feedback[] }
+
+/** Le code est gardé en clair : c'est une démonstration. La vraie vérification revient au backend. */
+type Account = { id: string; name: string; code: string; client_id: string | null }
 
 type State = {
+  accounts: Account[]
+  products: (ProductSheet & { id: string })[]
   stock: Record<string, number>
   clients: Record<string, ClientRow>
   orders: Order[]
   events: TwinEvent[]
+  /** Derniers numéros attribués : un numéro effacé n'est jamais réutilisé. */
+  last: { client: number; event: number }
 }
 
-const KEY = 'afrobeautytwin.mocks'
+/** À changer quand la forme de l'état change, pour ne pas relire un ancien état. */
+export const MOCKS_KEY = 'afrobeautytwin.mocks.2'
+export const SALON_DEMO_CODE = '2026'
 const LOW_STOCK = 5
 const WEEK = 7 * 24 * 60 * 60 * 1000
 const DEFAULT_WEIGHTS: Weights = { w1: 0.5, w2: 0.2, w3: 0.3 }
 
 const initialState = (): State => ({
+  accounts: [],
+  products: catalog.map(({ stock: _stock, ...product }) => product),
   stock: Object.fromEntries(catalog.map(({ id, stock }) => [id, stock])),
   clients: {},
   orders: [],
   events: [],
+  last: { client: 0, event: 0 },
 })
 
 let memory = initialState()
 
 export function resetMocks() {
   memory = initialState()
-  writeStored(KEY, memory)
+  writeStored(MOCKS_KEY, memory)
+}
+
+/* ---------- Connexion ---------- */
+
+/** « Aïcha » et « aicha » désignent la même personne. */
+const sameName = (a: string, b: string) =>
+  a.trim().localeCompare(b.trim(), 'fr', { sensitivity: 'base' }) === 0
+
+const sessionOf = ({ id, name, client_id }: Account): ClientSession => ({
+  role: 'client',
+  account_id: id,
+  name,
+  client_id,
+})
+
+function register(state: State, { name, code }: { name: string; code: string }): Session {
+  if (name.trim().length < 2 || !/^\d{4}$/.test(code)) throw new ApiError(422, 'prénom ou code invalide')
+  if (state.accounts.some((account) => sameName(account.name, name))) {
+    throw new ApiError(409, 'prénom déjà utilisé')
+  }
+  const account = { id: `a${state.accounts.length + 1}`, name: name.trim(), code, client_id: null }
+  state.accounts.push(account)
+  return sessionOf(account)
+}
+
+type Credentials = { role: 'client'; name: string; code: string } | { role: 'salon'; code: string }
+
+function logIn(state: State, credentials: Credentials): Session {
+  if (credentials.role === 'salon') {
+    if (credentials.code === SALON_DEMO_CODE) return { role: 'salon' }
+  } else {
+    const account = state.accounts.find(({ name }) => sameName(name, credentials.name))
+    if (account && account.code === credentials.code) return sessionOf(account)
+  }
+  throw new ApiError(401, 'identifiants incorrects')
 }
 
 /* ---------- Lecture ---------- */
 
-const productsOf = (state: State): CatalogProduct[] =>
-  catalog.map((product) => ({ ...product, stock: state.stock[product.id] }))
+const productsOf = (state: State): Product[] =>
+  state.products.map((product) => ({ ...product, stock: state.stock[product.id] }))
 
 function clientOf(state: State, id: string): ClientRow {
   const client = state.clients[id]
@@ -58,21 +110,21 @@ function clientOf(state: State, id: string): ClientRow {
   return client
 }
 
-function productOf(state: State, id: string): CatalogProduct {
+function productOf(state: State, id: string): Product {
   const product = productsOf(state).find((item) => item.id === id)
   if (!product) throw new ApiError(404, `produit ${id} inconnu`)
   return product
 }
 
 function readClientTwin(state: State, id: string): ClientTwinState {
-  const { feedback: _, ...client } = clientOf(state, id)
+  const { feedback: _feedback, name: _name, ...client } = clientOf(state, id)
   const events = state.events.filter(
     (event): event is ClientEvent => event.twin === 'client' && event.entity_id === id,
   )
   return { ...client, events }
 }
 
-function readCommercialTwin({ stock, orders }: State): CommercialTwinState {
+function readCommercialTwin({ stock, orders, clients }: State): CommercialTwinState {
   const recent = orders.filter(
     ({ status, created_at }) => status !== 'cancelled' && Date.now() - Date.parse(created_at) < WEEK,
   )
@@ -90,7 +142,9 @@ function readCommercialTwin({ stock, orders }: State): CommercialTwinState {
         days_left: sold > 0 ? quantity / (sold / 7) : null,
       }
     }),
-    orders: orders.toReversed(),
+    orders: orders
+      .toReversed()
+      .map((order) => ({ ...order, client_name: clients[order.client_id]?.name ?? 'Compte effacé' })),
   }
 }
 
@@ -99,7 +153,7 @@ function readCommercialTwin({ stock, orders }: State): CommercialTwinState {
 type NewEvent<E = TwinEvent> = E extends TwinEvent ? Omit<E, 'id' | 'created_at'> : never
 
 function record(state: State, event: NewEvent): TwinEvent {
-  const saved = { ...event, id: state.events.length + 1, created_at: new Date().toISOString() } as TwinEvent
+  const saved = { ...event, id: ++state.last.event, created_at: new Date().toISOString() } as TwinEvent
   state.events.push(saved)
   return saved
 }
@@ -122,9 +176,22 @@ function exclude(client: ClientRow, kind: Exclusion['kind'], values: string[], e
   }
 }
 
-function createClient(state: State, profile: ClientProfile): ClientTwinState {
-  const id = `c${Object.keys(state.clients).length + 1}`
-  const client: ClientRow = { client_id: id, version: 0, profile, exclusions: [], versions: [], feedback: [] }
+type NewClient = ClientProfile & { display_name: string; account_id: string }
+
+function createClient(state: State, { display_name, account_id, ...profile }: NewClient): ClientTwinState {
+  const account = state.accounts.find((item) => item.id === account_id)
+  if (!account) throw new ApiError(404, `compte ${account_id} inconnu`)
+  const id = `c${++state.last.client}`
+  account.client_id = id
+  const client: ClientRow = {
+    client_id: id,
+    name: display_name,
+    version: 0,
+    profile,
+    exclusions: [],
+    versions: [],
+    feedback: [],
+  }
   state.clients[id] = client
   const event = record(state, { twin: 'client', entity_id: id, type: 'profile_created', payload: profile })
   exclude(client, 'allergy', profile.allergies, event)
@@ -153,6 +220,51 @@ function updateClient(state: State, id: string, changes: Partial<ClientProfile>)
   addVersion(client, event)
   return readClientTwin(state, id)
 }
+
+/** Efface le jumeau, ses réponses et son histoire. Les ventes restent dans les comptes du salon. */
+function deleteClient(state: State, id: string) {
+  clientOf(state, id)
+  delete state.clients[id]
+  state.events = state.events.filter((event) => event.twin !== 'client' || event.entity_id !== id)
+  for (const account of state.accounts) if (account.client_id === id) account.client_id = null
+  return null
+}
+
+/* ---------- Articles du salon ---------- */
+
+/** Crée ou modifie un article. Le stock passe par son propre événement, comme dans le document. */
+function saveProduct(state: State, { stock, ...sheet }: ProductSheet & { stock: number }, id?: string): Product {
+  if (!sheet.name.trim() || !(sheet.price > 0) || !Number.isInteger(stock) || stock < 0) {
+    throw new ApiError(422, 'fiche incomplète')
+  }
+  if (id) productOf(state, id)
+  const product_id = id ?? `p${Math.max(...state.products.map((item) => Number(item.id.slice(1)))) + 1}`
+  state.products = id
+    ? state.products.map((item) => (item.id === id ? { id, ...sheet } : item))
+    : [...state.products, { id: product_id, ...sheet }]
+  record(state, { twin: 'product', entity_id: product_id, type: 'product_upserted', payload: sheet })
+  if (state.stock[product_id] !== stock) {
+    state.stock[product_id] = stock
+    const reason = id ? 'inventaire' : 'mise en rayon'
+    record(state, {
+      twin: 'commercial',
+      entity_id: 'salon',
+      type: 'stock_adjusted',
+      payload: { product_id, new_quantity: stock, reason },
+    })
+  }
+  return productOf(state, product_id)
+}
+
+function restock(state: State, { product_id, qty }: { product_id: string; qty: number }): Product {
+  productOf(state, product_id)
+  if (!Number.isInteger(qty) || qty <= 0) throw new ApiError(422, 'quantité invalide')
+  state.stock[product_id] += qty
+  record(state, { twin: 'commercial', entity_id: 'salon', type: 'restock', payload: { product_id, qty } })
+  return productOf(state, product_id)
+}
+
+/* ---------- Commandes et avis ---------- */
 
 function placeOrder(state: State, { client_id, items }: { client_id: string; items: OrderItem[] }): Order {
   clientOf(state, client_id)
@@ -256,7 +368,12 @@ function simulate(state: State, { client_id, set_stock, weights, budget_max }: S
 type Handler = (state: State, request: { id: string; query: URLSearchParams; body: never }) => unknown
 
 const ROUTES: [method: string, path: RegExp, handler: Handler][] = [
+  ['POST', /^\/auth\/register$/, (state, { body }) => register(state, body)],
+  ['POST', /^\/auth\/login$/, (state, { body }) => logIn(state, body)],
   ['GET', /^\/products$/, (state) => productsOf(state)],
+  ['POST', /^\/products$/, (state, { body }) => saveProduct(state, body)],
+  ['PUT', /^\/products\/([^/]+)$/, (state, { id, body }) => saveProduct(state, body, id)],
+  ['POST', /^\/stock\/restock$/, (state, { body }) => restock(state, body)],
   [
     'POST',
     /^\/recommendations$/,
@@ -272,6 +389,7 @@ const ROUTES: [method: string, path: RegExp, handler: Handler][] = [
   ],
   ['POST', /^\/clients$/, (state, { body }) => createClient(state, body)],
   ['PUT', /^\/clients\/([^/]+)\/profile$/, (state, { id, body }) => updateClient(state, id, body)],
+  ['DELETE', /^\/clients\/([^/]+)$/, (state, { id }) => deleteClient(state, id)],
   ['GET', /^\/twins\/client\/([^/]+)$/, (state, { id }) => readClientTwin(state, id)],
   ['GET', /^\/twins\/commercial$/, (state) => readCommercialTwin(state)],
   ['POST', /^\/orders$/, (state, { body }) => placeOrder(state, body)],
@@ -286,13 +404,13 @@ export function handle(method: string, url: string, body?: unknown): unknown {
     if (!match) continue
     // Copie de travail : si la requête échoue, rien n'est enregistré. Relue à chaque fois, car un
     // autre onglet a pu passer une commande.
-    const state = structuredClone(readStored<State>(KEY) ?? memory)
+    const state = structuredClone(readStored<State>(MOCKS_KEY) ?? memory)
     const response = structuredClone(
       handler(state, { id: match[1], query: searchParams, body: structuredClone(body) as never }),
     )
     if (method !== 'GET') {
       memory = state
-      writeStored(KEY, state)
+      writeStored(MOCKS_KEY, state)
     }
     return response
   }

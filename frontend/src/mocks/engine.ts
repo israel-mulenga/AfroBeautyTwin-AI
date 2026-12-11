@@ -2,19 +2,13 @@
 // Mêmes calculs et mêmes textes sans accents : toute évolution du moteur est à reporter ici.
 import type { ClientTwin, Product, Recommendation, Weights } from '../lib/contract'
 
-export type CatalogProduct = Product & {
-  hair_types: string[]
-  porosities: string[]
-  warnings: string[]
-}
-
 const norm = (items: string[]) => items.map((item) => item.trim().toLowerCase())
 
 const blockedIngredients = (client: ClientTwin) =>
   norm([...client.allergies, ...(client.disliked_ingredients ?? [])])
 
 /** Motif d'exclusion, ou null si le produit peut être proposé. */
-export function exclusion(client: ClientTwin, product: CatalogProduct): string | null {
+export function exclusion(client: ClientTwin, product: Product): string | null {
   if (product.stock <= 0) return 'rupture de stock'
   const present = norm(product.ingredients ?? [])
   const bad = blockedIngredients(client).find((term) => present.some((item) => item.includes(term)))
@@ -24,7 +18,7 @@ export function exclusion(client: ClientTwin, product: CatalogProduct): string |
 const matches = (values: string[], wanted: string) =>
   values.includes('*') || norm(values).includes(wanted.trim().toLowerCase())
 
-function compatibility(client: ClientTwin, product: CatalogProduct): [number, string[]] {
+function compatibility(client: ClientTwin, product: Product): [number, string[]] {
   const reasons: string[] = []
   const tags = norm(product.tags)
   let score = 0
@@ -53,7 +47,7 @@ function compatibility(client: ClientTwin, product: CatalogProduct): [number, st
   return [Math.min(score, 1), reasons]
 }
 
-function preferences(client: ClientTwin, product: CatalogProduct): [number, string[]] {
+function preferences(client: ClientTwin, product: Product): [number, string[]] {
   const reasons: string[] = []
   let score = 0
   if (client.budget_max === null) {
@@ -75,7 +69,7 @@ const round = (value: number, digits: number) => Number(value.toFixed(digits))
 
 export function recommend(
   client: ClientTwin,
-  products: CatalogProduct[],
+  products: Product[],
   { w1, w2, w3 }: Weights,
   k: number,
 ): Recommendation[] {

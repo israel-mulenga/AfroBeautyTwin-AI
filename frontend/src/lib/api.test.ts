@@ -1,7 +1,17 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { resetMocks } from '../mocks/server'
-import { buildSelection, fetchPurchases, fetchSelection, placeOrder, saveTwin, sendFeedback } from './api'
-import type { Product, Recommendation } from './contract'
+import {
+  buildSelection,
+  eraseTwin,
+  fetchPurchases,
+  fetchSelection,
+  logIn,
+  placeOrder,
+  register,
+  saveTwin,
+  sendFeedback,
+} from './api'
+import type { ClientSession, Product, Recommendation } from './contract'
 import { formatReason, withAccents } from './french'
 import { EMPTY_PROFILE, type Goal, type Profile } from './profile'
 
@@ -11,10 +21,13 @@ const product = (id: string, changes: Partial<Product> = {}): Product => ({
   category: 'soin cheveux',
   price: 10,
   stock: 5,
+  hair_types: ['*'],
+  porosities: ['*'],
   ingredients: ['aqua'],
   evidence: 1,
   african_maker: false,
   tags: [],
+  warnings: [],
   ...changes,
 })
 
@@ -89,10 +102,11 @@ describe('boucle de retour, avec les mocks', () => {
     africanMakers: true,
   }
   const { signal } = new AbortController()
+  const createTwin = async () => saveTwin((await register('Aïcha', '1234')) as ClientSession, aicha)
   const ids = (list: { product: Product }[]) => list.map(({ product }) => product.id)
 
   it('change les soins proposés après une irritation, et dit pourquoi', async () => {
-    const id = await saveTwin(null, aicha)
+    const id = await createTwin()
     const before = await fetchSelection(id, aicha, signal)
     expect(ids(before.best)).toEqual(['p01', 'p05', 'p09'])
 
@@ -114,18 +128,18 @@ describe('boucle de retour, avec les mocks', () => {
   })
 
   it('explique un ingrédient devenu suspect', async () => {
-    const id = await saveTwin(null, aicha)
+    const id = await createTwin()
     await sendFeedback(id, { product_id: 'p01', rating: 1, irritation: true })
     const { excluded } = await fetchSelection(id, aicha, signal)
     expect(excluded.find(({ product }) => product.id === 'p05')).toMatchObject({ motive: 'suspect', detail: 'eau' })
   })
 
-  it('recrée le jumeau si la base a été remise à zéro', async () => {
-    const id = await saveTwin(null, aicha)
-    expect(await saveTwin(id, { ...aicha, budget: '15' })).toBe(id)
-    resetMocks()
-    const recreated = await saveTwin('disparu', aicha)
-    expect((await fetchSelection(recreated, aicha, signal)).best).toHaveLength(3)
+  it('rend ses réponses à la personne qui se reconnecte, et les oublie si elle les efface', async () => {
+    const id = await createTwin()
+    const credentials = { role: 'client', name: 'aicha', code: '1234' } as const
+    expect(await logIn(credentials)).toMatchObject({ session: { client_id: id }, profile: aicha })
+    await eraseTwin(id)
+    expect(await logIn(credentials)).toMatchObject({ session: { client_id: null }, profile: null })
   })
 })
 

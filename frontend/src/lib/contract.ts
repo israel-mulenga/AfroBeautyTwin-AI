@@ -1,20 +1,26 @@
 // Formes échangées avec l'API, d'après docs/DESIGN_TWINS.md (§3, §4 et §8) et backend/app/reco/models.py.
 // À remplacer par les types générés quand openapi.json sera publié (tâche G1).
 
-export type Product = {
-  id: string
+/** Fiche d'un article, telle que le salon la remplit (événement `product_upserted`). */
+export type ProductSheet = {
   name: string
   category: string
   price: number
-  stock: number
+  /** ["*"] = tous. */
+  hair_types: string[]
+  /** ["*"] = toutes. */
+  porosities: string[]
+  /** Bienfaits visés : « hydratation », « sans-parfum »… */
+  tags: string[]
   /** null = liste inconnue, à ne jamais présenter comme « sans risque ». */
   ingredients: string[] | null
   /** Niveau de preuve de 0 à 3, null = inconnu. */
   evidence: number | null
   african_maker: boolean
-  /** Bienfaits visés : « hydratation », « sans-parfum »… */
-  tags: string[]
+  warnings: string[]
 }
+
+export type Product = ProductSheet & { id: string; stock: number }
 
 export type Recommendation = {
   product_id: string
@@ -29,6 +35,13 @@ export type Recommendation = {
 
 /** Poids du score R = w1·M + w2·E + w3·U. */
 export type Weights = { w1: number; w2: number; w3: number }
+
+/**
+ * Personne connectée. Les routes /auth ne sont pas dans DESIGN_TWINS.md : à valider avec le backend.
+ * `client_id` reste null tant que la personne n'a pas créé son jumeau.
+ */
+export type ClientSession = { role: 'client'; account_id: string; name: string; client_id: string | null }
+export type Session = ClientSession | { role: 'salon' }
 
 export type ClientProfile = {
   hair_type: string
@@ -79,13 +92,14 @@ export type ClientEvent =
 
 export type OrderItem = { product_id: string; qty: number }
 
-export type CommercialEvent = EventOf<
-  'commercial',
-  'order_placed',
-  { order_id: string; client_id: string; items: OrderItem[] }
->
+export type CommercialEvent =
+  | EventOf<'commercial', 'order_placed', { order_id: string; client_id: string; items: OrderItem[] }>
+  | EventOf<'commercial', 'restock', { product_id: string; qty: number }>
+  | EventOf<'commercial', 'stock_adjusted', { product_id: string; new_quantity: number; reason: string }>
 
-export type TwinEvent = ClientEvent | CommercialEvent
+export type ProductEvent = EventOf<'product', 'product_upserted', ProductSheet>
+
+export type TwinEvent = ClientEvent | CommercialEvent | ProductEvent
 
 /** Réponse de GET /twins/client/{id}. */
 export type ClientTwinState = {
@@ -116,7 +130,8 @@ export type CommercialTwinState = {
     /** null = aucune vente récente, durée impossible à estimer. */
     days_left: number | null
   }[]
-  orders: Order[]
+  /** De la plus récente à la plus ancienne. */
+  orders: (Order & { client_name: string })[]
 }
 
 /** Réponse de POST /simulate. */

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { resetMocks } from '../mocks/server'
-import { fetchTwinView, placeOrder, saveTwin, sendFeedback } from './api'
+import { fetchTwinView, placeOrder, register, saveTwin, sendFeedback } from './api'
+import type { ClientSession } from './contract'
 import { buildHistory, learnedFromFeedback } from './history'
 import type { Profile } from './profile'
 import { onTwinChange } from './twinChanges'
@@ -22,9 +23,10 @@ beforeEach(resetMocks)
 
 describe('histoire du jumeau', () => {
   it('raconte les événements, du plus récent au plus ancien', async () => {
-    const id = await saveTwin(null, aicha)
+    const session = (await register('Aïcha', '1234')) as ClientSession
+    const id = await saveTwin(session, aicha)
     await placeOrder(id, 'p01')
-    await saveTwin(id, { ...aicha, budget: '15', avoid: ['parfum', 'lanoline'] })
+    await saveTwin({ ...session, client_id: id }, { ...aicha, budget: '15', avoid: ['parfum', 'lanoline'] })
     await sendFeedback(id, { product_id: 'p05', rating: 5, irritation: false })
     await sendFeedback(id, { product_id: 'p01', rating: 1, irritation: true })
 
@@ -56,12 +58,13 @@ describe('histoire du jumeau', () => {
   })
 
   it('prévient l’écran après chaque changement', async () => {
-    const id = await saveTwin(null, aicha)
+    const session = (await register('Aïcha', '1234')) as ClientSession
+    const id = await saveTwin(session, aicha)
     let calls = 0
     const stop = onTwinChange(() => calls++)
     await placeOrder(id, 'p01')
     await sendFeedback(id, { product_id: 'p01', rating: 4, irritation: false })
-    await saveTwin(id, { ...aicha, budget: '' })
+    await saveTwin({ ...session, client_id: id }, { ...aicha, budget: '' })
     stop()
     await placeOrder(id, 'p05')
     expect(calls).toBe(3)

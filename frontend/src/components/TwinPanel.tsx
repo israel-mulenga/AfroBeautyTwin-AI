@@ -1,7 +1,6 @@
 import { CURRENCY, GOAL_LABELS, ingredientLabel, parseBudget, type Profile } from '../lib/profile'
+import Facts from './Facts'
 import TwinPortrait from './TwinPortrait'
-
-const UNKNOWN = 'à renseigner'
 
 function facts(profile: Profile): [string, string | null][] {
   const budget = parseBudget(profile.budget)
@@ -39,7 +38,6 @@ type Props = {
 
 /** Moitié droite de l'écran : le jumeau prend forme au fil des réponses, puis des avis. */
 export default function TwinPanel({ profile, learned }: Props) {
-  const rows = facts(profile)
   const summary = [
     profile.hairType,
     profile.porosity && `porosité ${profile.porosity}`,
@@ -62,14 +60,7 @@ export default function TwinPanel({ profile, learned }: Props) {
       {/* Grand écran : fiche et portrait */}
       <div className="hidden h-full flex-col overflow-hidden px-10 pt-12 lg:flex xl:px-14">
         <h2 className="text-2xl">Ce que votre jumeau sait de vous</h2>
-        <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5">
-          {rows.map(([name, value]) => (
-            <div key={name} className="contents">
-              <dt className="text-indigo-clair">{name}</dt>
-              <dd className={value ? 'font-bold' : 'text-indigo-clair'}>{value ?? UNKNOWN}</dd>
-            </div>
-          ))}
-        </dl>
+        <Facts rows={facts(profile)} />
         <p className="mt-4 max-w-[46ch]" aria-live="polite">
           {learned && learned.products.length > 0 && (
             <>

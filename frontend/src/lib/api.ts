@@ -2,11 +2,15 @@
 import { handle } from '../mocks/server'
 import {
   ApiError,
+  type ClientSession,
   type ClientTwinState,
+  type CommercialTwinState,
   type Feedback,
   type Order,
   type Product,
+  type ProductSheet,
   type Recommendation,
+  type Session,
   type Weights,
 } from './contract'
 import type { TwinView } from './history'
@@ -16,6 +20,7 @@ import {
   ingredientTerms,
   toClientProfile,
   toClientTwin,
+  toProfile,
   type Goal,
   type Profile,
 } from './profile'
@@ -55,7 +60,7 @@ const isServed = (method: string, path: string) =>
 export const SIMULATED = !isServed('POST', '/orders')
 
 async function request<T>(
-  method: 'GET' | 'POST' | 'PUT',
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
   path: string,
   { body, signal }: { body?: unknown; signal?: AbortSignal } = {},
 ): Promise<T> {
@@ -70,22 +75,40 @@ async function request<T>(
   return response.json()
 }
 
+export const register = (name: string, code: string) =>
+  request<Session>('POST', '/auth/register', { body: { name, code } })
+
+type Credentials = { role: 'client'; name: string; code: string } | { role: 'salon'; code: string }
+
+/** Ouvre une session, avec les réponses déjà enregistrées si la personne a un jumeau. */
+export async function logIn(credentials: Credentials): Promise<{ session: Session; profile: Profile | null }> {
+  const session = await request<Session>('POST', '/auth/login', { body: credentials })
+  if (session.role !== 'client' || !session.client_id) return { session, profile: null }
+  const twin = await request<ClientTwinState>('GET', `/twins/client/${session.client_id}`)
+  return { session, profile: toProfile(twin.profile) }
+}
+
 /** Crée le jumeau, ou met à jour celui qui existe. Renvoie son identifiant. */
-export async function saveTwin(clientId: string | null, profile: Profile): Promise<string> {
+export async function saveTwin(
+  { account_id, name, client_id: clientId }: ClientSession,
+  profile: Profile,
+): Promise<string> {
   const body = toClientProfile(profile)
   if (clientId) {
-    try {
-      await request('PUT', `/clients/${clientId}/profile`, { body })
-      notifyTwinChange()
-      return clientId
-    } catch (error) {
-      // Base remise à zéro : le jumeau n'existe plus, on le recrée
-      if (!(error instanceof ApiError && error.status === 404)) throw error
-    }
+    await request('PUT', `/clients/${clientId}/profile`, { body })
+    notifyTwinChange()
+    return clientId
   }
-  const created = await request<ClientTwinState>('POST', '/clients', { body })
+  const created = await request<ClientTwinState>('POST', '/clients', {
+    body: { ...body, display_name: name, account_id },
+  })
   return created.client_id
 }
+
+/** Vrai si le compte ou le jumeau n'existe plus, par exemple après une remise à zéro. */
+export const isGone = (error: unknown) => error instanceof ApiError && error.status === 404
+
+export const eraseTwin = (clientId: string) => request<null>('DELETE', `/clients/${clientId}`)
 
 export async function placeOrder(clientId: string, productId: string) {
   await request<Order>('POST', '/orders', {
@@ -99,13 +122,37 @@ export async function sendFeedback(clientId: string, feedback: Feedback) {
   notifyTwinChange()
 }
 
-const fetchProducts = (signal: AbortSignal) => request<Product[]>('GET', '/products', { signal })
+export const fetchProducts = (signal: AbortSignal) => request<Product[]>('GET', '/products', { signal })
 const fetchTwin = (clientId: string, signal: AbortSignal) =>
   request<ClientTwinState>('GET', `/twins/client/${clientId}`, { signal })
 
 export async function fetchTwinView(clientId: string, signal: AbortSignal): Promise<TwinView> {
   const [products, twin] = await Promise.all([fetchProducts(signal), fetchTwin(clientId, signal)])
   return { products, twin }
+}
+
+export type SalonView = { products: Product[]; salon: CommercialTwinState }
+
+export async function fetchSalon(signal: AbortSignal): Promise<SalonView> {
+  const [products, salon] = await Promise.all([
+    fetchProducts(signal),
+    request<CommercialTwinState>('GET', '/twins/commercial', { signal }),
+  ])
+  return { products, salon }
+}
+
+/** Met un article en rayon, ou modifie celui qui porte cet identifiant. */
+export async function saveProduct(id: string | null, sheet: ProductSheet & { stock: number }): Promise<Product> {
+  const saved = id
+    ? await request<Product>('PUT', `/products/${id}`, { body: sheet })
+    : await request<Product>('POST', '/products', { body: sheet })
+  notifyTwinChange()
+  return saved
+}
+
+export async function restock(productId: string, qty: number) {
+  await request<Product>('POST', '/stock/restock', { body: { product_id: productId, qty } })
+  notifyTwinChange()
 }
 
 export async function fetchPurchases(clientId: string, signal: AbortSignal) {

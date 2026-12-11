@@ -1,49 +1,56 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import Loader from '../components/Loader'
 import TwinHistory from '../components/TwinHistory'
-import { SIMULATED, fetchTwinView } from '../lib/api'
+import { SIMULATED, eraseTwin, fetchTwinView } from '../lib/api'
 import { buildHistory, learnedFromFeedback, type TwinView } from '../lib/history'
 import { firstIncompleteStep, ingredientLabel, type Profile } from '../lib/profile'
-import { resetProfile, useProfile } from '../lib/profileStore'
+import { linkTwin, useProfile } from '../lib/profileStore'
 import type { HairType } from '../lib/strands'
-import { resetMocks } from '../mocks/server'
 
 export default function Twin() {
-  const { profile, clientId } = useProfile()
+  const { client, profile, clientId } = useProfile()
   const missing = firstIncompleteStep(profile)
-  if (!clientId || missing) return <Navigate to={`/profil/${missing ?? 'bilan'}`} replace />
-  return <TwinScreen profile={profile} clientId={clientId} />
+  if (!client || !clientId || missing) return <Navigate to={`/profil/${missing ?? 'bilan'}`} replace />
+  return <TwinScreen name={client.name} profile={profile} clientId={clientId} />
 }
 
-function TwinScreen({ profile, clientId }: { profile: Profile; clientId: string }) {
+type TwinProps = { name: string; profile: Profile; clientId: string }
+
+function TwinScreen({ name, profile, clientId }: TwinProps) {
   const load = useCallback((signal: AbortSignal) => fetchTwinView(clientId, signal), [clientId])
 
   return (
     <>
       <title>Mon jumeau | AfroBeautyTwin</title>
       <Loader load={load} waiting="Votre jumeau arrive…" failure="Votre jumeau n’a pas pu être chargé.">
-        {(view) => <Portrait view={view} profile={profile} />}
+        {(view) => <Portrait view={view} name={name} profile={profile} clientId={clientId} />}
       </Loader>
     </>
   )
 }
 
-function Portrait({ view, profile }: { view: TwinView; profile: Profile }) {
+function Portrait({ view, name, profile, clientId }: TwinProps & { view: TwinView }) {
   const navigate = useNavigate()
+  const [failed, setFailed] = useState(false)
   const learned = learnedFromFeedback(view)
 
-  function erase() {
+  async function erase() {
     if (!window.confirm('Effacer votre jumeau, son histoire et toutes vos réponses ?')) return
-    navigate('/')
-    resetProfile()
-    resetMocks() // l'historique et les stocks simulés repartent aussi de zéro
+    try {
+      await eraseTwin(clientId)
+      navigate('/')
+      linkTwin(null)
+    } catch (error) {
+      console.error(error)
+      setFailed(true)
+    }
   }
 
   return (
     <div className="max-w-[640px] py-10 lg:py-8">
       <h1 className="text-[2.6rem] sm:text-6xl">
-        {view.twin.version > 1 ? 'Votre jumeau vous connaît mieux.' : 'Votre jumeau est prêt.'}
+        {name}, {view.twin.version > 1 ? 'votre jumeau vous connaît mieux.' : 'votre jumeau est prêt.'}
       </h1>
       <p className="mt-6 text-lg">Voici comment il choisit vos soins :</p>
       <ul className="mt-4 grid list-disc gap-2 pl-5 text-lg marker:text-bissap">
@@ -81,6 +88,9 @@ function Portrait({ view, profile }: { view: TwinView; profile: Profile }) {
         <button type="button" className="lien" onClick={erase}>
           Effacer mes réponses
         </button>
+        <p className="erreur" role="alert">
+          {failed && 'Rien n’a été effacé. Réessayez dans un instant.'}
+        </p>
       </div>
     </div>
   )

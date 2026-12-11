@@ -12,7 +12,8 @@ import { HAIR_DETAILS, HAIR_TYPES } from '../lib/strands'
 let splashPending = window.location.pathname === '/'
 
 export default function Home() {
-  const { profile, created } = useProfile()
+  const { session, profile, created } = useProfile()
+  const choosing = !created && session?.role !== 'salon'
   const [splash, setSplash] = useState(splashPending)
   const hair = profile.hairType
 
@@ -37,7 +38,7 @@ export default function Home() {
               pour vous et dit clairement ce qu’il ne sait pas.
             </p>
 
-            {!created && (
+            {choosing && (
               <fieldset className="mt-7 max-w-[620px]">
                 <legend className="font-bold">Touchez la mèche qui ressemble à la vôtre</legend>
                 <div className="planche mt-3 grid-cols-6">
@@ -61,7 +62,7 @@ export default function Home() {
 
             <div className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-3">
               <StartLink className="max-sm:w-full" />
-              {!created && <p className="text-indigo-doux">Environ deux minutes, sans photo.</p>}
+              {choosing && <p className="text-indigo-doux">Environ deux minutes, sans photo.</p>}
             </div>
           </main>
           <div className="max-lg:hidden">

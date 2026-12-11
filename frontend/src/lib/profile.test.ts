@@ -5,9 +5,12 @@ import {
   firstIncompleteStep,
   ingredientTerms,
   parseBudget,
+  parseIngredients,
   resolveIngredient,
   stepErrors,
+  toClientProfile,
   toClientTwin,
+  toProfile,
   type Profile,
 } from './profile'
 
@@ -57,6 +60,30 @@ describe('ingrédients à éviter', () => {
   })
 })
 
+describe('liste recopiée d’une étiquette', () => {
+  it('traduit les noms courants, pour que les exclusions les retrouvent', () => {
+    expect(parseIngredients('Ingrédients : Eau, Beurre de karité, huile de coco, Parfum, eau.')).toEqual([
+      'aqua',
+      'butyrospermum parkii',
+      'cocos nucifera',
+      'parfum',
+    ])
+  })
+
+  it('garde tel quel ce qu’elle ne reconnaît pas sûrement', () => {
+    const list = 'Glycerin, 1,2-hexanediol; cire de soja\nalcool cétylique • argile rose,'
+    expect(parseIngredients(list)).toEqual(['glycerin', '1,2-hexanediol', 'cire de soja', 'alcool cétylique', 'argile rose'])
+    expect(parseIngredients('cire d’abeille, eau de rose, alcool')).toEqual(['cera alba', 'rosa damascena', 'alcohol denat.'])
+  })
+
+  it('chaque nom traduit est bien trouvé par les termes d’exclusion', () => {
+    for (const name of 'parfum karité ricin coco mangue arachide amande glycérine lanoline sulfate alcool aloe argan baobab blé cacao cire nigelle palme raisin rose silicone tournesol'.split(' ')) {
+      const [inci] = parseIngredients(name)
+      expect(ingredientTerms(resolveIngredient(name)).some((term) => inci.includes(term)), name).toBe(true)
+    }
+  })
+})
+
 describe('budget', () => {
   it('accepte la virgule et le champ vide, refuse le reste', () => {
     expect(parseBudget('12,5')).toBe(12.5)
@@ -76,6 +103,12 @@ describe('étapes', () => {
 
   it('refuse de créer un jumeau incomplet', () => {
     expect(() => toClientTwin('c1', EMPTY_PROFILE)).toThrow()
+  })
+
+  it('retrouve les réponses d’une personne qui se reconnecte', () => {
+    const answers: Profile = { ...aicha, avoid: ['parfum', 'amande', 'moringa'], budget: '12,5' }
+    expect(toProfile(toClientProfile(answers))).toEqual(answers)
+    expect(toProfile(toClientProfile({ ...aicha, budget: '' })).budget).toBe('')
   })
 
   it('produit le ClientTwin attendu par le moteur', () => {

@@ -8,9 +8,11 @@ import type {
   Order,
   Product,
   Recommendation,
+  ProductSheet,
+  Session,
   Simulation,
 } from '../lib/contract'
-import { handle, resetMocks } from './server'
+import { handle, resetMocks, SALON_DEMO_CODE } from './server'
 
 const AICHA: ClientProfile = {
   hair_type: '4B',
@@ -32,7 +34,16 @@ const MIREILLE: ClientProfile = {
   prefers_african_makers: false,
 }
 
-const create = (profile: ClientProfile) => (handle('POST', '/clients', profile) as ClientTwinState).client_id
+const register = (name: string, code = '1234') => handle('POST', '/auth/register', { name, code }) as Session
+const logIn = (body: object) => handle('POST', '/auth/login', body) as Session
+let people = 0
+function create(profile: ClientProfile, display_name = `Cliente ${++people}`): string {
+  const session = register(display_name)
+  if (session.role !== 'client') throw new Error('compte cliente attendu')
+  const body = { ...profile, display_name, account_id: session.account_id }
+  return (handle('POST', '/clients', body) as ClientTwinState).client_id
+}
+const salon = () => handle('GET', '/twins/commercial') as CommercialTwinState
 const twin = (id: string) => handle('GET', `/twins/client/${id}`) as ClientTwinState
 const order = (client_id: string, product_id: string, qty = 1) =>
   handle('POST', '/orders', { client_id, items: [{ product_id, qty }] }) as Order
@@ -75,13 +86,80 @@ describe('classement', () => {
   })
 })
 
+describe('connexion', () => {
+  it('reconnaît une personne malgré les accents et les majuscules', () => {
+    const id = create(AICHA, 'Aïcha')
+    expect(logIn({ role: 'client', name: ' aicha ', code: '1234' })).toMatchObject({ name: 'Aïcha', client_id: id })
+  })
+
+  it('refuse un mauvais code, et un prénom déjà pris', () => {
+    register('Aïcha')
+    expect(() => logIn({ role: 'client', name: 'Aïcha', code: '9999' })).toThrow()
+    expect(() => logIn({ role: 'salon', code: '1234' })).toThrow()
+    expect(() => register('aïcha', '5678')).toThrow()
+    expect(() => register('Mireille', '12')).toThrow()
+    expect(logIn({ role: 'salon', code: SALON_DEMO_CODE })).toEqual({ role: 'salon' })
+  })
+
+  it('efface un jumeau sans toucher aux autres ni aux ventes', () => {
+    const aicha = create(AICHA, 'Aïcha')
+    const mireille = create(MIREILLE, 'Mireille')
+    order(aicha, 'p01')
+    handle('DELETE', `/clients/${aicha}`)
+    expect(() => twin(aicha)).toThrow()
+    expect(twin(mireille).version).toBe(1)
+    expect(logIn({ role: 'client', name: 'Aïcha', code: '1234' })).toMatchObject({ client_id: null })
+    expect(salon().orders.map(({ client_name }) => client_name)).toEqual(['Compte effacé'])
+    expect(stock('p01')).toBe(13)
+  })
+})
+
+describe('articles du salon', () => {
+  const BEURRE: ProductSheet = {
+    name: 'Beurre fouetté',
+    category: 'beurre',
+    price: 14,
+    hair_types: ['4A', '4B'],
+    porosities: ['*'],
+    tags: ['hydratation', 'sans-parfum'],
+    ingredients: ['butyrospermum parkii'],
+    evidence: 3,
+    african_maker: true,
+    warnings: [],
+  }
+
+  it('met un article en rayon, que le moteur propose aussitôt', () => {
+    const { id } = handle('POST', '/products', { ...BEURRE, stock: 6 }) as Product
+    expect(id).toBe('p41')
+    expect(stock(id)).toBe(6)
+    const [first] = handle('POST', '/recommendations?k=1', { id: 'x', ...AICHA }) as Recommendation[]
+    expect(first.product_id).toBe(id)
+  })
+
+  it('modifie un article et réassortit son stock', () => {
+    handle('PUT', '/products/p03', { ...BEURRE, name: 'Huile de ricin', stock: 2 })
+    handle('POST', '/stock/restock', { product_id: 'p03', qty: 10 })
+    const products = handle('GET', '/products') as Product[]
+    expect(products).toHaveLength(40)
+    expect(products[2]).toMatchObject({ id: 'p03', name: 'Huile de ricin', stock: 12 })
+  })
+
+  it('refuse une fiche ou une quantité invalide', () => {
+    expect(() => handle('POST', '/products', { ...BEURRE, name: ' ', stock: 1 })).toThrow()
+    expect(() => handle('POST', '/products', { ...BEURRE, stock: -1 })).toThrow()
+    expect(() => handle('PUT', '/products/p99', { ...BEURRE, stock: 1 })).toThrow()
+    expect(() => handle('POST', '/stock/restock', { product_id: 'p01', qty: 0 })).toThrow()
+    expect(handle('GET', '/products')).toHaveLength(40)
+  })
+})
+
 describe('commande', () => {
   it('baisse le stock et alimente les deux jumeaux', () => {
     const id = create(AICHA)
     expect(order(id, 'p01')).toMatchObject({ client_id: id, status: 'paid', total: 12 })
     expect(stock('p01')).toBe(13)
     expect(twin(id).events.map(({ type }) => type)).toEqual(['profile_created', 'purchase_recorded'])
-    const { inventory, orders } = handle('GET', '/twins/commercial') as CommercialTwinState
+    const { inventory, orders } = salon()
     expect(orders).toHaveLength(1)
     expect(inventory.find((line) => line.product_id === 'p01')).toMatchObject({ quantity: 13, sold_7_days: 1 })
   })

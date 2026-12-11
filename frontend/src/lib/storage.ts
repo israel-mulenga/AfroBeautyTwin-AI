@@ -1,16 +1,20 @@
-// Petit stockage sur l'appareil. Il peut être indisponible (navigation privée) : l'appelant garde une copie en mémoire.
+// Petit stockage dans le navigateur. Il peut être indisponible (navigation privée) : l'appelant garde une copie en mémoire.
 
-export function readStored<T>(key: string): T | null {
+/** `local` est partagé entre les onglets et conservé, `session` est propre à un onglet. */
+type Area = 'local' | 'session'
+const storage = (area: Area) => (area === 'local' ? localStorage : sessionStorage)
+
+export function readStored<T>(key: string, area: Area = 'local'): T | null {
   try {
-    return JSON.parse(localStorage.getItem(key) ?? 'null')
+    return JSON.parse(storage(area).getItem(key) ?? 'null')
   } catch {
     return null
   }
 }
 
-export function writeStored(key: string, value: unknown) {
+export function writeStored(key: string, value: unknown, area: Area = 'local') {
   try {
-    localStorage.setItem(key, JSON.stringify(value))
+    storage(area).setItem(key, JSON.stringify(value))
   } catch {
     // les données restent valables pour cette visite
   }

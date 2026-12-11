@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import CombProgress from '../components/CombProgress'
-import { saveTwin } from '../lib/api'
+import { isGone, saveTwin } from '../lib/api'
 import { STEPS, stepErrors, type Errors, type StepSlug } from '../lib/profile'
-import { markCreated, useProfile } from '../lib/profileStore'
+import { closeSession, linkTwin, useProfile } from '../lib/profileStore'
 import { GoalsStep, HairStep, ReviewStep, SkinStep } from './steps'
 
 const CONTENT = {
@@ -28,7 +28,7 @@ export default function ProfileWizard() {
 }
 
 function WizardStep({ slug, index }: { slug: StepSlug; index: number }) {
-  const { profile, clientId, created } = useProfile()
+  const { profile, client, created } = useProfile()
   const navigate = useNavigate()
   const review = useLocation().state?.review === true
   const [submitted, setSubmitted] = useState(false)
@@ -61,11 +61,13 @@ function WizardStep({ slug, index }: { slug: StepSlug; index: number }) {
       navigate(`/profil/${review ? 'bilan' : STEPS[index + 1].slug}`)
       return
     }
+    if (!client) return
     setSaving('en cours')
     try {
-      markCreated(await saveTwin(clientId, profile))
+      linkTwin(await saveTwin(client, profile))
       navigate('/jumeau')
     } catch (error) {
+      if (isGone(error)) return closeSession()
       console.error(error)
       setSaving('échec')
     }

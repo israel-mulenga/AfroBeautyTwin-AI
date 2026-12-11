@@ -1,28 +1,60 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink } from 'react-router'
+import { Link, NavLink, useNavigate } from 'react-router'
 import logo from '../assets/logo/logo-horizontal.svg'
-import { useProfile } from '../lib/profileStore'
+import { closeSession, useProfile } from '../lib/profileStore'
 
-const PAGES = [
-  { to: '/', label: 'Accueil' },
-  { to: '/comment-ca-marche', label: 'Comment ça marche' },
-  { to: '/les-trois-jumeaux', label: 'Les trois jumeaux' },
-]
+type Page = { to: string; label: string }
+type Menu = { pages: Page[]; action: Page }
 
-/** Visibles une fois le jumeau créé. */
-const OWN_PAGES = [
-  { to: '/soins', label: 'Mes soins' },
-  { to: '/achats', label: 'Mes achats' },
-]
+const PUBLIC: Menu = {
+  pages: [
+    { to: '/', label: 'Accueil' },
+    { to: '/comment-ca-marche', label: 'Comment ça marche' },
+    { to: '/les-trois-jumeaux', label: 'Les trois jumeaux' },
+    { to: '/connexion', label: 'Se connecter' },
+  ],
+  action: { to: '/inscription', label: 'Créer mon jumeau' },
+}
+
+/** Connexion faite, jumeau pas encore créé. */
+const NEWCOMER: Menu = {
+  pages: PUBLIC.pages.slice(0, 3),
+  action: { to: '/profil', label: 'Créer mon jumeau' },
+}
+
+const CLIENT: Menu = {
+  pages: [
+    { to: '/', label: 'Accueil' },
+    { to: '/comment-ca-marche', label: 'Comment ça marche' },
+    { to: '/soins', label: 'Mes soins' },
+    { to: '/achats', label: 'Mes achats' },
+  ],
+  action: { to: '/jumeau', label: 'Mon jumeau' },
+}
+
+const SALON: Menu = {
+  pages: [
+    { to: '/salon', label: 'Tableau de bord' },
+    { to: '/salon/articles', label: 'Mes articles' },
+  ],
+  action: { to: '/salon/articles/nouveau', label: 'Placer un article' },
+}
+
+/** Pages d'accueil de chaque espace : actives seulement à leur adresse exacte. */
+const EXACT = ['/', '/salon']
 
 export default function Navbar() {
-  const { created } = useProfile()
+  const { session, created } = useProfile()
+  const navigate = useNavigate()
   const [open, setOpen] = useState(false)
-  const pages = created ? [...PAGES, ...OWN_PAGES] : PAGES
-  const twin = created
-    ? { to: '/jumeau', label: 'Mon jumeau' }
-    : { to: '/profil', label: 'Créer mon jumeau' }
+  const { pages, action } = session?.role === 'salon' ? SALON : created ? CLIENT : session ? NEWCOMER : PUBLIC
   const close = () => setOpen(false)
+
+  function logOut() {
+    close()
+    navigate('/')
+    closeSession()
+  }
 
   useEffect(() => {
     if (!open) return
@@ -45,12 +77,17 @@ export default function Navbar() {
         {/* Grand écran */}
         <nav aria-label="Principale" className="hidden h-full items-center gap-9 whitespace-nowrap xl:flex">
           {pages.map(({ to, label }) => (
-            <NavLink key={to} to={to} end={to === '/'} className="nav-lien">
+            <NavLink key={to} to={to} end={EXACT.includes(to)} className="nav-lien">
               {label}
             </NavLink>
           ))}
-          <NavLink to={twin.to} className="bouton min-h-11 px-5">
-            {twin.label}
+          {session && (
+            <button type="button" className="nav-lien" onClick={logOut}>
+              Se déconnecter
+            </button>
+          )}
+          <NavLink to={action.to} className="bouton min-h-11 px-5">
+            {action.label}
           </NavLink>
         </nav>
 
@@ -73,12 +110,17 @@ export default function Navbar() {
           className="fixed inset-x-0 top-(--nav) bottom-0 flex flex-col overflow-y-auto bg-indigo px-5 pt-6 pb-8 text-white sm:px-8 lg:px-14 xl:hidden"
         >
           {pages.map(({ to, label }) => (
-            <NavLink key={to} to={to} end={to === '/'} onClick={close} className="menu-lien titre">
+            <NavLink key={to} to={to} end={EXACT.includes(to)} onClick={close} className="menu-lien titre">
               {label}
             </NavLink>
           ))}
-          <NavLink to={twin.to} onClick={close} className="bouton mt-8">
-            {twin.label}
+          {session && (
+            <button type="button" className="menu-lien titre text-left" onClick={logOut}>
+              Se déconnecter
+            </button>
+          )}
+          <NavLink to={action.to} onClick={close} className="bouton mt-8">
+            {action.label}
           </NavLink>
         </nav>
       )}

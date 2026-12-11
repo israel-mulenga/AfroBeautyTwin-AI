@@ -137,9 +137,9 @@ export default function ProductFigure({ category, className }: { category: strin
 
   return (
     <svg viewBox="0 0 120 120" className={className} aria-hidden="true">
-      <g fill="var(--color-indigo)">{shape}</g>
+      <g fill="var(--contenant)">{shape}</g>
       <g transform={`translate(${x} ${y - 6 * scale}) scale(${scale})`}>
-        <path d={DROP} fill="var(--color-aloe)" stroke="#fff" strokeWidth={6} strokeLinejoin="round" paintOrder="stroke" />
+        <path d={DROP} fill="var(--color-aloe)" stroke="var(--contenant-fond)" strokeWidth={6} strokeLinejoin="round" paintOrder="stroke" />
       </g>
     </svg>
   )

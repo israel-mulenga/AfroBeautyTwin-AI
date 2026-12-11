@@ -1,26 +1,21 @@
-// Réponses en cours, gardées sur l'appareil, et identifiant du jumeau une fois qu'il est créé.
+// Personne connectée et réponses en cours. Gardées par onglet : fermer l'onglet déconnecte, et la
+// cliente et le salon peuvent être ouverts côte à côte.
 import { useSyncExternalStore } from 'react'
+import type { Session } from './contract'
 import { EMPTY_PROFILE, type Profile } from './profile'
 import { readStored, writeStored } from './storage'
 
-type State = { profile: Profile; clientId: string | null }
+type State = { session: Session | null; profile: Profile }
 
-const KEY = 'afrobeautytwin.profil'
-const initial: State = { profile: EMPTY_PROFILE, clientId: null }
+const KEY = 'afrobeautytwin.session'
+const initial: State = { session: null, profile: EMPTY_PROFILE }
 
-function load(): State {
-  const saved = readStored<Partial<State>>(KEY)
-  return saved
-    ? { profile: { ...EMPTY_PROFILE, ...saved.profile }, clientId: saved.clientId ?? null }
-    : initial
-}
-
-let state = load()
+let state = readStored<State>(KEY, 'session') ?? initial
 const listeners = new Set<() => void>()
 
 function set(next: State) {
   state = next
-  writeStored(KEY, state)
+  writeStored(KEY, state, 'session')
   listeners.forEach((notify) => notify())
 }
 
@@ -30,11 +25,22 @@ const subscribe = (notify: () => void) => {
 }
 
 export function useProfile() {
-  const current = useSyncExternalStore(subscribe, () => state)
-  return { ...current, created: current.clientId !== null }
+  const { session, profile } = useSyncExternalStore(subscribe, () => state)
+  const client = session?.role === 'client' ? session : null
+  return { session, client, profile, clientId: client?.client_id ?? null, created: !!client?.client_id }
 }
 
 export const updateProfile = (patch: Partial<Profile>) =>
   set({ ...state, profile: { ...state.profile, ...patch } })
-export const markCreated = (clientId: string) => set({ ...state, clientId })
-export const resetProfile = () => set(initial)
+
+/** Les réponses données avant de se connecter sont gardées, jamais celles d'une autre personne. */
+export const openSession = (session: Session, profile: Profile | null = null) =>
+  set({ session, profile: profile ?? (state.session ? EMPTY_PROFILE : state.profile) })
+export const closeSession = () => set(initial)
+
+/** Relie la personne connectée à son jumeau, ou l'en détache (null) en effaçant ses réponses. */
+export function linkTwin(clientId: string | null) {
+  if (state.session?.role !== 'client') return
+  const session = { ...state.session, client_id: clientId }
+  set({ session, profile: clientId ? state.profile : EMPTY_PROFILE })
+}
