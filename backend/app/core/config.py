@@ -2,6 +2,7 @@ import os
 
 from typing import List, Optional, Union
 from pydantic import PostgresDsn, field_validator, model_validator
+from sqlalchemy.engine import make_url
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from dotenv import load_dotenv
 
@@ -14,11 +15,13 @@ class Settings(BaseSettings):
     VERSION: str = os.environ.get("VERSION", "1.0.0")
     API_V1_STR: str = os.environ.get("API_V1_STR", "/api/v1")
     SECRET_KEY: str = os.environ.get("SECRET_KEY", "")
+    DATABASE_URL: Optional[str] = None
 
 
     # --- CORS (Cross-Origin Resource Sharing) ---
     BACKEND_CORS_ORIGINS: List[str] = [
-        os.environ.get("BACKEND_CORS_ORIGINS", "http://127.0.0.1:8000").split(","),
+        "http://localhost:5173",
+        os.environ.get("BACKEND_CORS_ORIGINS", "http://127.0.0.1:8000"),
         "http://127.0.0.1:8000",
         "http://localhost:8000",
     ]
@@ -57,6 +60,13 @@ class Settings(BaseSettings):
     def assemble_db_connection(self) -> 'Settings':
         # Si l'URI est déjà fournie manuellement, on ne la touche pas
         if self.ASYNC_DATABASE_URI:
+            return self
+
+        if self.DATABASE_URL:
+            database_url = make_url(self.DATABASE_URL)
+            if database_url.drivername in ("postgresql", "postgresql+psycopg"):
+                database_url = database_url.set(drivername="postgresql+asyncpg")
+            self.ASYNC_DATABASE_URI = database_url.render_as_string(hide_password=False)
             return self
         
         # Construction sécurisée de l'URL
