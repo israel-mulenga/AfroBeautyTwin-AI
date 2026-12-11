@@ -43,7 +43,7 @@ export default function Navbar() {
         </Link>
 
         {/* Grand écran */}
-        <nav aria-label="Principale" className="hidden h-full items-center gap-6 lg:flex xl:gap-9">
+        <nav aria-label="Principale" className="hidden h-full items-center gap-9 whitespace-nowrap xl:flex">
           {pages.map(({ to, label }) => (
             <NavLink key={to} to={to} end={to === '/'} className="nav-lien">
               {label}
@@ -54,10 +54,10 @@ export default function Navbar() {
           </NavLink>
         </nav>
 
-        {/* Téléphone et tablette */}
+        {/* Téléphone, tablette et petit ordinateur */}
         <button
           type="button"
-          className="lien lg:hidden"
+          className="lien xl:hidden"
           aria-expanded={open}
           aria-controls="menu"
           onClick={() => setOpen(!open)}
@@ -70,7 +70,7 @@ export default function Navbar() {
         <nav
           id="menu"
           aria-label="Principale"
-          className="fixed inset-x-0 top-(--nav) bottom-0 flex flex-col overflow-y-auto bg-indigo px-5 pt-6 pb-8 text-white sm:px-8 lg:hidden"
+          className="fixed inset-x-0 top-(--nav) bottom-0 flex flex-col overflow-y-auto bg-indigo px-5 pt-6 pb-8 text-white sm:px-8 lg:px-14 xl:hidden"
         >
           {pages.map(({ to, label }) => (
             <NavLink key={to} to={to} end={to === '/'} onClick={close} className="menu-lien titre">
