@@ -15,10 +15,11 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from typing import TYPE_CHECKING
 
-from backend.app.core.database import Base
+from app.core.database import Base
 
 if TYPE_CHECKING:
-    from backend.app.models.jumeau_client import Client
+    from app.models.jumeau_client import Client
+    from app.models.jumeau_produit import ProductTwinRow
 
 
 class Feedback(Base):

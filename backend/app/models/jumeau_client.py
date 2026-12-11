@@ -9,15 +9,16 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from backend.app.core.database import Base
+from app.core.database import Base
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from backend.app.models.client_twin_row import ClientTwinRow
-    from backend.app.models.client_twin_version import ClientTwinVersion
-    from backend.app.models.client_exclusion_row import ClientExclusionRow
-    from backend.app.models.client_twin_row import ClientTwinRow
-    from backend.app.models.feedback import Feedback
+    from app.models.client_twin_row import ClientTwinRow
+    from app.models.client_twin_version import ClientTwinVersion
+    from app.models.client_exclusion_row import ClientExclusionRow
+    from app.models.client_twin_row import ClientTwinRow
+    from app.models.jumeau_commercial import Order
+    from app.models.feedback import Feedback
 
 # Jumeau Client
 
