@@ -13,13 +13,7 @@ npm test         # règles du profil
 ## Relier l'API
 
 Le serveur de dev envoie `/api` vers `http://127.0.0.1:8000`. Pour viser une autre adresse : `API_PROXY=http://... npm run dev`.
-Sans Docker, l'API se lance depuis la racine du dépôt :
-
-```bash
-cd backend
-python3 -m venv .venv && .venv/bin/pip install fastapi uvicorn
-.venv/bin/uvicorn app.main:app --port 8000
-```
+L'API demande PostgreSQL : elle se lance avec Docker depuis la racine du dépôt (`make up`, voir le README principal).
 
 ## Organisation
 
