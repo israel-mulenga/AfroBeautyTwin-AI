@@ -103,7 +103,7 @@ const suspectIngredients = ({ exclusions }: Learned) =>
 
 /** Explique un refus. C'est le moteur qui décide : ici on retrouve seulement le motif. */
 function exclusionReason(product: Product, products: Product[], profile: Profile, learned: Learned): string {
-  if (isAvoided(learned, product)) return 'écarté suite à votre avis : il a irrité votre peau'
+  if (isAvoided(learned, product)) return 'suite à votre avis : irritation signalée'
   if (product.stock <= 0) return 'en rupture de stock'
 
   const contains = (term: string) =>

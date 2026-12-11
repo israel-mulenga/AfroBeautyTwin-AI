@@ -170,10 +170,10 @@ function Thanks({ product, feedback, twin }: ThanksProps) {
         Merci, votre jumeau s’en souviendra.
       </h1>
       <p className="mt-6 text-lg">
-        <span className="font-bold">{withAccents(product.name)}</span>, noté {rating} sur 5.{' '}
+        <span className="font-bold">{withAccents(product.name)}</span> : {rating} sur 5.{' '}
         {irritation
-          ? 'Il a irrité votre peau : il ne vous sera plus proposé.'
-          : 'Pas d’irritation : il peut encore vous être proposé.'}
+          ? 'Ce produit a irrité votre peau : il ne vous sera plus proposé.'
+          : 'Pas d’irritation : ce produit peut encore vous être proposé.'}
       </p>
       {suspects.length > 0 && (
         <>

@@ -100,7 +100,7 @@ describe('boucle de retour, avec les mocks', () => {
     const after = await fetchSelection(id, aicha, signal)
     expect(ids(after.best)).toEqual(['p05', 'p04'])
     expect(after.excluded.find(({ product }) => product.id === 'p01')?.reason).toBe(
-      'écarté suite à votre avis : il a irrité votre peau',
+      'suite à votre avis : irritation signalée',
     )
   })
 
