@@ -72,7 +72,7 @@ L'écran reprend le logo : la personne répond à gauche, son jumeau se construi
 
 `src/assets/portraits/` : une image par type de cheveux, de `3a.webp` à `4c.webp`. `HairPortrait` affiche celle de la mèche choisie, découpée en dents de peigne par `CombEdge`, sur l'accueil, la connexion et le panneau du jumeau. Sans mèche choisie, l'accueil et la connexion montrent la 4C, et le panneau du jumeau garde le dessin du logo.
 
-- `3c.webp` : photo fournie par l'équipe, cheveux d'origine.
+- `3b.webp` : photo fournie par l'équipe, cheveux d'origine.
 - Les cinq autres : même photo, coiffure générée par IA (Gemini Nano Banana 3, via Figma Weave), puis raccordée. Sont aussi générés le haut du front, les tempes, le bord des joues, les oreilles et, sur `4a.webp`, le décor et le cou que les cheveux cachaient.
 - Le reste du visage, la tenue et le décor viennent de la photo.
 - Les six ont reçu la même retouche de couleur : voile gris retiré, peau ramenée à un brun chaud sans être éclaircie. Les traits ne sont pas modifiés.

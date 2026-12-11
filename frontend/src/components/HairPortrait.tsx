@@ -11,8 +11,8 @@ import CombEdge from './CombEdge'
 // Même personne, même cadrage : seule la coiffure change d'une image à l'autre
 const PORTRAITS: Record<HairType, { src: string; hairstyle: string }> = {
   '3A': { src: portrait3A, hairstyle: 'grandes boucles souples jusqu’aux épaules' },
-  '3B': { src: portrait3B, hairstyle: 'carré de boucles rebondies, avec une frange courte' },
-  '3C': { src: portrait3C, hairstyle: 'cheveux bouclés naturels, séparés au milieu' },
+  '3B': { src: portrait3B, hairstyle: 'cheveux bouclés naturels, séparés au milieu' },
+  '3C': { src: portrait3C, hairstyle: 'carré de boucles serrées, avec une frange courte' },
   '4A': { src: portrait4A, hairstyle: 'coupe courte en petits ressorts' },
   '4B': { src: portrait4B, hairstyle: 'nattes couchées sur le devant et grand volume derrière' },
   '4C': { src: portrait4C, hairstyle: 'fines nattes en zigzag et grand volume afro jusqu’aux épaules' },
