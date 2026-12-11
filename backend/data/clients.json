@@ -1,0 +1,17 @@
+[
+  {"id":"aicha","hair_type":"4B","porosity":"haute","sensitive_skin":true,"allergies":["parfum"],"goals":["hydratation"],"budget_max":20,"prefers_african_makers":true,"disliked_ingredients":[],"excluded_product_ids":[]},
+  {"id":"mireille","hair_type":"3C","porosity":"moyenne","sensitive_skin":false,"allergies":[],"goals":["definition"],"budget_max":10,"prefers_african_makers":false,"disliked_ingredients":[],"excluded_product_ids":[]},
+  {"id":"fatou","hair_type":"4C","porosity":"haute","sensitive_skin":false,"allergies":[],"goals":["nutrition","hydratation"],"budget_max":25,"prefers_african_makers":true,"disliked_ingredients":[],"excluded_product_ids":[]},
+  {"id":"nadia","hair_type":"3C","porosity":"basse","sensitive_skin":true,"allergies":["parfum"],"goals":["definition","brillance"],"budget_max":15,"prefers_african_makers":false,"disliked_ingredients":[],"excluded_product_ids":[]},
+  {"id":"grace","hair_type":"4A","porosity":"moyenne","sensitive_skin":false,"allergies":["sulfate"],"goals":["nettoyage-doux","hydratation"],"budget_max":18,"prefers_african_makers":true,"disliked_ingredients":[],"excluded_product_ids":[]},
+  {"id":"esther","hair_type":"4B","porosity":"basse","sensitive_skin":false,"allergies":["cocos nucifera"],"goals":["nutrition"],"budget_max":12,"prefers_african_makers":false,"disliked_ingredients":[],"excluded_product_ids":[]},
+  {"id":"amina","hair_type":"4C","porosity":"haute","sensitive_skin":true,"allergies":["parfum","alcohol denat."],"goals":["hydratation","demelage"],"budget_max":null,"prefers_african_makers":true,"disliked_ingredients":[],"excluded_product_ids":[]},
+  {"id":"sarah","hair_type":"3C","porosity":"haute","sensitive_skin":false,"allergies":[],"goals":["reparation","brillance"],"budget_max":22,"prefers_african_makers":true,"disliked_ingredients":[],"excluded_product_ids":[]},
+  {"id":"ruth","hair_type":"4A","porosity":"basse","sensitive_skin":true,"allergies":["aloe barbadensis"],"goals":["hydratation","brillance"],"budget_max":14,"prefers_african_makers":false,"disliked_ingredients":[],"excluded_product_ids":[]},
+  {"id":"joyce","hair_type":"4B","porosity":"moyenne","sensitive_skin":false,"allergies":[],"goals":["demelage","definition"],"budget_max":null,"prefers_african_makers":false,"disliked_ingredients":[],"excluded_product_ids":[]},
+  {"id":"chantal","hair_type":"4C","porosity":"basse","sensitive_skin":false,"allergies":["parfum"],"goals":["nutrition","protection"],"budget_max":30,"prefers_african_makers":true,"disliked_ingredients":[],"excluded_product_ids":[]},
+  {"id":"miriam","hair_type":"4A","porosity":"haute","sensitive_skin":true,"allergies":[],"goals":["hydratation","controle-frisottis"],"budget_max":14,"prefers_african_makers":false,"disliked_ingredients":[],"excluded_product_ids":[]},
+  {"id":"laetitia","hair_type":"3C","porosity":"moyenne","sensitive_skin":false,"allergies":["butyrospermum parkii"],"goals":["definition","hydratation"],"budget_max":16,"prefers_african_makers":true,"disliked_ingredients":[],"excluded_product_ids":[]},
+  {"id":"prisca","hair_type":"4B","porosity":"haute","sensitive_skin":false,"allergies":[],"goals":["reparation","nutrition"],"budget_max":18,"prefers_african_makers":true,"disliked_ingredients":["theobroma cacao"],"excluded_product_ids":[]},
+  {"id":"dina","hair_type":"4C","porosity":"moyenne","sensitive_skin":true,"allergies":["parfum"],"goals":["hydratation","definition"],"budget_max":12,"prefers_african_makers":true,"disliked_ingredients":[],"excluded_product_ids":["p09"]}
+]

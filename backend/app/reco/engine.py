@@ -3,83 +3,166 @@
 Ce produit aide a choisir des cosmetiques : aucun diagnostic, aucun traitement.
 Une information inconnue est signalee, jamais interpretee comme une preuve d'innocuite.
 """
-from .models import ClientTwin, ProductTwin, Recommendation, Weights
+import unicodedata
+
+from .models import (
+    ClientTwin, Exclusion, ProductTwin, Reason, Recommendation, RecoResult, Weights,
+)
+
+MAX_REASONS = 3
+
+# Une allergie declaree au « parfum » couvre aussi les composes parfumants declares
+# separement sur l'etiquette. Regle prudente : en cas de doute, on exclut.
+ALLERGEN_ALIASES: dict[str, set[str]] = {
+    "parfum": {"parfum", "fragrance", "aroma", "linalool", "limonene", "geraniol", "citronellol"},
+}
+
+
+def fold(text: str) -> str:
+    """Minuscules, sans accents ni espaces de bord : « Parfum » == « parfum » == « PARFUM »."""
+    decomposed = unicodedata.normalize("NFKD", text.strip().lower())
+    return "".join(c for c in decomposed if not unicodedata.combining(c))
 
 
 def _norm(items: list[str]) -> set[str]:
-    return {i.strip().lower() for i in items}
+    return {fold(i) for i in items}
 
 
 def blocked_ingredients(client: ClientTwin) -> set[str]:
     return _norm(client.allergies) | _norm(client.disliked_ingredients)
 
 
+def _first_hit(bad: str, present: set[str]) -> str | None:
+    """Premier ingredient du produit qui correspond a `bad` (ou a l'un de ses alias)."""
+    for term in sorted(ALLERGEN_ALIASES.get(bad, {bad})):
+        for ing in sorted(present):
+            if term in ing:
+                return ing
+    return None
+
+
 def is_eligible(client: ClientTwin, product: ProductTwin) -> tuple[bool, str | None]:
-    """Regles dures : rupture de stock, ingredient exclu. Retourne (eligible, motif d'exclusion)."""
+    """Regles dures : produit a eviter, rupture de stock, ingredient exclu.
+
+    Retourne (eligible, motif d'exclusion).
+    """
+    if product.id in client.excluded_product_ids:
+        return False, "produit a eviter suite a un retour precedent"
     if product.stock <= 0:
         return False, "rupture de stock"
     if product.ingredients is not None:
         present = _norm(product.ingredients)
-        for bad in blocked_ingredients(client):
-            if any(bad in ing for ing in present):
-                return False, f"contient {bad}"
+        for bad in sorted(blocked_ingredients(client)):
+            hit = _first_hit(bad, present)
+            if hit is not None:
+                return False, f"contient {bad}" + (f" ({hit})" if hit != bad else "")
     return True, None
 
 
 def _match(values: list[str], wanted: str) -> bool:
     vals = _norm(values)
-    return "*" in vals or wanted.strip().lower() in vals
+    return "*" in vals or fold(wanted) in vals
 
 
-def compat_m(client: ClientTwin, product: ProductTwin) -> tuple[float, list[str]]:
-    """Compatibilite avec le profil, dans [0, 1]."""
-    reasons: list[str] = []
-    score = 0.0
+def compat_m(client: ClientTwin, product: ProductTwin) -> tuple[float, list[Reason]]:
+    """Compatibilite avec le profil, dans [0, 1]. Chaque raison porte sa part du score."""
+    reasons: list[Reason] = []
     if _match(product.hair_types, client.hair_type):
-        score += 0.35
-        reasons.append(f"adapte aux cheveux {client.hair_type}")
+        reasons.append(Reason(f"adapte aux cheveux {client.hair_type}", 0.35))
     if _match(product.porosities, client.porosity):
-        score += 0.25
-        reasons.append(f"convient a la porosite {client.porosity}")
+        reasons.append(Reason(f"convient a la porosite {client.porosity}", 0.25))
     goals = _norm(client.goals)
     hit = goals & _norm(product.tags)
-    if goals:
-        score += 0.3 * len(hit) / len(goals)
-        if hit:
-            reasons.append("repond a vos objectifs : " + ", ".join(sorted(hit)))
+    if goals and hit:
+        reasons.append(Reason("repond a vos objectifs : " + ", ".join(sorted(hit)),
+                              0.3 * len(hit) / len(goals)))
     if client.sensitive_skin:
         if "sans-parfum" in _norm(product.tags):
-            score += 0.1
-            reasons.append("sans parfum (peau sensible)")
+            reasons.append(Reason("sans parfum (peau sensible)", 0.1))
     else:
-        score += 0.1
+        reasons.append(Reason("", 0.1))  # bonus de base : sans texte, jamais affiche
     # Ingredients inconnus alors que le client a des exclusions : prudence, pas de bonus.
-    if product.ingredients is None and blocked_ingredients(client):
-        score *= 0.5
-    return min(score, 1.0), reasons
+    factor = 0.5 if product.ingredients is None and blocked_ingredients(client) else 1.0
+    reasons = [Reason(r.text, r.points * factor) for r in reasons]
+    return min(sum(r.points for r in reasons), 1.0), reasons
 
 
-def evidence_e(product: ProductTwin) -> tuple[float, list[str]]:
-    if product.evidence is None:
+def evidence_e(product: ProductTwin) -> tuple[float, list[Reason]]:
+    """Niveau de preuve ramene a [0, 1]. Inconnu = 0 : jamais de bonus pour une absence."""
+    if not product.evidence:
         return 0.0, []
-    return product.evidence / 3, [f"niveau de preuve {product.evidence}/3"]
+    e = product.evidence / 3
+    return e, [Reason(f"niveau de preuve {product.evidence}/3", e)]
 
 
-def pref_u(client: ClientTwin, product: ProductTwin) -> tuple[float, list[str]]:
+def pref_u(client: ClientTwin, product: ProductTwin) -> tuple[float, list[Reason]]:
     """Adequation aux preferences (budget, fabricant africain)."""
-    reasons: list[str] = []
-    score = 0.0
+    reasons: list[Reason] = []
     if client.budget_max is None or product.price <= client.budget_max:
-        score += 0.6
-        if client.budget_max is not None:
-            reasons.append("dans votre budget")
+        reasons.append(Reason("dans votre budget" if client.budget_max is not None else "", 0.6))
     if client.prefers_african_makers:
         if product.african_maker:
-            score += 0.4
-            reasons.append("fabricant africain")
+            reasons.append(Reason("fabricant africain", 0.4))
     else:
-        score += 0.4
-    return min(score, 1.0), reasons
+        reasons.append(Reason("", 0.4))  # pas de preference exprimee : bonus neutre, non affiche
+    return min(sum(r.points for r in reasons), 1.0), reasons
+
+
+def _warnings(client: ClientTwin, product: ProductTwin) -> list[str]:
+    warnings = list(product.warnings)
+    if product.ingredients is None:
+        warnings.append("liste d'ingredients non verifiee")
+        blocked = sorted(blocked_ingredients(client))
+        if blocked:
+            warnings.append("composition non verifiee alors que vous evitez : " + ", ".join(blocked))
+    if product.evidence is None:
+        warnings.append("niveau de preuve inconnu")
+    return warnings
+
+
+def _top_reasons(weighted: list[tuple[str, float]]) -> list[str]:
+    """Garde les 3 raisons qui pesent le plus dans le score (texte non vide, contribution > 0)."""
+    ranked = sorted((r for r in weighted if r[0] and r[1] > 0), key=lambda r: -r[1])
+    reasons = [text for text, _ in ranked[:MAX_REASONS]]
+    return reasons or ["peu de criteres en commun avec votre profil"]
+
+
+def score_product(client: ClientTwin, product: ProductTwin, w: Weights) -> Recommendation:
+    """Note un produit deja juge eligible. `w` doit etre normalise."""
+    m, rm = compat_m(client, product)
+    e, re_ = evidence_e(product)
+    u, ru = pref_u(client, product)
+    weighted = (
+        [(r.text, w.w1 * r.points) for r in rm]
+        + [(r.text, w.w2 * r.points) for r in re_]
+        + [(r.text, w.w3 * r.points) for r in ru]
+    )
+    return Recommendation(
+        product_id=product.id, name=product.name,
+        score=round(w.w1 * m + w.w2 * e + w.w3 * u, 4),
+        m=round(m, 3), e=round(e, 3), u=round(u, 3),
+        reasons=_top_reasons(weighted), warnings=_warnings(client, product),
+    )
+
+
+def recommend_full(
+    client: ClientTwin,
+    products: list[ProductTwin],
+    weights: Weights | None = None,
+    k: int = 3,
+) -> RecoResult:
+    """Classement des k meilleurs produits eligibles + liste des produits exclus avec motif."""
+    w = (weights or Weights()).normalized()
+    scored: list[Recommendation] = []
+    excluded: list[Exclusion] = []
+    for p in products:
+        ok, why = is_eligible(client, p)
+        if not ok:
+            excluded.append(Exclusion(product_id=p.id, name=p.name, reason=why or ""))
+            continue
+        scored.append(score_product(client, p, w))
+    scored.sort(key=lambda r: (-r.score, r.product_id))  # departage stable par identifiant
+    return RecoResult(weights=w, recommendations=scored[:k], exclusions=excluded)
 
 
 def recommend(
@@ -88,27 +171,4 @@ def recommend(
     weights: Weights | None = None,
     k: int = 3,
 ) -> list[Recommendation]:
-    w = weights or Weights()
-    out: list[Recommendation] = []
-    for p in products:
-        ok, _ = is_eligible(client, p)
-        if not ok:
-            continue
-        m, rm = compat_m(client, p)
-        e, re_ = evidence_e(p)
-        u, ru = pref_u(client, p)
-        warnings = list(p.warnings)
-        if p.ingredients is None:
-            warnings.append("liste d'ingredients non verifiee")
-        if p.evidence is None:
-            warnings.append("niveau de preuve inconnu")
-        out.append(
-            Recommendation(
-                product_id=p.id, name=p.name,
-                score=round(w.w1 * m + w.w2 * e + w.w3 * u, 4),
-                m=round(m, 3), e=round(e, 3), u=round(u, 3),
-                reasons=rm + re_ + ru, warnings=warnings,
-            )
-        )
-    out.sort(key=lambda r: r.score, reverse=True)
-    return out[:k]
+    return recommend_full(client, products, weights, k).recommendations

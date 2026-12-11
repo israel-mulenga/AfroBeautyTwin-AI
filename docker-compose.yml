@@ -12,15 +12,22 @@ services:
   api:
     build: ./backend
     env_file: .env
+    command: ["sh", "-c", "python -m alembic upgrade head && python -m app.services.seed && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"]
     depends_on:
       db:
         condition: service_healthy
     ports:
       - "8000:8000"
+    # En developpement : le code est monte dans le conteneur et uvicorn recharge a chaque modification.
     volumes:
       - ./backend:/app
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      retries: 20
+      start_period: 15s
 
-  # web: a ajouter par Caleb des que frontend/ est initialise (tache C1)
+  # web: a ajouter par Caleb des que frontend/ est sur main (tache C1)
 
 volumes:
   dbdata:

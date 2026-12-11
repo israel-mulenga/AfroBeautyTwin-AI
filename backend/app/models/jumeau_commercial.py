@@ -15,12 +15,12 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from backend.app.core.database import Base
+from app.core.database import Base
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from backend.app.models.jumeau_produit import ProductTwinRow
-    from backend.app.models.jumeau_client import Client
+    from app.models.jumeau_produit import ProductTwinRow
+    from app.models.jumeau_client import Client
 
 
 class OrderStatus(str, enum.Enum):
