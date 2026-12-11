@@ -4,7 +4,7 @@ import ExcludedProducts from '../components/ExcludedProducts'
 import Loader from '../components/Loader'
 import RankedProduct from '../components/RankedProduct'
 import { fetchSelection, type Selection } from '../lib/api'
-import { GOAL_LABELS, firstIncompleteStep, type Profile } from '../lib/profile'
+import { GOAL_LABELS, firstIncompleteStep, parseBudget, type Profile } from '../lib/profile'
 import { useProfile } from '../lib/profileStore'
 
 const TITLES = ['Aucun soin ne passe vos critères', 'Un soin pour vous', 'Deux soins pour vous', 'Trois soins pour vous']
@@ -68,6 +68,7 @@ function Results({ selection, profile, clientId }: ResultsProps) {
               product={product}
               recommendation={recommendation}
               avoid={profile.avoid}
+              budget={parseBudget(profile.budget)}
               clientId={clientId}
             />
           ))}

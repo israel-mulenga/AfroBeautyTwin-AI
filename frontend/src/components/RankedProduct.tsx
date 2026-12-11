@@ -13,12 +13,14 @@ type Props = {
   recommendation: Recommendation
   /** Ingrédients que la personne évite, pour préciser ce qu'on ne peut pas garantir. */
   avoid: string[]
+  /** null = pas de limite. */
+  budget: number | null
   clientId: string
 }
 
 const percent = (value: number) => `${Math.round(value * 100)} %`
 
-export default function RankedProduct({ rank, product, recommendation, avoid, clientId }: Props) {
+export default function RankedProduct({ rank, product, recommendation, avoid, budget, clientId }: Props) {
   const [ordered, setOrdered] = useState(0)
   const stock = product.stock - ordered
   const { score, m, e, u, reasons, warnings } = recommendation
@@ -30,6 +32,10 @@ export default function RankedProduct({ rank, product, recommendation, avoid, cl
   ] as const
 
   const notices = warnings.map(withAccents)
+  // Le budget est une préférence pour le moteur : il peut proposer un produit plus cher
+  if (budget !== null && product.price > budget) {
+    notices.push(`Ce produit dépasse votre budget de ${budget.toLocaleString('fr-FR')} ${CURRENCY}`)
+  }
   if (product.ingredients === null && avoid.length > 0) {
     notices.push(
       `Nous ne pouvons pas confirmer l’absence de : ${avoid.map(ingredientLabel).join(', ').toLowerCase()}. Lisez l’étiquette avant d’acheter`,
