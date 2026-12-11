@@ -16,8 +16,9 @@ from app.api.v1.router import api_router
 from app.models.jumeau_client import Client
 from app.models.jumeau_produit import ProductTwinRow
 from app.shemas.client import DemoClientResponse
-from app.shemas.product import IngredientResponse, ProductResponse, SupplierResponse
+from app.shemas.product import IngredientResponse, ProductResponse
 from app.services.ingredients import INGREDIENTS
+from app.services.products import product_response
 from app.services.seed import DEMO_CLIENTS
 
 
@@ -90,34 +91,6 @@ async def health_check(db: AsyncSession = Depends(get_db)):
     return {"status": "ok"}
 
 
-def _product_response(product: ProductTwinRow) -> ProductResponse:
-    supplier = product.supplier
-    return ProductResponse(
-        id=product.id,
-        name=product.name,
-        category=product.category,
-        price=float(product.price),
-        stock=product.inventory.quantity if product.inventory else 0,
-        hair_types=product.hair_types,
-        porosities=product.porosities,
-        tags=product.tags,
-        ingredients=product.ingredients,
-        evidence=product.evidence,
-        african_maker=product.african_maker,
-        warnings=product.warnings,
-        supplier=(
-            SupplierResponse(
-                name=supplier.name,
-                country=supplier.country,
-                is_african=supplier.is_african,
-                lead_time_days=supplier.lead_time_days,
-            )
-            if supplier
-            else None
-        ),
-    )
-
-
 @app.get("/products", response_model=list[ProductResponse])
 async def products(db: AsyncSession = Depends(get_db)):
     statement = (
@@ -126,7 +99,7 @@ async def products(db: AsyncSession = Depends(get_db)):
         .order_by(ProductTwinRow.id)
     )
     rows = (await db.scalars(statement)).all()
-    return [_product_response(product) for product in rows]
+    return [product_response(product) for product in rows]
 
 
 @app.get("/products/{product_id}", response_model=ProductResponse)
@@ -138,7 +111,7 @@ async def get_product(product_id: str, db: AsyncSession = Depends(get_db)):
     )
     if product is None:
         raise HTTPException(status_code=404, detail={"code": "not_found", "message": "Produit introuvable."})
-    return _product_response(product)
+    return product_response(product)
 
 
 @app.get("/ingredients", response_model=list[IngredientResponse])

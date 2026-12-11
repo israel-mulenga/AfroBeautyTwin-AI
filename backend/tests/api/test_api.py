@@ -174,6 +174,101 @@ def test_simulation_changes_the_ranking_without_writing_anything(api, cid):
     assert stock(api, "p01") == stock_before, "une simulation ne doit pas modifier le stock réel"
 
 
+# --- articles du salon ----------------------------------------------------------------------------
+
+SHEET = dict(
+    name="Beurre test", category="beurre", price=9.5, stock=12, hair_types=["4A", "4B"], porosities=["haute"],
+    tags=["hydratation"], ingredients=["aqua", "cera alba"], evidence=2, african_maker=True, warnings=[],
+)
+
+
+def test_a_new_article_is_put_on_the_shelf(api):
+    before = len(api.get("/products").json())
+    r = api.post("/products", json=SHEET)
+    assert r.status_code == 201, r.text
+    product = r.json()
+    assert product["id"].startswith("p") and product["stock"] == 12
+    assert {k: product[k] for k in SHEET if k != "stock"} == {k: v for k, v in SHEET.items() if k != "stock"}
+    assert len(api.get("/products").json()) == before + 1
+    assert api.get(f"/products/{product['id']}").json() == product
+
+    events = api.get("/events", params={"twin": "product", "entity_id": product["id"]}).json()
+    assert [e["type"] for e in events] == ["product_upserted"]
+    stock_row = next(i for i in api.get("/twins/commercial").json()["inventory"] if i["product_id"] == product["id"])
+    assert stock_row["quantity"] == 12
+
+
+def test_two_new_articles_get_two_different_numbers(api):
+    first = api.post("/products", json=SHEET).json()["id"]
+    second = api.post("/products", json=SHEET).json()["id"]
+    assert first != second and int(second[1:]) == int(first[1:]) + 1
+
+
+def test_a_new_article_without_a_list_stays_unknown(api):
+    """Pas de liste d'ingrédients : « inconnue », jamais « vide »."""
+    product = api.post("/products", json={**SHEET, "ingredients": None, "evidence": None}).json()
+    assert product["ingredients"] is None and product["evidence"] is None
+
+
+def test_the_engine_sees_a_new_article(api, cid):
+    api.post("/products", json={**SHEET, "hair_types": ["*"], "porosities": ["*"], "ingredients": ["cera alba"]})
+    catalog = len(api.get("/products").json())
+    assert catalog > 40
+    assert recs(api, cid)["compared"] == catalog, "le moteur compare aussi l'article ajouté"
+
+
+def test_an_article_can_be_edited_and_its_stock_is_kept(api):
+    product = api.post("/products", json=SHEET).json()
+    sheet = {k: v for k, v in SHEET.items() if k != "stock"}
+    r = api.put(f"/products/{product['id']}", json={**sheet, "name": "Beurre renommé", "price": 11})
+    assert r.status_code == 200, r.text
+    assert r.json()["name"] == "Beurre renommé" and r.json()["price"] == 11
+    assert r.json()["stock"] == 12, "sans `stock`, le stock ne change pas"
+    assert stock(api, product["id"]) == 12
+
+
+def test_editing_the_stock_is_recorded_as_a_stock_adjustment(api):
+    product = api.post("/products", json=SHEET).json()
+    r = api.put(f"/products/{product['id']}", json={**SHEET, "stock": 30})
+    assert r.json()["stock"] == 30 and stock(api, product["id"]) == 30
+    events = api.get("/events", params={"twin": "commercial", "limit": 5}).json()
+    assert any(e["type"] == "stock_adjusted" and e["payload"]["product_id"] == product["id"] for e in events)
+
+    same = api.put(f"/products/{product['id']}", json={**SHEET, "stock": 30})
+    assert same.status_code == 200
+    adjustments = [e for e in api.get("/events", params={"twin": "commercial", "limit": 5}).json()
+                   if e["type"] == "stock_adjusted" and e["payload"]["product_id"] == product["id"]]
+    assert len(adjustments) == 1, "un stock inchangé ne crée pas d'événement"
+
+
+def test_editing_keeps_the_supplier_and_the_unknown_list(api):
+    product = api.post("/products", json={**SHEET, "ingredients": None}).json()
+    r = api.put(f"/products/{product['id']}", json={**SHEET, "ingredients": None, "price": 10})
+    assert r.json()["ingredients"] is None
+
+
+def test_an_unknown_article_cannot_be_edited(api):
+    r = api.put("/products/p9999", json=SHEET)
+    assert r.status_code == 404 and r.json()["error"]["code"] == "not_found"
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [{"ingredients": []}, {"evidence": 4}, {"price": 0}, {"name": " "}, {"hair_types": ["5A"]}, {"stock": -2}],
+)
+def test_an_invalid_sheet_is_refused_and_creates_nothing(api, changes):
+    before = len(api.get("/products").json())
+    r = api.post("/products", json={**SHEET, **changes})
+    assert r.status_code == 422 and r.json()["error"]["code"] == "validation_error"
+    assert len(api.get("/products").json()) == before
+
+
+def test_the_routes_are_announced_for_the_frontend(api):
+    """Le front lit /openapi.json pour savoir si la fiche d'article peut être enregistrée."""
+    paths = api.get("/openapi.json").json()["paths"]
+    assert "post" in paths["/products"] and "put" in paths["/products/{product_id}"]
+
+
 # --- erreurs ---------------------------------------------------------------------------------------
 
 def test_weights_must_sum_to_one(api, cid):

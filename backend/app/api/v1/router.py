@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 from app.api.v1.endpoints import (
     commercial, clients, events, orders,
-    reco
+    products, reco
 )
 
 api_router = APIRouter()
@@ -26,6 +26,11 @@ api_router.include_router(
 api_router.include_router(
     reco.router,
     tags=["Recommandation & Simulation"]
+)
+
+api_router.include_router(
+    products.router,
+    tags=["Produits"]
 )
 
 api_router.include_router(
