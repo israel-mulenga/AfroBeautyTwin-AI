@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import portrait from '../assets/portrait-accueil.webp'
-import CombEdge from '../components/CombEdge'
 import Footer from '../components/Footer'
+import HairPortrait from '../components/HairPortrait'
 import Splash from '../components/Splash'
 import StartLink from '../components/StartLink'
 import StrandSample from '../components/StrandSample'
@@ -74,17 +73,10 @@ export default function Home() {
         </div>
 
         {/* La photo prend la forme du peigne, la moitié basse du logo, à l'échelle de l'écran */}
-        <div className="relative aspect-[4/5] overflow-hidden sm:aspect-square lg:sticky lg:top-(--nav) lg:aspect-auto lg:h-[calc(100svh-var(--nav))]">
-          <img
-            src={portrait}
-            width={924}
-            height={1710}
-            fetchPriority="high"
-            alt="Portrait souriant : fines nattes en zigzag sur le devant, petits cheveux en vagues sur le front et grand volume afro noir jusqu’aux épaules."
-            className="size-full object-cover object-[45%_0%]"
-          />
-          <CombEdge cutout className="absolute inset-x-0 -bottom-px w-full text-white" />
-        </div>
+        <HairPortrait
+          hair={hair}
+          className="aspect-[4/5] sm:aspect-square lg:sticky lg:top-(--nav) lg:aspect-auto lg:h-[calc(100svh-var(--nav))]"
+        />
 
         <div className="pt-6 lg:hidden">
           <Footer />
