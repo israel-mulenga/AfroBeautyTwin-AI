@@ -9,7 +9,9 @@ import {
   type Recommendation,
   type Weights,
 } from './contract'
+import { withAccents } from './french'
 import {
+  inciLabel,
   ingredientLabel,
   ingredientTerms,
   toClientProfile,
@@ -90,16 +92,35 @@ export async function fetchPurchases(clientId: string, signal: AbortSignal) {
   return { twin, purchases: listPurchases(products, twin) }
 }
 
-/** Explique un refus du moteur. C'est lui qui décide : ici on retrouve seulement le motif. */
-function exclusionReason(product: Product, profile: Profile): string {
+/** Ce que le jumeau a appris des avis, en plus des réponses au questionnaire. */
+type Learned = Pick<ClientTwinState, 'exclusions' | 'events'>
+
+const isAvoided = ({ exclusions }: Learned, product: Product) =>
+  exclusions.some(({ kind, value }) => kind === 'avoid_product' && value === product.id)
+
+const suspectIngredients = ({ exclusions }: Learned) =>
+  exclusions.filter(({ kind }) => kind === 'avoid_ingredient')
+
+/** Explique un refus. C'est le moteur qui décide : ici on retrouve seulement le motif. */
+function exclusionReason(product: Product, products: Product[], profile: Profile, learned: Learned): string {
+  if (isAvoided(learned, product)) return 'écarté suite à votre avis : il a irrité votre peau'
   if (product.stock <= 0) return 'en rupture de stock'
-  const found = profile.avoid.filter((item) =>
-    ingredientTerms(item).some((term) =>
-      product.ingredients?.some((ingredient) => ingredient.toLowerCase().includes(term)),
-    ),
-  )
-  if (found.length > 0) {
-    return `contient un ingrédient à éviter : ${found.map(ingredientLabel).join(', ').toLowerCase()}`
+
+  const contains = (term: string) =>
+    product.ingredients?.some((ingredient) => ingredient.toLowerCase().includes(term))
+  const declared = profile.avoid.filter((item) => ingredientTerms(item).some(contains))
+  if (declared.length > 0) {
+    return `contient un ingrédient à éviter : ${declared.map(ingredientLabel).join(', ').toLowerCase()}`
+  }
+
+  const suspects = suspectIngredients(learned).filter(({ value }) => contains(value))
+  if (suspects.length > 0) {
+    const source = learned.events.find(({ id }) => id === suspects[0].source_event_id)
+    const origin =
+      source?.type === 'feedback_submitted' &&
+      products.find(({ id }) => id === source.payload.product_id)?.name
+    const names = suspects.map(({ value }) => inciLabel(value)).join(', ')
+    return `contient un ingrédient suspect depuis votre avis${origin ? ` sur « ${withAccents(origin)} »` : ''} : ${names}`
   }
   return 'motif non précisé par le moteur'
 }
@@ -108,24 +129,33 @@ export function buildSelection(
   products: Product[],
   ranking: Recommendation[],
   profile: Profile,
+  learned: Learned,
 ): Selection {
   const byId = new Map(products.map((product) => [product.id, product]))
-  const eligible = new Set(ranking.map((r) => r.product_id))
+  const ranked = ranking.map((recommendation) => {
+    const product = byId.get(recommendation.product_id)
+    if (!product) throw new Error(`Produit ${recommendation.product_id} absent du catalogue`)
+    return { recommendation, product }
+  })
+  // Le moteur ne connaît pas encore les produits à éviter (tâche J6), et en mode « api » son stock
+  // ne suit pas les commandes simulées : on applique ces deux règles dures ici.
+  const eligible = ranked.filter(({ product }) => product.stock > 0 && !isAvoided(learned, product))
+  const eligibleIds = new Set(eligible.map(({ product }) => product.id))
   return {
-    best: ranking.slice(0, BEST_COUNT).map((recommendation) => {
-      const product = byId.get(recommendation.product_id)
-      if (!product) throw new Error(`Produit ${recommendation.product_id} absent du catalogue`)
-      return { recommendation, product }
-    }),
+    best: eligible.slice(0, BEST_COUNT),
     compared: products.length,
     excluded: products
-      .filter((product) => !eligible.has(product.id))
-      .map((product) => ({ product, reason: exclusionReason(product, profile) })),
+      .filter(({ id }) => !eligibleIds.has(id))
+      .map((product) => ({ product, reason: exclusionReason(product, products, profile, learned) })),
   }
 }
 
-export async function fetchSelection(profile: Profile, signal: AbortSignal): Promise<Selection> {
-  const products = await fetchProducts(signal)
+export async function fetchSelection(
+  clientId: string,
+  profile: Profile,
+  signal: AbortSignal,
+): Promise<Selection> {
+  const [products, twin] = await Promise.all([fetchProducts(signal), fetchTwin(clientId, signal)])
   // On demande tout le classement : un produit absent a donc été écarté par le moteur
   const query = new URLSearchParams({
     w1: String(WEIGHTS.w1),
@@ -134,8 +164,11 @@ export async function fetchSelection(profile: Profile, signal: AbortSignal): Pro
     k: String(Math.max(products.length, BEST_COUNT)),
   })
   const ranking = await request<Recommendation[]>('POST', `/recommendations?${query}`, {
-    body: toClientTwin('local', profile),
+    body: {
+      ...toClientTwin(clientId, profile),
+      disliked_ingredients: suspectIngredients(twin).map(({ value }) => value),
+    },
     signal,
   })
-  return buildSelection(products, ranking, profile)
+  return buildSelection(products, ranking, profile, twin)
 }

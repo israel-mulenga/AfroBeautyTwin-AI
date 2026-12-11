@@ -83,7 +83,7 @@ function WizardStep({ slug, index }: { slug: StepSlug; index: number }) {
       </div>
       <p className="erreur mt-8" role="alert">
         {saving === 'échec' &&
-          'Votre jumeau n’a pas pu être enregistré. Vos réponses sont gardées : réessayez dans un instant.'}
+          'Votre jumeau n’a pas pu être enregistré. Vos réponses sont gardées : réessayez dans un instant.'}
       </p>
       <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
         <Link to={index === 0 ? '/' : `/profil/${review ? 'bilan' : STEPS[index - 1].slug}`} className="lien">

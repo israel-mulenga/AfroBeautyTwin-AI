@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest'
-import { buildSelection } from './api'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { resetMocks } from '../mocks/server'
+import { buildSelection, fetchPurchases, fetchSelection, placeOrder, saveTwin, sendFeedback } from './api'
 import type { Product, Recommendation } from './contract'
 import { formatReason, withAccents } from './french'
-import { EMPTY_PROFILE } from './profile'
+import { EMPTY_PROFILE, type Profile } from './profile'
 
 const product = (id: string, changes: Partial<Product> = {}): Product => ({
   id,
@@ -28,6 +29,7 @@ const ranked = (id: string): Recommendation => ({
 })
 
 const profile = { ...EMPTY_PROFILE, avoid: ['parfum', 'karite'] }
+const nothingLearned = { exclusions: [], events: [] }
 
 describe('sélection', () => {
   it('garde l’ordre du moteur et se limite à trois produits', () => {
@@ -36,6 +38,7 @@ describe('sélection', () => {
       products,
       ['d', 'b', 'a', 'c'].map(ranked),
       profile,
+      nothingLearned,
     )
     expect(best.map(({ product }) => product.id)).toEqual(['d', 'b', 'a'])
     expect(compared).toBe(4)
@@ -51,6 +54,7 @@ describe('sélection', () => {
       ],
       [],
       profile,
+      nothingLearned,
     )
     expect(excluded.map(({ reason }) => reason)).toEqual([
       'en rupture de stock',
@@ -60,7 +64,61 @@ describe('sélection', () => {
   })
 
   it('refuse une réponse incohérente', () => {
-    expect(() => buildSelection([], [ranked('a')], profile)).toThrow()
+    expect(() => buildSelection([], [ranked('a')], profile, nothingLearned)).toThrow()
+  })
+})
+
+describe('boucle de retour, avec les mocks', () => {
+  beforeEach(resetMocks)
+
+  const aicha: Profile = {
+    hairType: '4B',
+    porosity: 'haute',
+    sensitiveSkin: true,
+    avoid: ['parfum'],
+    goals: ['hydratation'],
+    budget: '20',
+    africanMakers: true,
+  }
+  const { signal } = new AbortController()
+  const ids = (list: { product: Product }[]) => list.map(({ product }) => product.id)
+
+  it('change les soins proposés après une irritation, et dit pourquoi', async () => {
+    const id = await saveTwin(null, aicha)
+    const before = await fetchSelection(id, aicha, signal)
+    expect(ids(before.best)).toEqual(['p01', 'p05', 'p04'])
+
+    await placeOrder(id, 'p05')
+    await placeOrder(id, 'p01')
+    await sendFeedback(id, { product_id: 'p05', rating: 5, irritation: false })
+    await sendFeedback(id, { product_id: 'p01', rating: 1, irritation: true })
+
+    const { purchases } = await fetchPurchases(id, signal)
+    expect(ids(purchases)).toEqual(['p01', 'p05'])
+    expect(purchases[0].feedback?.payload).toMatchObject({ rating: 1, irritation: true })
+
+    const after = await fetchSelection(id, aicha, signal)
+    expect(ids(after.best)).toEqual(['p05', 'p04'])
+    expect(after.excluded.find(({ product }) => product.id === 'p01')?.reason).toBe(
+      'écarté suite à votre avis : il a irrité votre peau',
+    )
+  })
+
+  it('explique un ingrédient devenu suspect', async () => {
+    const id = await saveTwin(null, aicha)
+    await sendFeedback(id, { product_id: 'p01', rating: 1, irritation: true })
+    const { excluded } = await fetchSelection(id, aicha, signal)
+    expect(excluded.find(({ product }) => product.id === 'p05')?.reason).toBe(
+      'contient un ingrédient suspect depuis votre avis sur « Crème hydratante karité » : eau (aqua)',
+    )
+  })
+
+  it('recrée le jumeau si la base a été remise à zéro', async () => {
+    const id = await saveTwin(null, aicha)
+    expect(await saveTwin(id, { ...aicha, budget: '15' })).toBe(id)
+    resetMocks()
+    const recreated = await saveTwin('disparu', aicha)
+    expect((await fetchSelection(recreated, aicha, signal)).best).toHaveLength(3)
   })
 })
 

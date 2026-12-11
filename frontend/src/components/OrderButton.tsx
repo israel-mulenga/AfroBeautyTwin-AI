@@ -38,7 +38,7 @@ export default function OrderButton({ clientId, productId, productName, onOrdere
         <button
           type="button"
           className="bouton max-sm:w-full"
-          aria-label={`Commander : ${productName}`}
+          aria-label={`Commander : ${productName}`}
           disabled={state === 'envoi'}
           onClick={order}
         >

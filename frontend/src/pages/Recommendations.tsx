@@ -11,9 +11,16 @@ const TITLES = ['Aucun soin ne passe vos critères', 'Un soin pour vous', 'Deux 
 
 export default function Recommendations() {
   const { profile, clientId } = useProfile()
-  const load = useCallback((signal: AbortSignal) => fetchSelection(profile, signal), [profile])
   const missing = firstIncompleteStep(profile)
   if (!clientId || missing) return <Navigate to={`/profil/${missing ?? 'bilan'}`} replace />
+  return <Selected profile={profile} clientId={clientId} />
+}
+
+function Selected({ profile, clientId }: { profile: Profile; clientId: string }) {
+  const load = useCallback(
+    (signal: AbortSignal) => fetchSelection(clientId, profile, signal),
+    [clientId, profile],
+  )
 
   return (
     <>

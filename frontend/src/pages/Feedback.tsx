@@ -95,11 +95,11 @@ function FeedbackForm({ clientId, product, onSent }: FormProps) {
 
   return (
     <form ref={form} onSubmit={submit} noValidate className="max-w-[760px] py-8 lg:py-4">
-      <h1 className="text-4xl sm:text-5xl">Comment s’est passé ce soin ?</h1>
+      <h1 className="text-4xl sm:text-5xl">Comment s’est passé ce soin ?</h1>
       <p className="mt-4 text-lg">{withAccents(product.name)}</p>
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-9">
         <Board
-          legend="Quelle note lui donnez-vous ?"
+          legend="Quelle note lui donnez-vous ?"
           options={ratingOptions}
           selected={rating ? [rating] : []}
           onToggle={setRating}
@@ -108,7 +108,7 @@ function FeedbackForm({ clientId, product, onSent }: FormProps) {
           rowOnMobile
         />
         <Board
-          legend="Votre peau ou votre cuir chevelu a-t-il réagi ?"
+          legend="Votre peau ou votre cuir chevelu a-t-il réagi ?"
           hint="Un produit qui irrite votre peau ne vous sera plus proposé."
           options={irritationOptions}
           selected={irritation ? [irritation] : []}
@@ -118,7 +118,7 @@ function FeedbackForm({ clientId, product, onSent }: FormProps) {
         />
         <div>
           <label htmlFor="commentaire" className="titre text-xl">
-            Quelque chose à ajouter ?
+            Quelque chose à ajouter ?
           </label>
           <p id="commentaire-aide" className="mt-1 text-indigo-doux">
             Facultatif.
@@ -172,13 +172,13 @@ function Thanks({ product, feedback, twin }: ThanksProps) {
       <p className="mt-6 text-lg">
         <span className="font-bold">{withAccents(product.name)}</span>, noté {rating} sur 5.{' '}
         {irritation
-          ? 'Il a irrité votre peau : il ne vous sera plus proposé.'
-          : 'Pas d’irritation : il peut encore vous être proposé.'}
+          ? 'Il a irrité votre peau : il ne vous sera plus proposé.'
+          : 'Pas d’irritation : il peut encore vous être proposé.'}
       </p>
       {suspects.length > 0 && (
         <>
           <p className="mt-5 text-lg">
-            Votre jumeau évite aussi ses ingrédients, sauf ceux d’un soin que vous avez bien noté :
+            Votre jumeau évite aussi ses ingrédients, sauf ceux d’un soin que vous avez bien noté :
           </p>
           <ul className="mt-3 grid list-disc gap-1 pl-5 text-lg marker:text-bissap">
             {suspects.map(({ value }) => (
@@ -189,7 +189,7 @@ function Thanks({ product, feedback, twin }: ThanksProps) {
       )}
       {irritation && product.ingredients === null && (
         <p className="mt-5 text-lg">
-          Sa liste d’ingrédients est inconnue : votre jumeau ne peut pas dire lequel est en cause.
+          Sa liste d’ingrédients est inconnue : votre jumeau ne peut pas dire lequel est en cause.
         </p>
       )}
       {irritation && (
