@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  backend:
+    name: Backend (tests, migrations, donnees de demo)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: afro
+          POSTGRES_PASSWORD: afro
+          POSTGRES_DB: afro
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U afro -d afro"
+          --health-interval 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://afro:afro@localhost:5432/afro
+      SECRET_KEY: ci-only-key-0123456789abcdef0123456789abcdef
+      # app/core/config.py exige ces trois variables meme quand DATABASE_URL est fournie
+      POSTGRES_USER: afro
+      POSTGRES_PASSWORD: afro
+      POSTGRES_DB: afro
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r requirements.txt
+      - name: Tests
+        run: python -m pytest -q
+      - name: Migrations
+        run: alembic upgrade head
+      - name: Les modeles correspondent a la base
+        run: alembic check
+      - name: Donnees de demonstration
+        run: python -m app.services.seed
+
+  docker:
+    name: Docker (demarrage complet)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Demarrer la base et l'API
+        run: |
+          cp .env.example .env
+          docker compose up -d --build --wait --wait-timeout 180
+      - name: L'API repond et les donnees de demo sont chargees
+        run: |
+          curl -fsS http://localhost:8000/health
+          curl -fsS http://localhost:8000/demo/clients | grep -q "Aïcha"
+      - name: Journaux en cas d'echec
+        if: failure()
+        run: docker compose logs
+      - run: docker compose down -v
+
+  # frontend : a ajouter quand frontend/ sera sur main (npm ci, npm run lint, npm run build).
