@@ -20,7 +20,7 @@ const percent = (value: number) => `${Math.round(value * 100)} %`
 
 export default function RankedProduct({ rank, product, recommendation, weights, budget, clientId }: Props) {
   const { stock } = product
-  const { score, m, e, u, reasons, warnings } = recommendation
+  const { score, m, e, u, reasons, warnings, tied } = recommendation
   const criteria = [
     ['Accord avec votre profil', percent(m), weights.w1],
     // Le moteur compte 0 quand le niveau est inconnu : on ne le montre pas comme un mauvais résultat
@@ -51,6 +51,7 @@ export default function RankedProduct({ rank, product, recommendation, weights, 
           {withAccents(product.category)}
           {product.african_maker && ', fabricant africain'}
         </p>
+        {tied && <p className="mt-1 font-bold text-bissap">À égalité avec un autre soin</p>}
       </div>
 
       <div className="max-sm:col-span-2 max-sm:mt-5 sm:col-start-2">
@@ -84,6 +85,12 @@ export default function RankedProduct({ rank, product, recommendation, weights, 
 
         <details className="mt-2">
           <summary className="lien cursor-pointer">Score {Math.round(score * 100)} sur 100, voir le calcul</summary>
+          {tied && (
+            <p className="mt-2 max-w-md">
+              À égalité avec un autre soin. Pour les départager, nous regardons d’abord le niveau de preuve, puis le
+              prix le plus bas.
+            </p>
+          )}
           <table className="mt-2 w-full max-w-md text-left">
             <thead className="text-sm text-indigo-doux">
               <tr>
