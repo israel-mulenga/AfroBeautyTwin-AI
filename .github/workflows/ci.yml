@@ -25,6 +25,10 @@ jobs:
     env:
       DATABASE_URL: postgresql+psycopg://afro:afro@localhost:5432/afro
       SECRET_KEY: ci-only-key-0123456789abcdef0123456789abcdef
+      # app/core/config.py exige ces trois variables meme quand DATABASE_URL est fournie
+      POSTGRES_USER: afro
+      POSTGRES_PASSWORD: afro
+      POSTGRES_DB: afro
     defaults:
       run:
         working-directory: backend
