@@ -61,7 +61,7 @@ Si la liste d'ingrédients d'un produit est **inconnue** (`NULL`), le produit n'
 
 Ces sous-poids sont des **choix d'expert** faits à la main, à relire et à calibrer (tâche J7) ; le calcul exact est dans `reco/engine.py`.
 
-**Étape 5, explications.** Chaque terme du score ajoute une raison lisible (« adapté aux cheveux 4B », « sans parfum », « preuve 2/3 », « fabricant africain »). L'explication est donc **fabriquée à partir du calcul**, elle ne peut pas contredire le score.
+**Étape 5, explications.** Chaque terme du score ajoute une raison lisible (« adapté aux cheveux 4B », « sans parfum », « preuve 2/3 », « fabricant africain »). L'explication est donc **fabriquée à partir du calcul**, elle ne peut pas contredire le score. Chaque raison porte sa contribution au score (points × poids du terme) ; on **affiche les 3 qui pèsent le plus**, par ordre décroissant. Un test vérifie que chaque raison affichée est vraie au regard du profil et de la fiche produit.
 
 **Ce que le moteur ne fait jamais :** poser un diagnostic, proposer un traitement, ou considérer une information absente comme une preuve d'innocuité.
 
@@ -83,25 +83,27 @@ Ces sous-poids sont des **choix d'expert** faits à la main, à relire et à cal
         └───────────── le moteur lit l'état mis à jour ◄──┘
 ```
 
-**Règles de la première version** (détail au §5, à valider par Jiresse, tâche J6) :
-1. `irritation = true` → le **produit** est exclu pour cette cliente.
-2. Les ingrédients de ce produit qui ne figurent dans **aucun** produit qu'elle a noté 4 ou 5 sont enregistrés comme ingrédients suspects.
+**Règles de la première version** (détail au §5 ; code : `reco/feedback.py`, tâche J6) :
+1. `irritation = true` → le **produit** est exclu tout de suite pour cette cliente.
+2. Un **ingrédient** n'est enregistré comme « à éviter » qu'à partir de **deux produits distincts** qui l'ont irritée (`min_reports = 2`), et seulement s'il ne figure dans **aucun** produit qu'elle a noté 4 ou 5. Un seul retour ne désigne donc jamais un ingrédient : une irritation n'est pas la preuve qu'un ingrédient en est la cause.
 3. Une mauvaise note sans irritation est enregistrée mais ne crée pas d'exclusion.
-4. Chaque exclusion garde l'événement qui l'a créée : on peut toujours répondre à « pourquoi ce produit a disparu ? ».
+4. Produit sans liste d'ingrédients : le signal reste « non attribué », seul le produit est exclu.
+5. Garde-fou : l'eau (`aqua`) et tout ingrédient présent dans plus de 35 % du catalogue sont trop répandus pour être désignés (sinon deux retours exclueraient la moitié des produits).
+6. Chaque exclusion garde l'événement qui l'a créée : on peut toujours répondre à « pourquoi ce produit a disparu ? ».
 
-**Exemple : Aïcha** (cheveux 4B, porosité haute, peau sensible, allergie au parfum, budget 20 $, préfère les fabricants africains).
+**Exemple : Aïcha** (cheveux 4B, porosité haute, peau sensible, allergie au parfum, budget 20 $, préfère les fabricants africains), sur le catalogue d'exemple à 5 produits.
 
 | | Avant le retour | Après le retour |
 |---|---|---|
 | Événement | | `feedback_submitted` : crème karité (p01), note 1, irritation |
-| Exclusions | `parfum` (allergie) | + produit `p01` · + ingrédients suspects (ceux de p01 absents de p05, qu'elle a noté 5) |
+| Exclusions | `parfum` (allergie) | + produit `p01` (aucun ingrédient : un seul retour) |
 | 1er | Crème karité, **0.93** | Lait corps mangue (p05), **0.93** |
 | 2e | Lait corps mangue, 0.93 | Masque protéine (p04), **0.33** (ingrédients non vérifiés) |
-| Explication affichée | « adapté aux cheveux 4B, sans parfum, preuve 2/3 » | « la crème karité n'est plus proposée suite à votre retour » |
+| Explication affichée | « dans votre budget, adapté aux cheveux 4B, répond à vos objectifs : hydratation » | « la crème karité n'est plus proposée suite à votre retour » |
 
-Avec seulement 5 produits dans le catalogue d'exemple, il reste moins de 3 recommandations. Avec les 40 produits prévus (tâche J1), le classement aura de quoi se renouveler.
+Avec seulement 5 produits dans le catalogue d'exemple, il reste moins de 3 recommandations. Sur le catalogue de 40 produits (`data/catalog.json`), le top 3 d'Aïcha passe de p01, p05, p09 à p05, p09, p10 (toutes à 0.93, départagées par identifiant).
 
-**Précaution à décider** : exclure d'office un ingrédient suspect peut éliminer trop de produits à partir d'un seul retour. Option plus prudente : l'ingrédient ne devient exclu qu'après **deux** retours négatifs qui le partagent, un seul retour ne faisant qu'exclure le produit.
+**Décision J6 (point 6 du §10)** : exclure d'office un ingrédient à partir d'un seul retour pouvait éliminer trop de produits. On retient l'option prudente : produit exclu tout de suite, ingrédient seulement après deux retours qui le partagent. Le seuil est un paramètre (`min_reports=1` redonne la version « un retour suffit » décrite dans l'exemple E).
 
 ### La simulation (« et si ? »)
 
@@ -144,14 +146,13 @@ Réponse de l'API pour le premier produit :
   "name": "Creme hydratante karite",
   "score": 0.9333,
   "m": 1.0, "e": 0.667, "u": 1.0,
-  "reasons": ["adapte aux cheveux 4B", "convient a la porosite haute",
-              "repond a vos objectifs : hydratation", "sans parfum (peau sensible)",
-              "niveau de preuve 2/3", "dans votre budget", "fabricant africain"],
+  "reasons": ["dans votre budget", "adapte aux cheveux 4B",
+              "repond a vos objectifs : hydratation"],
   "warnings": []
 }
 ```
 
-Pour p04, `warnings` vaut `["liste d'ingredients non verifiee", "niveau de preuve inconnu"]`.
+Pour p04, `warnings` vaut `["liste d'ingredients non verifiee", "composition non verifiee alors que vous evitez : parfum", "niveau de preuve inconnu"]`.
 
 #### B. Même catalogue, autre cliente : la personnalisation
 
@@ -194,7 +195,7 @@ Le stock réel de p01 reste inchangé en base : seule la copie en mémoire a ét
 
 #### E. La boucle de rétroaction, événement par événement (Aïcha)
 
-Aïcha commande la crème karité (p01), puis écrit qu'elle l'a irritée, après avoir noté 5 le lait de mangue (p05).
+Aïcha commande la crème karité (p01), puis écrit qu'elle l'a irritée, après avoir noté 5 le lait de mangue (p05). *Cet exemple montre le cas `min_reports = 1` pour détailler toutes les écritures possibles ; avec la règle retenue (`min_reports = 2`), seule la ligne `avoid_product` de `client_exclusions` est créée.*
 
 **1. Commande** : `POST /orders` écrit, dans la même transaction :
 
@@ -246,13 +247,14 @@ Si Mireille note le gel p02 **2/5 sans irritation**, `feedback` et `twin_events`
 
 | Élément | État |
 |---|---|
-| Moteur : éligibilité (ingrédients, stock), M, E, U, explications, signalement des inconnus | **Fait** (v1, 5 tests) |
+| Moteur : éligibilité (ingrédients, produits à éviter, stock), M, E, U, 2–3 raisons, signalement des inconnus, poids validés et normalisés | **Fait**, à valider (J2–J5) |
+| Catalogue de 40 produits et 15 profils synthétiques (`backend/data/`) | **Fait**, à relire (J1) |
 | `/recommendations` provisoire, sans base de données | **Fait** |
-| Exclusion de produits (`avoid_product`) dans le moteur | À faire (J2, J6) |
+| Exclusion de produits (`avoid_product`) dans le moteur | **Fait** |
 | Tables et journal d'événements | À faire (G2, G5) |
-| Règle de mise à jour après un retour | À faire (J6, G5) |
-| `/simulate` | À faire (G7) |
-| Calibration des poids et évaluation chiffrée | À faire (J7) |
+| Règle de mise à jour après un retour (`reco/feedback.py`, fonction pure) | **Fait** côté moteur, à brancher dans le service de Glan (J6, G5) |
+| `/simulate` | À faire (G7) ; le moteur est prêt : `recommend_full` sur une copie modifiée |
+| Évaluation chiffrée (`docs/EVALUATION.md`, `make eval`) | **Fait**, à valider par Israel (J7) |
 | Assistant RAG (aide à la lecture des fiches) | À faire, optionnel (J8) |
 
 ## 2. Vue d'ensemble
@@ -493,13 +495,14 @@ WHERE product_id = :pid AND quantity >= :qty;
 
 La condition `quantity >= :qty` empêche deux clientes de commander la dernière unité. Si une étape échoue : `ROLLBACK`, rien n'est enregistré. La contrainte `CHECK (quantity >= 0)` sert de filet de sécurité.
 
-**Retour client (`feedback_submitted`)**, version 1 simple, à affiner par Jiresse (J6) :
-- `irritation = true` → exclusion `avoid_product` pour ce produit.
-- Les ingrédients du produit **absents de tous les produits que la cliente a notés ≥ 4** sont enregistrés comme `avoid_ingredient` (suspects).
+**Retour client (`feedback_submitted`)**, règles validées par Jiresse (J6), implémentées dans `reco/feedback.py` :
+- `irritation = true` → exclusion `avoid_product` pour ce produit, immédiate.
+- Un ingrédient du produit devient `avoid_ingredient` seulement s'il est présent dans **au moins 2 produits distincts** ayant irrité la cliente, **absent de tous les produits qu'elle a notés ≥ 4**, ni `aqua`, ni présent dans plus de 35 % du catalogue.
 - `rating ≤ 2` sans irritation → aucune exclusion, simplement enregistré.
+- Produit sans liste d'ingrédients → signal « non attribué », aucun ingrédient exclu.
 - Chaque exclusion garde son `source_event_id` : on peut expliquer « pourquoi ce produit n'est plus recommandé ».
 
-> Le moteur (`reco/engine.py`) ne gère aujourd'hui que les exclusions d'**ingrédients**. Il faut lui ajouter les exclusions de **produits** (`excluded_product_ids`).
+**Contrat avec le service de Glan (G5).** Dans la transaction de `feedback_submitted`, le service appelle `exclusions_from_feedback(nouveau_retour, retours_precedents, produits_par_id, client=jumeau)` : la fonction est pure (aucun accès base) et renvoie la liste des `NewExclusion(kind, value, reason)` à insérer dans `client_exclusions` (avec `source_event_id`), avant d'incrémenter la version du profil. `kind` vaut `avoid_product` ou `avoid_ingredient`. Au chargement, le mapper met les lignes `avoid_product` dans `ClientTwin.excluded_product_ids`, et `allergy` + `avoid_ingredient` dans `allergies` / `disliked_ingredients`.
 
 **Indicateurs commerciaux** : calculés à la lecture, **non stockés**.
 
@@ -591,7 +594,7 @@ Gestion des fournisseurs au-delà d'une fiche, logistique et suivi de livraison,
 
 1. **Glan** : migrations Alembic dès le départ, ou création des tables au démarrage pour la démo ?
 2. **Glan** : l'identifiant des clients doit-il être un UUID ou un entier ? (UUID proposé.)
-3. **Jiresse** : valider la règle de retour client (§5), notamment le traitement des ingrédients suspects.
-4. **Jiresse** : ajouter `excluded_product_ids` au moteur et au type `ClientTwin`.
-5. **Tous** : figer les noms de champs (§3) avant la publication du contrat OpenAPI (G1).
-6. **Jiresse** : un seul retour négatif doit-il exclure les ingrédients suspects, ou seulement après deux retours qui les partagent (voir §1 bis) ?
+3. ~~**Jiresse** : valider la règle de retour client (§5).~~ **Tranché** : règle du §5, un produit irritant est exclu tout de suite, les ingrédients seulement après deux retours.
+4. ~~**Jiresse** : ajouter `excluded_product_ids` au moteur et au type `ClientTwin`.~~ **Fait** (`reco/models.py`, `reco/engine.py`).
+5. **Tous** : figer les noms de champs (§3) avant la publication du contrat OpenAPI (G1). *Le moteur n'a ajouté qu'un champ : `ClientTwin.excluded_product_ids` (liste d'identifiants), alimenté par les lignes `avoid_product`.*
+6. ~~**Jiresse** : un seul retour négatif doit-il exclure les ingrédients suspects ?~~ **Tranché** : non, seulement après deux retours qui les partagent (§1 bis).
