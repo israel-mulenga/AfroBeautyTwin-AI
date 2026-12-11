@@ -3,7 +3,16 @@ import type { ClientProfile, ClientTwin } from './contract'
 import type { HairType } from './strands'
 
 export type Porosity = 'basse' | 'moyenne' | 'haute'
-export type Goal = 'hydratation' | 'definition' | 'croissance' | 'reparation'
+/** Identifiants des bienfaits cités dans les `tags` du catalogue. */
+export type Goal =
+  | 'hydratation'
+  | 'nutrition'
+  | 'definition'
+  | 'demelage'
+  | 'brillance'
+  | 'nettoyage-doux'
+  | 'croissance'
+  | 'reparation'
 
 export type Profile = {
   hairType: HairType | null
@@ -32,7 +41,11 @@ export const CURRENCY = '$'
 
 export const GOAL_LABELS: Record<Goal, string> = {
   hydratation: 'Hydratation',
+  nutrition: 'Nutrition',
   definition: 'Définition',
+  demelage: 'Démêlage',
+  brillance: 'Brillance',
+  'nettoyage-doux': 'Lavage doux',
   croissance: 'Longueur',
   reparation: 'Réparation',
 }

@@ -171,12 +171,20 @@ export function SkinStep({ profile, errors }: StepProps) {
 
 /* ---------- Envies ---------- */
 
-const goalOptions: BoardOption<Goal>[] = [
-  { value: 'hydratation', label: GOAL_LABELS.hydratation, detail: 'Garder l’eau dans les cheveux et la peau.' },
-  { value: 'definition', label: GOAL_LABELS.definition, detail: 'Dessiner les boucles, calmer les frisottis.' },
-  { value: 'croissance', label: GOAL_LABELS.croissance, detail: 'Limiter la casse pour garder la longueur.' },
-  { value: 'reparation', label: GOAL_LABELS.reparation, detail: 'Renforcer des cheveux fragilisés.' },
-]
+const GOAL_DETAILS: Record<Goal, string> = {
+  hydratation: 'Garder l’eau dans les cheveux et la peau.',
+  nutrition: 'Nourrir des longueurs sèches avec des corps gras.',
+  definition: 'Dessiner les boucles, calmer les frisottis.',
+  demelage: 'Passer le peigne sans tirer.',
+  brillance: 'Raviver des cheveux ternes.',
+  'nettoyage-doux': 'Laver sans dessécher.',
+  croissance: 'Limiter la casse pour garder la longueur.',
+  reparation: 'Renforcer des cheveux fragilisés.',
+}
+
+const goalOptions = (Object.keys(GOAL_LABELS) as Goal[]).map(
+  (value): BoardOption<Goal> => ({ value, label: GOAL_LABELS[value], detail: GOAL_DETAILS[value] }),
+)
 
 export function GoalsStep({ profile, errors }: StepProps) {
   return (
