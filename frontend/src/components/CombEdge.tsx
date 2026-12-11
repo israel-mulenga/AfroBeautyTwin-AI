@@ -23,7 +23,13 @@ function path(top = 0): string {
 /** Bas d'un panneau de couleur. Avec `cutout`, dessine l'espace entre les dents, pour découper une photo. */
 export default function CombEdge({ className, cutout }: { className?: string; cutout?: boolean }) {
   return (
-    <svg viewBox={`0 0 ${WIDTH} 208`} className={className} fill="currentColor" aria-hidden="true">
+    <svg
+      viewBox={`0 0 ${WIDTH} 208`}
+      preserveAspectRatio={cutout ? 'none' : undefined} // sur une photo basse, les dents raccourcissent
+      className={className}
+      fill="currentColor"
+      aria-hidden="true"
+    >
       {/* Le cadre déborde du dessin pour ne laisser aucun filet de photo sur les bords */}
       <path d={cutout ? `M-2 -20H${WIDTH + 2}V212H-2Z${path(-20)}` : path()} fillRule="evenodd" />
     </svg>

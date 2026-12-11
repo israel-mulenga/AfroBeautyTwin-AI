@@ -18,19 +18,31 @@ const PORTRAITS: Record<HairType, { src: string; hairstyle: string }> = {
   '4C': { src: portrait4C, hairstyle: 'fines nattes en zigzag et grand volume afro jusqu’aux épaules' },
 }
 
-/** Portrait de l'accueil, découpé en dents de peigne, coiffé selon la mèche choisie. */
-export default function HairPortrait({ hair, className }: { hair: HairType | null; className?: string }) {
+type Props = {
+  /** Sans mèche choisie, le portrait porte la coiffure 4C. */
+  hair: HairType | null
+  /** Cadré sur le visage et sans dents de peigne, pour les bandeaux du téléphone. */
+  compact?: boolean
+  /** Couleur de ce qui se trouve derrière les dents du peigne. */
+  behind?: 'text-white' | 'text-indigo'
+  className?: string
+}
+
+/** Portrait découpé en dents de peigne, coiffé selon la mèche choisie. */
+export default function HairPortrait({ hair, compact, behind = 'text-white', className }: Props) {
   const worn = hair ?? '4C'
   // Les autres coiffures se chargent après la première, pour ne pas retarder l'affichage
   const [ready, setReady] = useState(false)
+  const types = compact ? [worn] : HAIR_TYPES.filter((type) => ready || type === worn)
 
   return (
     <div className={`relative overflow-hidden ${className ?? ''}`}>
-      {HAIR_TYPES.filter((type) => ready || type === worn).map((type) => {
+      {types.map((type) => {
         const shown = type === worn
         return (
           <img
-            key={type}
+            key={compact ? 'visage' : type}
+            loading="lazy" // rien à charger quand la taille de l'écran masque le portrait
             src={PORTRAITS[type].src}
             width={924}
             height={1710}
@@ -41,11 +53,16 @@ export default function HairPortrait({ hair, className }: { hair: HairType | nul
             // La nouvelle coiffure apparaît par-dessus l'ancienne, qui reste en place jusqu'à la fin
             className={`absolute inset-0 size-full object-cover object-[45%_0%] transition-opacity motion-reduce:transition-none ${
               shown ? 'z-1 opacity-100 duration-300' : 'opacity-0 delay-300 duration-0'
-            }`}
+            } ${compact ? 'origin-[45%_10%] scale-[1.45]' : ''}`}
           />
         )
       })}
-      <CombEdge cutout className="absolute inset-x-0 -bottom-px z-2 w-full text-white" />
+      {!compact && (
+        <CombEdge
+          cutout
+          className={`absolute inset-x-0 -bottom-px z-2 aspect-[576/208] max-h-[30%] w-full ${behind}`}
+        />
+      )}
     </div>
   )
 }

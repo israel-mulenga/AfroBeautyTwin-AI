@@ -1,15 +1,13 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 import CodeField, { CODE_LENGTH } from '../components/CodeField'
-import CombEdge from '../components/CombEdge'
 import Field from '../components/Field'
+import HairPortrait from '../components/HairPortrait'
 import Shelf from '../components/Shelf'
 import Split from '../components/Split'
-import TwinPortrait from '../components/TwinPortrait'
 import { SIMULATED, logIn, register } from '../lib/api'
 import { ApiError, type Session } from '../lib/contract'
 import { openSession, useProfile } from '../lib/profileStore'
-import { HAIR_TYPES } from '../lib/strands'
 import { SALON_DEMO_CODE } from '../mocks/server'
 
 type Mode = 'inscription' | 'connexion' | 'salon'
@@ -69,18 +67,14 @@ export default function SignIn({ mode }: { mode: Mode }) {
         label={mode === 'salon' ? 'Le rayon du salon' : 'Votre jumeau'}
         panel={
           <div className="flex h-28 items-center gap-4 overflow-hidden px-5 lg:h-full lg:flex-col lg:items-stretch lg:px-0">
-            <p className="titre max-lg:order-2 max-lg:text-lg lg:px-10 lg:pt-12 lg:text-3xl xl:px-14">{panel}</p>
+            <p className="titre max-lg:order-2 max-lg:text-lg lg:px-10 lg:pt-9 lg:text-3xl xl:px-14">{panel}</p>
             {mode === 'salon' ? (
               <Shelf categories={['soin peau', 'soin cheveux', 'huile', 'spray']} />
             ) : (
               <>
-                <TwinPortrait
-                  hair={profile.hairType ?? [...HAIR_TYPES]}
-                  className="max-lg:mt-6 max-lg:h-36 max-lg:self-start lg:mt-8 lg:min-h-0 lg:flex-1"
-                />
-                <div className="bg-white max-lg:hidden">
-                  <CombEdge className="-mt-px w-full text-indigo" />
-                </div>
+                <HairPortrait compact hair={profile.hairType} className="h-full w-24 shrink-0 lg:hidden" />
+                {/* Fond blanc : les dents du peigne débouchent sur la page */}
+                <HairPortrait hair={profile.hairType} className="mt-7 min-h-0 flex-1 bg-white max-lg:hidden" />
               </>
             )}
           </div>

@@ -1,5 +1,6 @@
 import { CURRENCY, GOAL_LABELS, ingredientLabel, parseBudget, type Profile } from '../lib/profile'
 import Facts from './Facts'
+import HairPortrait from './HairPortrait'
 import TwinPortrait from './TwinPortrait'
 
 function facts(profile: Profile): [string, string | null][] {
@@ -50,7 +51,11 @@ export default function TwinPanel({ profile, learned }: Props) {
     <>
       {/* Téléphone : bandeau compact */}
       <div className="flex h-28 items-end gap-4 overflow-hidden px-5 lg:hidden">
-        <TwinPortrait hair={profile.hairType ?? undefined} className="-mb-10 h-36 w-auto shrink-0" />
+        {profile.hairType ? (
+          <HairPortrait compact hair={profile.hairType} className="h-full w-24 shrink-0" />
+        ) : (
+          <TwinPortrait className="-mb-10 h-36 w-auto shrink-0" />
+        )}
         <p className="self-center">
           <span className="block titre text-lg">Votre jumeau</span>
           <span className="block text-sm text-indigo-clair">{summary || 'Il attend vos réponses.'}</span>
@@ -75,8 +80,17 @@ export default function TwinPanel({ profile, learned }: Props) {
             </>
           )}
         </p>
+        {/* Le dessin du logo tient la place tant que les cheveux ne sont pas connus */}
         <div className="mt-8 flex min-h-0 flex-1 items-end justify-center">
-          <TwinPortrait hair={profile.hairType ?? undefined} className="h-full max-h-[620px] w-auto" />
+          {profile.hairType ? (
+            <HairPortrait
+              hair={profile.hairType}
+              behind="text-indigo"
+              className="mb-8 aspect-[4/5] h-[calc(100%-2rem)] max-h-[620px]"
+            />
+          ) : (
+            <TwinPortrait className="h-full max-h-[620px] w-auto" />
+          )}
         </div>
       </div>
     </>
