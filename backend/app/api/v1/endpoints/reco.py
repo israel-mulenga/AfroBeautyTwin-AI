@@ -49,7 +49,7 @@ async def get_recommendations(
     products = await load_catalog_for_engine(db)
     weights = Weights(w1=w1, w2=w2, w3=w3)
 
-    recos, excluded = rank_catalog(client_twin, products, exclusions, weights, k)
+    recos, excluded = rank_catalog(client_twin, products, weights, k)
     return RecommendationsResponse(
         client_id=client_id,
         weights=RecommendationWeights(w1=w1, w2=w2, w3=w3),

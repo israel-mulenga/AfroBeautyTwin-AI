@@ -38,7 +38,7 @@ async def run_simulation(
     base_weights = Weights()
 
     before_recos, before_excluded = rank_catalog(
-        base_client, base_products, exclusions, base_weights, k
+        base_client, base_products, base_weights, k
     )
 
     # 2. Copie profonde en mémoire + application des paramètres simulés
@@ -61,7 +61,7 @@ async def run_simulation(
 
     # 3. Calcul après simulation
     after_recos, after_excluded = rank_catalog(
-        sim_client, sim_products, exclusions, sim_weights, k
+        sim_client, sim_products, sim_weights, k
     )
 
     # 4. Synthèse des changements observés

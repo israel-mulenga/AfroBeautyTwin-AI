@@ -41,22 +41,36 @@ def _first_hit(bad: str, present: set[str]) -> str | None:
     return None
 
 
-def is_eligible(client: ClientTwin, product: ProductTwin) -> tuple[bool, str | None]:
-    """Regles dures : produit a eviter, rupture de stock, ingredient exclu.
+def check_eligibility(client: ClientTwin, product: ProductTwin) -> Exclusion | None:
+    """Regles dures. Retourne l'exclusion (avec son type) ou None si le produit est eligible.
 
-    Retourne (eligible, motif d'exclusion).
+    Ordre : produit a eviter, rupture de stock, allergie declaree, ingredient appris.
+    Les allergies passent avant les ingredients appris : le motif affiche est le plus grave,
+    et ne depend pas de l'ordre alphabetique des ingredients.
     """
+    def excluded(code: str, reason: str) -> Exclusion:
+        return Exclusion(product_id=product.id, name=product.name, reason=reason, code=code)
+
     if product.id in client.excluded_product_ids:
-        return False, "produit a eviter suite a un retour precedent"
+        return excluded("avoid_product", "produit a eviter suite a un retour precedent")
     if product.stock <= 0:
-        return False, "rupture de stock"
+        return excluded("out_of_stock", "rupture de stock")
     if product.ingredients is not None:
         present = _norm(product.ingredients)
-        for bad in sorted(blocked_ingredients(client)):
-            hit = _first_hit(bad, present)
-            if hit is not None:
-                return False, f"contient {bad}" + (f" ({hit})" if hit != bad else "")
-    return True, None
+        allergies = _norm(client.allergies)
+        learned = _norm(client.disliked_ingredients) - allergies
+        for code, terms in (("allergen", allergies), ("avoid_ingredient", learned)):
+            for bad in sorted(terms):
+                hit = _first_hit(bad, present)
+                if hit is not None:
+                    return excluded(code, f"contient {bad}" + (f" ({hit})" if hit != bad else ""))
+    return None
+
+
+def is_eligible(client: ClientTwin, product: ProductTwin) -> tuple[bool, str | None]:
+    """Version simple de check_eligibility : (eligible, motif d'exclusion)."""
+    exclusion = check_eligibility(client, product)
+    return (True, None) if exclusion is None else (False, exclusion.reason)
 
 
 def _match(values: list[str], wanted: str) -> bool:
@@ -156,9 +170,9 @@ def recommend_full(
     scored: list[Recommendation] = []
     excluded: list[Exclusion] = []
     for p in products:
-        ok, why = is_eligible(client, p)
-        if not ok:
-            excluded.append(Exclusion(product_id=p.id, name=p.name, reason=why or ""))
+        exclusion = check_eligibility(client, p)
+        if exclusion is not None:
+            excluded.append(exclusion)
             continue
         scored.append(score_product(client, p, w))
     scored.sort(key=lambda r: (-r.score, r.product_id))  # departage stable par identifiant

@@ -13,6 +13,8 @@ from app.models.client_exclusion_row import ClientExclusionRow, ExclusionKind
 
 from app.shemas.event.feedback import FeedbackSubmitted
 from app.event import _snapshot_client_twin, apply
+from app.reco.feedback import FeedbackItem, NewExclusion, exclusions_from_feedback
+from app.services.mappers import load_catalog_for_engine, to_client_twin
 from app.services.orders import EntityNotFoundError
 
 
@@ -26,7 +28,8 @@ async def submit_feedback(
     comment: str | None = None,
 ) -> dict:
     """
-    Enregistre un retour client et met à jour les exclusions si irritation=True.
+    Enregistre un retour client et met à jour les exclusions si irritation=True
+    (règle du moteur : reco/feedback.py).
     Retourne le feedback créé et la liste des nouvelles exclusions ajoutées.
     """
     try:
@@ -63,59 +66,25 @@ async def submit_feedback(
 
         created_exclusions: list[dict] = []
 
-        # 3. Règles de mise à jour (§5) uniquement si irritation == True
+        # 3. Règles de mise à jour (§5) : décidées par le moteur (reco/feedback.py, fonction pure).
+        #    Ici on lui fournit l'historique de la cliente et on écrit ses décisions.
         if irritation:
-            # 3a. Exclure le produit lui-même (avoid_product)
-            await _insert_exclusion_if_new(
-                session=session,
-                client_id=client_id,
-                kind=ExclusionKind.avoid_product,
-                value=product.id,
-                source_event_id=db_event.id,
-                created_exclusions=created_exclusions,
-            )
+            # 3a. Quelles exclusions créer ? Le produit tout de suite, un ingrédient seulement
+            #     après deux produits irritants qui le partagent (et jamais un ingrédient trop répandu).
+            for exclusion in await _decide_exclusions(session, client_id, fb):
+                await _insert_exclusion_if_new(
+                    session=session,
+                    client_id=client_id,
+                    kind=ExclusionKind(exclusion.kind),
+                    value=exclusion.value,
+                    source_event_id=db_event.id,
+                    created_exclusions=created_exclusions,
+                )
 
-            # 3b. Identifier les ingrédients suspects si la liste d'ingrédients du produit est connue
-            if product.ingredients:
-                # Récupérer tous les produits bien notés (>= 4 sans irritation) par cette cliente
-                liked_product_ids = (await session.scalars(
-                    select(Feedback.product_id).where(
-                        Feedback.client_id == client_id,
-                        Feedback.rating >= 4,
-                        Feedback.irritation.is_(False),
-                    )
-                )).all()
-
-                safe_ingredients: set[str] = set()
-                if liked_product_ids:
-                    liked_products = (await session.scalars(
-                        select(ProductTwinRow).where(ProductTwinRow.id.in_(liked_product_ids))
-                    )).all()
-                    for lp in liked_products:
-                        if lp.ingredients:
-                            safe_ingredients.update(
-                                ing.strip().lower() for ing in lp.ingredients if ing.strip()
-                            )
-
-                suspect_ingredients = [
-                    ing.strip().lower()
-                    for ing in product.ingredients
-                    if ing.strip() and ing.strip().lower() not in safe_ingredients
-                ]
-
-                for ing in suspect_ingredients:
-                    await _insert_exclusion_if_new(
-                        session=session,
-                        client_id=client_id,
-                        kind=ExclusionKind.avoid_ingredient,
-                        value=ing,
-                        source_event_id=db_event.id,
-                        created_exclusions=created_exclusions,
-                    )
-
-            # 3c. Incrémenter la version du jumeau client et archiver un snapshot (§1 bis & §4)
+            # 3b. Incrémenter la version du jumeau client et archiver un snapshot (§1 bis & §4),
+            #     seulement si l'état a changé (retour répété sur un produit déjà exclu : rien à versionner)
             twin = await session.get(ClientTwinRow, client_id)
-            if twin:
+            if twin and created_exclusions:
                 twin.version += 1
                 await session.flush()
                 session.add(
@@ -142,6 +111,28 @@ async def submit_feedback(
     except Exception:
         await session.rollback()
         raise
+
+
+async def _decide_exclusions(
+    session: AsyncSession, client_id: UUID, current: Feedback
+) -> list[NewExclusion]:
+    """Demande au moteur quelles exclusions créer, à partir de l'historique des retours de la cliente."""
+    twin_row = await session.get(ClientTwinRow, client_id)
+    exclusion_rows = (await session.scalars(
+        select(ClientExclusionRow).where(ClientExclusionRow.client_id == client_id)
+    )).all()
+    previous = (await session.scalars(
+        select(Feedback)
+        .where(Feedback.client_id == client_id, Feedback.id != current.id)
+        .order_by(Feedback.id)
+    )).all()
+    catalog = {p.id: p for p in await load_catalog_for_engine(session)}
+    return exclusions_from_feedback(
+        FeedbackItem(current.product_id, current.rating, current.irritation),
+        [FeedbackItem(f.product_id, f.rating, f.irritation) for f in previous],
+        catalog,
+        client=to_client_twin(twin_row, exclusion_rows) if twin_row else None,
+    )
 
 
 async def _insert_exclusion_if_new(

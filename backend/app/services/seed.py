@@ -47,7 +47,7 @@ DEMO_CLIENTS = {
 
 
 async def seed_demo_data() -> None:
-    catalog_path = Path(__file__).resolve().parents[2] / "data" / "catalog_sample.json"
+    catalog_path = Path(__file__).resolve().parents[2] / "data" / "catalog.json"
     catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
 
     async with AsyncSessionLocal() as session:
