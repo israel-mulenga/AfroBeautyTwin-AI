@@ -1,4 +1,4 @@
-.PHONY: up down logs seed demo-reset reset-db test
+.PHONY: up down logs seed demo-reset reset-db test migrate
 
 # Lance la base et l'API (migrations et donnees de demonstration incluses).
 up:
@@ -11,10 +11,6 @@ down:
 logs:
 	docker compose logs -f api
 
-# Recharge les donnees de demonstration (sans rien supprimer).
-seed:
-	docker compose exec api python -m app.services.seed
-
 # Remet la base a l'etat de depart (Aicha et Mireille, catalogue, stocks) en quelques secondes.
 demo-reset:
 	docker compose exec api python -m app.services.demo_reset
@@ -25,3 +21,10 @@ reset-db:
 
 test:
 	cd backend && python -m pytest -q
+
+migrate:
+	docker compose up -d --wait db
+	docker compose run --rm --no-deps api python -m alembic upgrade head
+
+seed: migrate
+	docker compose run --rm --no-deps api python -m app.services.seed
