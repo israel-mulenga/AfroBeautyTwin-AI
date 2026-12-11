@@ -13,6 +13,8 @@ Israel (DevOps / chef de projet) · Glan (backend) · Jiresse (IA) · Caleb (fro
 ## Lancer
 ```bash
 make up          # cree .env au premier lancement, puis base + API
+make test        # tests du moteur de recommandation (sans base de donnees)
+make eval        # evaluation chiffree du top-3 contre deux baselines (docs/EVALUATION.md)
 ```
 - API et documentation : http://localhost:8000/docs
 - Au demarrage, le conteneur applique les migrations et charge les donnees de demonstration (Aicha, Mireille, catalogue).
@@ -27,8 +29,13 @@ make up          # cree .env au premier lancement, puis base + API
 frontend/ (React)  ->  backend/app (FastAPI)  ->  PostgreSQL
                           └─ backend/app/reco   moteur R = w1*M + w2*E + w3*U
 ```
-- Eligibilite : exclut ruptures et ingredients a eviter.
+- Eligibilite : exclut ruptures, produits a eviter (apres un retour) et ingredients a eviter ;
+  une allergie au « parfum » couvre aussi linalool, limonene, geraniol, etc.
+- Explications : 2 a 3 raisons par produit, les plus lourdes dans le score, toujours conformes au profil et a la fiche.
 - Information inconnue : signalee (« non verifiee »), jamais lue comme « sans risque ».
+- Retour client : une irritation exclut le produit tout de suite ; un ingredient n'est exclu qu'apres
+  deux produits irritants qui le partagent (une irritation n'est pas la preuve d'une cause).
+- Poids w1, w2, w3 : >= 0, normalises par le moteur (somme = 1) ; le classement est deterministe.
 - Plan de travail et criteres de validation : [docs/TASKS.md](docs/TASKS.md).
 - Conception des jumeaux et des evenements : [docs/DESIGN_TWINS.md](docs/DESIGN_TWINS.md).
 
@@ -36,8 +43,19 @@ frontend/ (React)  ->  backend/app (FastAPI)  ->  PostgreSQL
 | Outil | Usage |
 |---|---|
 | Claude (Anthropic) | Planification, squelette du depot, moteur de recommandation v1, tests |
+| Claude (Anthropic), pour le bloc IA (Jiresse) | Catalogue et profils synthetiques (`backend/data/`), exclusion des produits a eviter, 2-3 raisons par recommandation, regle de mise a jour apres un retour, module d'evaluation, tests ; relus et valides par l'equipe |
 
-A completer par chaque membre au fil du projet.
+A completer par chaque membre au fil du projet. Chaque membre doit pouvoir expliquer le code qu'il presente (art. 7).
+
+## Evaluation (tache J7)
+Protocole, resultats et limites : [docs/EVALUATION.md](docs/EVALUATION.md), regenere par `make eval`.
+15 profils synthetiques x 3 produits proposes, compares a deux baselines (aleatoire, populaires) limitees aux produits en stock.
+Le moteur ne propose aucun produit dangereux ni indisponible (0 sur 45, contre 6 a 7 pour les baselines).
+Donnees synthetiques : ces chiffres valident le comportement du moteur, pas un benefice reel pour de vraies clientes.
+
+## Limites
+Donnees entierement synthetiques ; aucun diagnostic ni traitement ; les poids de M, E, U sont des choix d'expert
+non calibres sur des donnees reelles ; l'adequation « stricte » de l'evaluation recoupe en partie le terme M.
 
 ## Licences
 Voir [LICENSES.md](LICENSES.md).

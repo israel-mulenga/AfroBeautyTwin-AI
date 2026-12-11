@@ -1,4 +1,4 @@
-.PHONY: up down logs seed demo-reset reset-db test migrate
+.PHONY: up down logs seed demo-reset reset-db test migrate eval
 
 # Lance la base et l'API (migrations et donnees de demonstration incluses).
 up:
@@ -21,6 +21,9 @@ reset-db:
 
 test:
 	cd backend && python -m pytest -q
+
+eval:
+	cd backend && python -m app.reco.evaluation --write
 
 migrate:
 	docker compose up -d --wait db
