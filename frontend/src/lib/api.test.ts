@@ -45,10 +45,11 @@ describe('soins recommandés', () => {
       const { motive, detail } = toExcluded({ product_id: 'p', name: 'p', reason, code }, profile)
       return [motive, detail]
     }
-    expect(because('contient butyrospermum parkii')).toEqual(['suspect', 'karité'])
-    expect(because('contient ricinus communis', 'allergen')).toEqual(['évité', 'ricin'])
+    expect(because('Contient butyrospermum parkii')).toEqual(['suspect', 'karité'])
+    expect(because('Contient ricinus communis', 'allergen')).toEqual(['évité', 'ricin'])
+    expect(because('Contient parfum (linalool)')).toEqual(['évité', 'parfum (linalool)'])
+    expect(because('Contient parfum (aroma)')).toEqual(['évité', 'parfum'])
     expect(because('contient parfum (linalool)')).toEqual(['évité', 'parfum (linalool)'])
-    expect(because('contient parfum (aroma)')).toEqual(['évité', 'parfum'])
   })
 })
 

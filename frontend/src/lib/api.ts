@@ -230,8 +230,8 @@ export type ExcludedProduct = {
   detail: string | null
 }
 
-/** « contient parfum (linalool) » : l'ingrédient évité, puis celui trouvé sur l'étiquette. */
-const CONTAINS = /^contient (.+?)(?: \((.+)\))?$/
+/** « Contient parfum (linalool) » : l'ingrédient évité, puis celui trouvé sur l'étiquette. Majuscule ou non. */
+const CONTAINS = /^contient (.+?)(?: \((.+)\))?$/i
 
 /** Le moteur décide ; on retrouve seulement si l'ingrédient vient du questionnaire ou d'un avis. */
 export function toExcluded({ product_id, name, reason, code }: ApiRanking['excluded'][number], profile: Profile): ExcludedProduct {
