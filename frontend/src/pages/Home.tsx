@@ -29,23 +29,23 @@ export default function Home() {
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(400px,40%)]">
         <div className="flex min-w-0 flex-col lg:min-h-[calc(100svh-var(--nav))]">
           <main className="flex flex-1 flex-col justify-center px-5 pt-8 pb-12 sm:px-8 lg:px-14 lg:pb-4">
-            <h1 className="max-w-[11ch] text-[clamp(2.75rem,min(6vw,9svh),5.5rem)] leading-[1.02]">
-              Vos cheveux ont leur mot à dire.
+            <h1 className="max-w-[13ch] text-[clamp(2.75rem,min(6vw,9svh),5.5rem)] leading-[1.02]">
+              Vos cheveux naturels ont leur mot à dire.
             </h1>
             <p className="mt-5 max-w-[50ch] text-lg">
-              Votre jumeau numérique retient comment sont vos cheveux et votre peau, compare les soins
-              pour vous et dit clairement ce qu’il ne sait pas.
+              Décrivez vos cheveux et votre peau. Votre jumeau numérique compare les soins pour vous,
+              explique ses choix et vous prévient quand une information manque.
             </p>
 
             {choosing && (
               <fieldset className="mt-7 max-w-[620px]">
-                <legend className="font-bold">Touchez la mèche qui ressemble à la vôtre</legend>
+                <legend className="font-bold">Quel dessin ressemble à votre chevelure ?</legend>
                 <div className="planche mt-3 grid-cols-6">
                   {HAIR_TYPES.map((type) => (
                     <label key={type} className="case gap-1.5 px-1 py-2.5" title={HAIR_DETAILS[type]}>
                       <input
                         type="radio"
-                        name="meche"
+                        name="type-cheveux"
                         className="sr-only"
                         aria-label={`${type}, ${HAIR_DETAILS[type].toLowerCase()}`}
                         checked={hair === type}
@@ -62,9 +62,8 @@ export default function Home() {
               </fieldset>
             )}
 
-            <div className={`${choosing ? 'mt-4' : 'mt-7'} flex flex-wrap items-center gap-x-7 gap-y-3`}>
+            <div className={choosing ? 'mt-4' : 'mt-7'}>
               <StartLink className="max-sm:w-full" />
-              {choosing && <p className="text-indigo-doux">Environ deux minutes, sans photo.</p>}
             </div>
           </main>
           <div className="max-lg:hidden">

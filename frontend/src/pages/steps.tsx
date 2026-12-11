@@ -63,8 +63,8 @@ export function HairStep({ profile, errors }: StepProps) {
   return (
     <>
       <Board
-        legend="Quelle mèche ressemble à la vôtre ?"
-        hint="Regardez une mèche propre et sans produit."
+        legend="Quel dessin ressemble à votre chevelure ?"
+        hint="Regardez vos cheveux propres, sans produit ni coiffure."
         options={hairOptions}
         selected={profile.hairType ? [profile.hairType] : []}
         onToggle={(hairType) => updateProfile({ hairType })}
@@ -73,7 +73,7 @@ export function HairStep({ profile, errors }: StepProps) {
       />
       <Board
         legend="Comment réagissent-ils à l’eau ?"
-        hint="C’est la porosité. Laissez tomber quelques gouttes sur une mèche sèche pour voir."
+        hint="C’est la porosité. Laissez tomber quelques gouttes d’eau sur vos cheveux secs pour voir."
         options={porosityOptions}
         selected={profile.porosity ? [profile.porosity] : []}
         onToggle={(porosity) => updateProfile({ porosity })}

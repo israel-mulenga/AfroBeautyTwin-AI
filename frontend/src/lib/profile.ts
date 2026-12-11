@@ -184,7 +184,7 @@ export type Errors = Partial<Record<keyof Profile, string>>
 export function stepErrors(step: StepSlug, profile: Profile): Errors {
   const errors: Errors = {}
   if (step === 'cheveux') {
-    if (!profile.hairType) errors.hairType = 'Choisissez la mèche qui ressemble le plus à la vôtre.'
+    if (!profile.hairType) errors.hairType = 'Choisissez le dessin qui ressemble le plus à votre chevelure.'
     if (!profile.porosity) errors.porosity = 'Choisissez comment vos cheveux réagissent à l’eau.'
   }
   if (step === 'peau' && profile.sensitiveSkin === null) {
