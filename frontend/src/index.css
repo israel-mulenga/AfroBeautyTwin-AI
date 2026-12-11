@@ -310,6 +310,10 @@
     animation: pousse 0.8s ease-out;
   }
 
+  .histoire-meche {
+    animation: descente 1s ease-out;
+  }
+
   /* Planche de choix */
   .planche {
     display: grid;
@@ -414,6 +418,15 @@
   }
   to {
     clip-path: var(--fin);
+  }
+}
+
+@keyframes descente {
+  from {
+    clip-path: inset(0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
   }
 }
 

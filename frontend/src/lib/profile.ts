@@ -76,11 +76,21 @@ export const ingredientLabel = (id: string) =>
 export const ingredientTerms = (item: string) =>
   KNOWN_INGREDIENTS.find((i) => i.id === item)?.terms ?? [item]
 
-/** « ricinus communis » → « ricin (ricinus communis) » : le nom courant, puis celui de l'étiquette. */
-export function inciLabel(inci: string): string {
-  if (inci === 'aqua') return 'eau (aqua)'
+/** Retrouve le nom à l'écran d'un terme envoyé au moteur : « fragrance » → « Parfum ». */
+export const termLabel = (term: string) =>
+  ingredientLabel(KNOWN_INGREDIENTS.find(({ terms }) => terms.includes(term))?.id ?? term)
+
+/** Nom courant d'un ingrédient écrit comme sur l'étiquette : « ricinus communis » → « ricin ». */
+export function inciName(inci: string): string {
+  if (inci === 'aqua') return 'eau'
   const known = KNOWN_INGREDIENTS.find(({ terms }) => terms.some((term) => inci.includes(term)))
-  return known ? `${known.label.toLowerCase()} (${inci})` : inci
+  return known?.label.toLowerCase() ?? inci
+}
+
+/** Nom courant, puis celui de l'étiquette : « ricin (ricinus communis) ». */
+export function inciLabel(inci: string): string {
+  const name = inciName(inci)
+  return name === inci ? inci : `${name} (${inci})`
 }
 
 /** null = champ vide (pas de limite), NaN = saisie invalide. */

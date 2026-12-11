@@ -56,6 +56,12 @@ export function straightStrand(type: HairType, x: number, top: number, length: n
   return trace(type, length, (along, side) => [x + side, top + along])
 }
 
+/** Morceau de mèche verticale qui se répète sans raccord, pour une mèche de hauteur inconnue. */
+export function strandTile(type: HairType, x: number): { path: string; height: number } {
+  const { pitch } = PATTERNS[type]
+  return { path: straightStrand(type, x, -pitch, 3 * pitch), height: pitch }
+}
+
 /** Mèche posée sur une ellipse, pour suivre l'arrondi de la tête. */
 export function curvedStrand(
   type: HairType,

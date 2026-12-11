@@ -201,8 +201,8 @@ function Thanks({ product, feedback, twin }: ThanksProps) {
         <Link to="/soins" className="bouton max-sm:w-full">
           {irritation ? 'Voir mes nouveaux soins' : 'Voir mes soins'}
         </Link>
-        <Link to="/achats" className="lien">
-          Mes achats
+        <Link to="/jumeau" className="lien">
+          Voir l’histoire de mon jumeau
         </Link>
       </div>
     </div>

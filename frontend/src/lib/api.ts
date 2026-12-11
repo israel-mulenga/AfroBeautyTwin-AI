@@ -10,6 +10,7 @@ import {
   type Weights,
 } from './contract'
 import { withAccents } from './french'
+import type { TwinView } from './history'
 import {
   inciLabel,
   ingredientLabel,
@@ -19,6 +20,7 @@ import {
   type Profile,
 } from './profile'
 import { listPurchases } from './purchases'
+import { notifyTwinChange } from './twinChanges'
 
 export type Selection = {
   best: { recommendation: Recommendation; product: Product }[]
@@ -65,6 +67,7 @@ export async function saveTwin(clientId: string | null, profile: Profile): Promi
   if (clientId) {
     try {
       await request('PUT', `/clients/${clientId}/profile`, { body })
+      notifyTwinChange()
       return clientId
     } catch (error) {
       // Base remise à zéro : le jumeau n'existe plus, on le recrée
@@ -75,20 +78,29 @@ export async function saveTwin(clientId: string | null, profile: Profile): Promi
   return created.client_id
 }
 
-export const placeOrder = (clientId: string, productId: string) =>
-  request<Order>('POST', '/orders', {
+export async function placeOrder(clientId: string, productId: string) {
+  await request<Order>('POST', '/orders', {
     body: { client_id: clientId, items: [{ product_id: productId, qty: 1 }] },
   })
+  notifyTwinChange()
+}
 
-export const sendFeedback = (clientId: string, feedback: Feedback) =>
-  request<Feedback>('POST', '/feedback', { body: { client_id: clientId, ...feedback } })
+export async function sendFeedback(clientId: string, feedback: Feedback) {
+  await request<Feedback>('POST', '/feedback', { body: { client_id: clientId, ...feedback } })
+  notifyTwinChange()
+}
 
 const fetchProducts = (signal: AbortSignal) => request<Product[]>('GET', '/products', { signal })
 const fetchTwin = (clientId: string, signal: AbortSignal) =>
   request<ClientTwinState>('GET', `/twins/client/${clientId}`, { signal })
 
-export async function fetchPurchases(clientId: string, signal: AbortSignal) {
+export async function fetchTwinView(clientId: string, signal: AbortSignal): Promise<TwinView> {
   const [products, twin] = await Promise.all([fetchProducts(signal), fetchTwin(clientId, signal)])
+  return { products, twin }
+}
+
+export async function fetchPurchases(clientId: string, signal: AbortSignal) {
+  const { products, twin } = await fetchTwinView(clientId, signal)
   return { twin, purchases: listPurchases(products, twin) }
 }
 
@@ -155,7 +167,7 @@ export async function fetchSelection(
   profile: Profile,
   signal: AbortSignal,
 ): Promise<Selection> {
-  const [products, twin] = await Promise.all([fetchProducts(signal), fetchTwin(clientId, signal)])
+  const { products, twin } = await fetchTwinView(clientId, signal)
   // On demande tout le classement : un produit absent a donc été écarté par le moteur
   const query = new URLSearchParams({
     w1: String(WEIGHTS.w1),
