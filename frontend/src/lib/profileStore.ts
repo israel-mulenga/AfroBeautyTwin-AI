@@ -51,6 +51,12 @@ export function openTwin(clientId: string, name: string, profile: Profile) {
   writeStored(DEVICE_KEY, [clientId, ...deviceTwins().filter((id) => id !== clientId)].slice(0, DEVICE_COUNT))
 }
 
+/**
+ * Ferme le jumeau ouvert dans cet onglet, avec les réponses en cours. Il reste proposé dans « Retrouver mon
+ * jumeau » sur cet appareil : sans comptes dans l'API, rien d'autre ne le protège.
+ */
+export const closeTwin = () => set(initial)
+
 /** Le jumeau n'existe plus dans l'API, par exemple après une remise à zéro de la base. */
 export function forgetTwin(clientId: string) {
   writeStored(DEVICE_KEY, deviceTwins().filter((id) => id !== clientId))
