@@ -35,16 +35,12 @@ export default function RankingChange({ products, before, after, failed }: Props
       {!failed && current.length > 0 && (
         <p className="titre lg:hidden">{after ? 'Après ce changement' : 'Votre classement aujourd’hui'}</p>
       )}
-      <ol className="mt-1 min-h-[calc(1.55em*3)] lg:hidden">
-        {current.map(({ product_id, name }, i) => (
-          <li key={product_id} className="flex justify-between gap-x-4">
-            <span className="truncate">
-              {i + 1}. {withAccents(name)}
-            </span>
-            <Moved movement={movement(product_id, i + 1, before)} />
-          </li>
-        ))}
-      </ol>
+      {/* Les noms vont à la ligne. Les plus longs du catalogue, invisibles, fixent la hauteur du bandeau :
+          elle ne change pas pendant les réglages, et rien ne glisse sous le doigt */}
+      <div className="mt-1 grid lg:hidden">
+        <PhoneRanking items={longestNames(products, Math.max(3, rows))} hidden />
+        <PhoneRanking items={current} before={before} />
+      </div>
 
       {/* Grand écran */}
       <div className="mt-4 grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_44px_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-x-3 max-lg:hidden 2xl:grid-cols-[minmax(0,1fr)_72px_minmax(0,1fr)]">
@@ -61,6 +57,36 @@ export default function RankingChange({ products, before, after, failed }: Props
         {gone.length > 0 && `Plus proposé : ${gone.map(({ name }) => withAccents(name)).join(', ')}.`}
       </p>
     </div>
+  )
+}
+
+type Named = Pick<Recommendation, 'product_id' | 'name'>
+
+/** Les noms du catalogue qui prennent le plus de place. */
+function longestNames(products: Product[], count: number): Named[] {
+  return products
+    .map(({ id, name }) => ({ product_id: id, name }))
+    .toSorted((a, b) => b.name.length - a.name.length)
+    .slice(0, count)
+}
+
+type PhoneRankingProps = { items: Named[]; before?: Recommendation[]; hidden?: boolean }
+
+function PhoneRanking({ items, before = [], hidden = false }: PhoneRankingProps) {
+  return (
+    <ol className={`leading-snug [grid-area:1/1] max-sm:text-sm ${hidden ? 'invisible' : ''}`} aria-hidden={hidden || undefined}>
+      {items.map(({ product_id, name }, i) => (
+        // Un nom sur deux lignes reprend sous son début, pas sous le numéro
+        <li key={product_id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-x-1.5">
+          <span>{i + 1}.</span>
+          <span>{withAccents(name)}</span>
+          <span className="ml-2.5">
+            {/* La copie invisible réserve aussi la place du plus long repère */}
+            <Moved movement={hidden ? { direction: 'monte', text: `était ${items.length}e` } : movement(product_id, i + 1, before)} />
+          </span>
+        </li>
+      ))}
+    </ol>
   )
 }
 
