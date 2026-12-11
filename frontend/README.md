@@ -14,7 +14,7 @@ npm test         # profil, fiche d'article, traduction des réponses de l'API, h
 
 Toutes les données viennent de l'API (`backend/`) : produits, ingrédients, jumeaux, recommandations, commandes, avis et stock. Le frontend n'a ni catalogue, ni moteur, ni réponse simulée : sans l'API, les pages affichent une erreur et un bouton « Réessayer ».
 
-Depuis la racine du dépôt : `make up` lance la base et l'API, `make demo-reset` remet Aïcha, Mireille, le catalogue et les stocks à leur état de départ.
+Depuis la racine du dépôt : `make up` lance la base, l'API et le site construit (service `web`, http://localhost:5173), `make demo-reset` remet Aïcha, Mireille, le catalogue et les stocks à leur état de départ.
 
 Le serveur de dev envoie `/api` vers `http://127.0.0.1:8000`. Pour viser une autre adresse : `API_PROXY=http://... npm run dev`. Pour un site construit avec `npm run build`, l'adresse de l'API se donne dans `VITE_API_URL` (`/api` par défaut).
 
