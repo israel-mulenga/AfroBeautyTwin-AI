@@ -1,27 +1,35 @@
-import ProductFigure from '../components/ProductFigure'
-import StartLink from '../components/StartLink'
+import creme from '../assets/produits/creme-karite.webp'
+import gel from '../assets/produits/gel-tubes.webp'
+import masque from '../assets/produits/masque-pot.webp'
 import { WEIGHTS } from '../lib/api'
 
-// Réponses réelles du moteur pour Aïcha, le profil de démonstration
+// Réponses réelles du moteur pour Aïcha, le profil de démonstration. Photos libres de Wikimedia Commons :
+// leurs licences demandent de citer l'auteur, ici au survol (sources dans le README).
 const VERDICTS = [
   {
     verdict: 'Proposé',
     color: 'text-aloe',
-    category: 'soin cheveux',
+    photo: creme,
+    alt: 'Pot ouvert de beurre de karité',
+    credit: 'Photo : Adoscam, CC BY-SA 4.0, retouchée',
     name: 'Crème hydratante karité',
     reason: 'Adaptée aux cheveux 4B, sans parfum, niveau de preuve 2 sur 3.',
   },
   {
     verdict: 'Écarté',
     color: 'text-bissap',
-    category: 'coiffant',
+    photo: gel,
+    alt: 'Deux tubes noirs sans étiquette',
+    credit: 'Photo : geehairimages, CC BY 2.0, retouchée',
     name: 'Gel définition boucles',
     reason: 'Il contient du parfum, justement ce qu’Aïcha évite.',
   },
   {
     verdict: 'À vérifier',
     color: 'text-indigo',
-    category: 'masque',
+    photo: masque,
+    alt: 'Petit pot ouvert, sans étiquette, tenu dans une main',
+    credit: 'Photo : Shixart1985, CC BY 2.0, retouchée',
     name: 'Masque protéiné',
     reason: 'Sa liste d’ingrédients est inconnue. Le jumeau le dit, il ne suppose pas que tout va bien.',
   },
@@ -55,15 +63,22 @@ export default function HowItWorks() {
           Prenons Aïcha&nbsp;: cheveux 4B, peau sensible, jamais de parfum. Voici ce que son jumeau lui
           répond.
         </p>
-        <ul className="mt-12 grid max-w-[1240px] gap-y-10 md:grid-cols-3">
-          {VERDICTS.map(({ verdict, color, category, name, reason }) => (
+        <ul className="mt-10 grid max-w-[1240px] gap-x-8 gap-y-8 md:grid-cols-3">
+          {VERDICTS.map(({ verdict, color, photo, alt, credit, name, reason }) => (
             <li
               key={verdict}
-              className="grid grid-cols-[88px_minmax(0,1fr)] gap-x-5 border-trait md:block md:border-l md:px-8 md:first:border-l-0 md:first:pl-0"
+              className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-x-5 md:block"
             >
-              <ProductFigure category={category} className="w-full md:-ml-5 md:w-36" />
+              <img
+                src={photo}
+                alt={alt}
+                title={credit}
+                width={960}
+                height={720}
+                className="aspect-square w-full rounded-lg object-cover md:aspect-[4/3]"
+              />
               <div>
-                <p className={`titre text-3xl md:mt-6 ${color}`}>{verdict}</p>
+                <p className={`titre text-3xl md:mt-5 ${color}`}>{verdict}</p>
                 <h2 className="mt-2 font-sans text-base font-bold">{name}</h2>
                 <p className="mt-1 max-w-[34ch]">{reason}</p>
               </div>
@@ -91,11 +106,7 @@ export default function HowItWorks() {
             ))}
           </dl>
         </section>
-
-        <StartLink className="mt-14 max-sm:w-full" />
       </main>
-      <div className="border-t border-trait">
-        </div>
     </>
   )
 }

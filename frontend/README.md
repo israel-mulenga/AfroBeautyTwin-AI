@@ -77,6 +77,16 @@ L'écran reprend le logo : la personne répond à gauche, son jumeau se construi
 - Le reste du visage, la tenue et le décor viennent de la photo.
 - Les six ont reçu la même retouche de couleur : voile gris retiré, peau ramenée à un brun chaud sans être éclaircie. Les traits ne sont pas modifiés.
 
+## Photos de produits
+
+`src/assets/produits/` : les trois photos de « Comment ça marche ». Ce sont de vrais produits sans marque, choisis pour illustrer un catalogue fictif. L'auteur s'affiche au survol de chaque photo : leurs licences demandent de le citer.
+
+| Fichier | Source (Wikimedia Commons) | Auteur | Licence | Retouche |
+|---|---|---|---|---|
+| `creme-karite.webp` | [Mélange du Beurre de karité et huiles essentielles](https://commons.wikimedia.org/wiki/File:M%C3%A9lange_du_Beurre_de_karit%C3%A9_et_huiles_essentielles_dans_une_boite_pour_massage_02.jpg) | Adoscam | CC BY-SA 4.0 (l'image retouchée garde cette licence) | Recadrée, éclaircie |
+| `gel-tubes.webp` | [Moisturiser and Hair Conditioner](https://commons.wikimedia.org/wiki/File:Moisturiser_and_Hair_Conditioner.jpg) | geehairimages | CC BY 2.0 | Recadrée |
+| `masque-pot.webp` | [Person holding an open jar of natural skincare product](https://commons.wikimedia.org/wiki/File:Person_holding_an_open_jar_of_natural_skincare_product_in_a_cozy_setting_during_daylight.jpg) | Shixart1985 | CC BY 2.0 | Recadrée |
+
 ## Logo
 
 Un peigne afro dont le manche est formé de deux visages : la personne et son jumeau numérique.
