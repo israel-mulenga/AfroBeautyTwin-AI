@@ -1,8 +1,7 @@
-import { useState } from 'react'
 import { WEIGHTS } from '../lib/api'
 import type { Product, Recommendation } from '../lib/contract'
 import { formatReason, withAccents } from '../lib/french'
-import { CURRENCY, ingredientLabel } from '../lib/profile'
+import { CURRENCY, formatPrice, ingredientLabel } from '../lib/profile'
 import Evidence from './Evidence'
 import OrderButton from './OrderButton'
 import ProductFigure from './ProductFigure'
@@ -21,8 +20,7 @@ type Props = {
 const percent = (value: number) => `${Math.round(value * 100)} %`
 
 export default function RankedProduct({ rank, product, recommendation, avoid, budget, clientId }: Props) {
-  const [ordered, setOrdered] = useState(0)
-  const stock = product.stock - ordered
+  const { stock } = product
   const { score, m, e, u, reasons, warnings } = recommendation
   const criteria = [
     ['Accord avec votre profil', percent(m), WEIGHTS.w1],
@@ -52,7 +50,7 @@ export default function RankedProduct({ rank, product, recommendation, avoid, bu
             {withAccents(product.name)}
           </h2>
           <p className="text-xl font-bold whitespace-nowrap">
-            {product.price.toLocaleString('fr-FR', { minimumFractionDigits: 2 })}&nbsp;{CURRENCY}
+            {formatPrice(product.price)}
           </p>
         </div>
         <p className="mt-1 text-indigo-doux">
@@ -87,12 +85,7 @@ export default function RankedProduct({ rank, product, recommendation, avoid, bu
             <Evidence level={product.evidence} />
             <span>{stock > 5 || stock === 0 ? `${stock} en stock` : `Plus que ${stock} en stock`}</span>
           </div>
-          <OrderButton
-            clientId={clientId}
-            productId={product.id}
-            productName={withAccents(product.name)}
-            onOrdered={() => setOrdered(1)}
-          />
+          <OrderButton clientId={clientId} productId={product.id} productName={withAccents(product.name)} />
         </div>
 
         <details className="mt-2">

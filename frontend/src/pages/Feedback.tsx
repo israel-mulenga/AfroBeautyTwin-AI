@@ -46,14 +46,14 @@ function FeedbackScreen({ clientId, productId }: { clientId: string; productId?:
     <>
       <title>Mon avis | AfroBeautyTwin</title>
       <Loader load={load} waiting="Nous cherchons votre achat…" failure="Votre achat n’a pas pu être chargé.">
-        {({ purchases, twin }, reload) => {
+        {({ purchases, twin }) => {
           const purchase = purchases.find(({ product }) => product.id === productId)
           if (!purchase) return <Navigate to="/achats" replace />
           const { product, feedback } = purchase
           return feedback ? (
             <Thanks product={product} feedback={feedback} twin={twin} />
           ) : (
-            <FeedbackForm clientId={clientId} product={product} onSent={reload} />
+            <FeedbackForm clientId={clientId} product={product} />
           )
         }}
       </Loader>
@@ -61,9 +61,7 @@ function FeedbackScreen({ clientId, productId }: { clientId: string; productId?:
   )
 }
 
-type FormProps = { clientId: string; product: Product; onSent: () => void }
-
-function FeedbackForm({ clientId, product, onSent }: FormProps) {
+function FeedbackForm({ clientId, product }: { clientId: string; product: Product }) {
   const [rating, setRating] = useState<Rating | null>(null)
   const [irritation, setIrritation] = useState<YesNo | null>(null)
   const [comment, setComment] = useState('')
@@ -86,7 +84,6 @@ function FeedbackForm({ clientId, product, onSent }: FormProps) {
         irritation: irritation === 'oui',
         comment: comment.trim() || undefined,
       })
-      onSent()
     } catch (error) {
       console.error(error)
       setSending('échec')

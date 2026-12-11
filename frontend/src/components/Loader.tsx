@@ -1,14 +1,18 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { onTwinChange } from '../lib/twinChanges'
 
 type Props<T> = {
   /** Doit rester la même fonction d'un affichage à l'autre (useCallback). */
   load: (signal: AbortSignal) => Promise<T>
   waiting: string
   failure: string
-  children: (data: T, reload: () => void) => ReactNode
+  children: (data: T) => ReactNode
 }
 
-/** Charge les données d'une page : attente, panne avec « Réessayer », puis contenu. */
+/**
+ * Charge les données d'une page : attente, panne avec « Réessayer », puis contenu. Les relit dès
+ * qu'un jumeau change, même depuis un autre onglet.
+ */
 export default function Loader<T>({ load, waiting, failure, children }: Props<T>) {
   const [data, setData] = useState<T | null>(null)
   const [failed, setFailed] = useState(false)
@@ -18,7 +22,9 @@ export default function Loader<T>({ load, waiting, failure, children }: Props<T>
     const controller = new AbortController()
     load(AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]))
       .then((loaded) => {
-        if (!controller.signal.aborted) setData(loaded)
+        if (controller.signal.aborted) return
+        setData(loaded)
+        setFailed(false)
       })
       .catch((error) => {
         if (controller.signal.aborted) return
@@ -28,7 +34,9 @@ export default function Loader<T>({ load, waiting, failure, children }: Props<T>
     return () => controller.abort()
   }, [load, attempt])
 
-  function reload() {
+  useEffect(() => onTwinChange(() => setAttempt((n) => n + 1)), [])
+
+  function retry() {
     setFailed(false)
     setAttempt((n) => n + 1)
   }
@@ -40,7 +48,7 @@ export default function Loader<T>({ load, waiting, failure, children }: Props<T>
         <p className="mt-5 text-lg">
           Le service ne répond pas. Vos réponses sont bien gardées : réessayez dans un instant.
         </p>
-        <button type="button" className="bouton mt-8 max-sm:w-full" onClick={reload}>
+        <button type="button" className="bouton mt-8 max-sm:w-full" onClick={retry}>
           Réessayer
         </button>
       </div>
@@ -55,5 +63,5 @@ export default function Loader<T>({ load, waiting, failure, children }: Props<T>
     )
   }
 
-  return children(data, reload)
+  return children(data)
 }

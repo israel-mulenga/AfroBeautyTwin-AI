@@ -7,10 +7,9 @@ type Props = {
   clientId: string
   productId: string
   productName: string
-  onOrdered: () => void
 }
 
-export default function OrderButton({ clientId, productId, productName, onOrdered }: Props) {
+export default function OrderButton({ clientId, productId, productName }: Props) {
   const [state, setState] = useState<'prêt' | 'envoi' | 'fait'>('prêt')
   const [error, setError] = useState('')
 
@@ -20,7 +19,6 @@ export default function OrderButton({ clientId, productId, productName, onOrdere
     try {
       await placeOrder(clientId, productId)
       setState('fait')
-      onOrdered()
     } catch (failure) {
       console.error(failure)
       setState('prêt')
