@@ -1,13 +1,29 @@
 import json
 from dataclasses import asdict
 from pathlib import Path
+from contextlib import asynccontextmanager
+from fastapi import Depends, FastAPI
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 
-from fastapi import FastAPI
+from app.core.database import Base, engine, get_db
 
 from .reco.engine import recommend
 from .reco.models import ClientTwin, ProductTwin, Weights
 
-app = FastAPI(title="AfroBeautyTwin-AI", version="0.1.0")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Création automatique des tables au démarrage (§10.1)
+    Base.metadata.create_all(bind=engine)
+    yield
+
+
+app = FastAPI(
+    title="AfroBeautyTwin-AI API",
+    version="0.1.0",
+    lifespan=lifespan,
+)
 
 CATALOG = Path(__file__).resolve().parent.parent / "data" / "catalog_sample.json"
 
@@ -17,8 +33,9 @@ def load_products() -> list[ProductTwin]:
 
 
 @app.get("/health")
-def health():
-    return {"status": "ok"}
+def health_check(db: Session = Depends(get_db)):
+    db.execute(text("SELECT 1"))
+    return {"status": "ok", "database": "connected"}
 
 
 @app.get("/products")
