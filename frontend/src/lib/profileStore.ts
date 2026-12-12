@@ -2,6 +2,7 @@
 // côte à côte. Rien d'autre n'est enregistré ici : le jumeau lui-même est dans l'API.
 import { useSyncExternalStore } from 'react'
 import { EMPTY_PROFILE, type Profile } from './profile'
+import { clearSession } from './session'
 import { readStored, writeStored } from './storage'
 
 type State = {
@@ -57,6 +58,7 @@ export function openTwin(clientId: string, name: string, profile: Profile) {
 /** Ferme le jumeau ouvert dans cet onglet, avec les réponses en cours. Pour le rouvrir, il faut se reconnecter. */
 export function closeTwin() {
   password = ''
+  clearSession()
   set(initial)
 }
 

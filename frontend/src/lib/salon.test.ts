@@ -8,6 +8,7 @@ const line = (id: string, stock: number, daysLeft: number | null = null): StockL
   threshold: 5,
   sold: 0,
   daysLeft,
+  supplier: null,
 })
 
 describe('ordre du tableau des stocks', () => {

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import logo from '../assets/logo/logo-horizontal.svg'
+import { salonLogOut } from '../lib/api'
 import { closeTwin, useProfile } from '../lib/profileStore'
+import { useSession } from '../lib/session'
 import { NEW_ARTICLE, SALON_PAGES } from '../lib/salon'
 
 type Page = { to: string; label: string }
@@ -40,7 +42,8 @@ export default function Navbar() {
   const { clientId } = useProfile()
   const [open, setOpen] = useState(false)
   const { pathname } = useLocation()
-  const inSalon = pathname.startsWith('/salon')
+  const inSalon = pathname.startsWith('/salon') && pathname !== '/salon/connexion'
+  const salonOpen = useSession()?.role === 'salon'
   const { pages, action } = inSalon ? SALON : clientId ? CLIENT : VISITOR
   const close = () => setOpen(false)
   const navigate = useNavigate()
@@ -94,6 +97,11 @@ export default function Navbar() {
               Se déconnecter
             </button>
           )}
+          {inSalon && salonOpen && (
+            <button type="button" className="nav-lien cursor-pointer" onClick={salonLogOut}>
+              Se déconnecter
+            </button>
+          )}
           <NavLink to={action.to} className="bouton min-h-11 px-5">
             {action.label}
           </NavLink>
@@ -124,6 +132,11 @@ export default function Navbar() {
           ))}
           {canLeave && (
             <button type="button" className="menu-lien titre cursor-pointer text-left" onClick={leave}>
+              Se déconnecter
+            </button>
+          )}
+          {inSalon && salonOpen && (
+            <button type="button" className="menu-lien titre cursor-pointer text-left" onClick={() => { close(); salonLogOut() }}>
               Se déconnecter
             </button>
           )}

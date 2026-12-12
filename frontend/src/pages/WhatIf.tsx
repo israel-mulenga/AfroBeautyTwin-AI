@@ -5,12 +5,12 @@ import Loader from '../components/Loader'
 import ProductPhoto from '../components/ProductPhoto'
 import RankingChange from '../components/RankingChange'
 import Split from '../components/Split'
-import { fetchSelection, simulate } from '../lib/api'
+import { fetchSelection, saveWeights, simulate } from '../lib/api'
 import type { Product, Recommendation, Weights } from '../lib/contract'
 import { withAccents } from '../lib/french'
 import { CURRENCY, parseBudget } from '../lib/profile'
 import { useProfile } from '../lib/profileStore'
-import { moveSlider, toSliders, toWhatIf, type Sliders, type Trial } from '../lib/whatIf'
+import { moveSlider, toSliders, toWeights, toWhatIf, type Sliders, type Trial } from '../lib/whatIf'
 
 /** Le temps de laisser un curseur s'arrêter avant d'interroger l'API. */
 const PAUSE_MS = 200
@@ -58,6 +58,7 @@ function Simulation({ clientId, products, before, today }: SimulationProps) {
   const [trial, setTrial] = useState(today)
   const [result, setResult] = useState<Recommendation[] | null>(null)
   const [failed, setFailed] = useState(false)
+  const [keeping, setKeeping] = useState<'non' | 'en cours' | 'fait' | 'échec'>('non')
   // Positions au début du geste : les deux autres curseurs gardent leur proportion tant qu'on tient celui-ci
   const held = useRef<{ key: keyof Weights; start: Sliders } | null>(null)
   const change = (patch: Partial<Trial>) => setTrial((current) => ({ ...current, ...patch }))
@@ -88,6 +89,20 @@ function Simulation({ clientId, products, before, today }: SimulationProps) {
   function slide(key: keyof Weights, value: number) {
     if (held.current?.key !== key) held.current = { key, start: trial.sliders }
     change({ sliders: moveSlider(held.current.start, key, value) })
+  }
+
+  const weightsChanged = JSON.stringify(trial.sliders) !== JSON.stringify(today.sliders)
+
+  /** Les curseurs deviennent les poids du profil : les recommandations les utilisent désormais. */
+  async function keepWeights() {
+    setKeeping('en cours')
+    try {
+      await saveWeights(clientId, toWeights(trial.sliders))
+      setKeeping('fait')
+    } catch (error) {
+      console.error(error)
+      setKeeping('échec')
+    }
   }
 
   function reset() {
@@ -151,6 +166,22 @@ function Simulation({ clientId, products, before, today }: SimulationProps) {
               ))}
             </div>
           </fieldset>
+
+          <div className="-mt-3">
+            <button
+              type="button"
+              className="lien disabled:text-indigo-doux"
+              disabled={!weightsChanged || keeping === 'en cours'}
+              onClick={keepWeights}
+            >
+              Garder ces poids pour mes recommandations
+            </button>
+            <p role="status" className="mt-1 text-sm text-indigo-doux">
+              {keeping === 'fait' && !weightsChanged && 'Ces poids sont enregistrés dans votre profil.'}
+              {keeping === 'échec' && 'Les poids n’ont pas pu être enregistrés. Réessayez dans un instant.'}
+              {keeping !== 'fait' && keeping !== 'échec' && 'Vos recommandations utilisent les poids de votre profil.'}
+            </p>
+          </div>
 
           <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-7">
             <Budget

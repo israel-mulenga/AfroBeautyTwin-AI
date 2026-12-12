@@ -9,6 +9,9 @@ import {
   isRefused,
   isTaken,
   logIn,
+  advanceOrder,
+  saveWeights,
+  salonLogIn,
   placeOrder,
   restock,
   saveTwin,
@@ -96,7 +99,7 @@ describe('profil enregistré', () => {
     expect(writes).toEqual([
       {
         method: 'POST',
-        path: '/clients',
+        path: '/auth/register',
         body: { ...captured['GET /twins/client'].twin.profile, allergies: ['parfum', 'ricin'] },
       },
     ])
@@ -105,6 +108,7 @@ describe('profil enregistré', () => {
   it('envoie l’adresse et le mot de passe avec un nouveau jumeau', async () => {
     const writes = replayApi()
     await saveTwin(null, 'Aïcha', profile, { email: 'aicha@exemple.com', password: 'karite2026' })
+    expect(writes[0].path).toBe('/auth/register')
     expect(writes[0].body).toMatchObject({ display_name: 'Aïcha', email: 'aicha@exemple.com', password: 'karite2026' })
   })
 
@@ -210,5 +214,25 @@ describe('textes du moteur', () => {
     expect(formatReason('composition non verifiee alors que vous evitez : aroma, butyrospermum parkii, parfum')).toBe(
       'Composition non vérifiée alors que vous évitez : parfum, karité',
     )
+  })
+})
+
+describe('espace salon et poids', () => {
+  it('fait avancer une commande, enregistre des poids et envoie le fournisseur choisi', async () => {
+    const writes = replayApi()
+    await advanceOrder('c1', 'prepared')
+    await saveWeights(AICHA, { w1: 0.8, w2: 0.1, w3: 0.1 })
+    await restock('p03', 10, 4)
+    expect(writes).toEqual([
+      { method: 'POST', path: '/orders/c1/status', body: { status: 'prepared' } },
+      { method: 'PUT', path: `/clients/${AICHA}/profile`, body: { weights: { w1: 0.8, w2: 0.1, w3: 0.1 } } },
+      { method: 'POST', path: '/stock/restock', body: { product_id: 'p03', qty: 10, supplier_id: 4 } },
+    ])
+  })
+
+  it('refuse un compte de cliente à la connexion du salon', async () => {
+    replayApi()
+    const refused = await salonLogIn({ email: 'aicha@exemple.com', password: 'karite2026' }).catch((error) => error)
+    expect(isRefused(refused)).toBe(true)
   })
 })

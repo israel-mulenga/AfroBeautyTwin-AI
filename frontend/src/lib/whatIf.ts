@@ -13,7 +13,7 @@ export const toSliders = ({ w1, w2, w3 }: Weights): Sliders => ({
   w3: Math.round(w3 * 100),
 })
 
-const toWeights = ({ w1, w2, w3 }: Sliders): Weights => ({ w1: w1 / 100, w2: w2 / 100, w3: w3 / 100 })
+export const toWeights = ({ w1, w2, w3 }: Sliders): Weights => ({ w1: w1 / 100, w2: w2 / 100, w3: w3 / 100 })
 
 /**
  * Déplace un curseur : les deux autres se partagent le reste, dans leur proportion de départ. Chaque

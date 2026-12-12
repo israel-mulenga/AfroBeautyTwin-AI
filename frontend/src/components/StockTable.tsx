@@ -71,7 +71,7 @@ export default function StockTable({ lines }: { lines: StockLine[] }) {
 }
 
 function Row({ line, onRestocked }: { line: StockLine; onRestocked: (message: string) => void }) {
-  const { product, low, threshold, sold, daysLeft } = line
+  const { product, low, threshold, sold, daysLeft, supplier } = line
   const name = withAccents(product.name)
 
   return (
@@ -83,6 +83,12 @@ function Row({ line, onRestocked }: { line: StockLine; onRestocked: (message: st
             <Link to={`/salon/articles/${product.id}`} className="font-bold underline-offset-4 hover:underline">
               {name}
             </Link>
+            {supplier && (
+              <span className="block text-sm text-indigo-doux">
+                {supplier.name}
+                {supplier.days !== null && `, livraison en ${supplier.days} j`}
+              </span>
+            )}
             {product.ingredients === null && (
               <span className="block text-sm text-indigo-doux">Liste d’ingrédients non vérifiée</span>
             )}

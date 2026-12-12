@@ -17,6 +17,8 @@ export type StockLine = {
   sold: number
   /** null = aucune vente récente. */
   daysLeft: number | null
+  /** Fournisseur de l'article et son délai de livraison, null s'il n'en a pas. */
+  supplier: { name: string; days: number | null } | null
 }
 
 export function stockLines({ products, salon }: SalonView): StockLine[] {
@@ -29,6 +31,7 @@ export function stockLines({ products, salon }: SalonView): StockLine[] {
       threshold: line?.low_stock_threshold ?? 0,
       sold: line?.sales_7d ?? 0,
       daysLeft: line?.days_of_stock ?? null,
+      supplier: line?.supplier_name ? { name: line.supplier_name, days: line.lead_time_days ?? null } : null,
     }
   })
 }

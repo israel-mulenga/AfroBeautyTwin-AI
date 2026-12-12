@@ -7,7 +7,7 @@ import Navbar from './Navbar'
 export default function Site() {
   const { pathname } = useLocation()
   // Sur grand écran, l'espace salon a sa propre barre, sur le côté
-  const inSalon = pathname.startsWith('/salon')
+  const inSalon = pathname.startsWith('/salon') && pathname !== '/salon/connexion'
 
   useEffect(() => {
     // Accolades nécessaires : scrollTo renvoie une promesse dans les navigateurs récents
