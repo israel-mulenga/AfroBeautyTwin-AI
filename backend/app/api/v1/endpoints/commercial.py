@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -24,6 +24,7 @@ from app.services.mappers import load_catalog_for_engine, to_client_twin
 from app.shemas.stock import (
     DemandLine,
     DemandResponse,
+    SalonFeedbackItem,
     SupplierItem,
     CommercialOrderSummary,
     RestockRequest,
@@ -73,6 +74,25 @@ async def restock_product(payload: RestockRequest, db: AsyncSession = Depends(ge
 @router.get("/suppliers", response_model=list[SupplierItem], dependencies=[Depends(require_salon)])
 async def list_suppliers(db: AsyncSession = Depends(get_db)):
     return (await db.scalars(select(Supplier).order_by(Supplier.id))).all()
+
+
+@router.get("/salon/feedback", response_model=list[SalonFeedbackItem], dependencies=[Depends(require_salon)])
+async def list_feedback(limit: int = Query(default=200, ge=1, le=500), db: AsyncSession = Depends(get_db)):
+    """Tous les avis des clientes, le plus récent d'abord : note, irritation et commentaire."""
+    rows = (await db.scalars(
+        select(Feedback)
+        .options(selectinload(Feedback.client), selectinload(Feedback.product))
+        .order_by(Feedback.created_at.desc(), Feedback.id.desc())
+        .limit(limit)
+    )).all()
+    return [
+        SalonFeedbackItem(
+            feedback_id=row.id, client_name=row.client.display_name, product_id=row.product_id,
+            product_name=row.product.name, rating=row.rating, irritation=row.irritation,
+            comment=row.comment, created_at=row.created_at,
+        )
+        for row in rows
+    ]
 
 
 @router.get("/salon/demand", response_model=DemandResponse, dependencies=[Depends(require_salon)])

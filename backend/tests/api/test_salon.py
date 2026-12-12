@@ -159,3 +159,27 @@ def test_orders_carry_the_client_and_product_names(api, new_client):
     # Les réponses d'écriture portent les mêmes noms
     cancelled = mine.post(f"/orders/{order_id}/cancel").json()
     assert cancelled["client_name"] == "Nadège (test)" and cancelled["status"] == "cancelled"
+
+
+# --- avis lus par le salon -------------------------------------------------------------------------
+
+def test_the_salon_reads_every_feedback_with_its_comment(api, new_client):
+    mine, cid = new_client(display_name="Léa (test)")
+    buy(api, mine, cid, "p34")
+    r = mine.post("/feedback", json={
+        "client_id": cid, "product_id": "p34", "rating": 2, "irritation": True, "comment": "Ça pique un peu",
+    })
+    assert r.status_code == 201, r.text
+
+    items = api.get("/salon/feedback").json()
+    mine_item = next(i for i in items if i["client_name"] == "Léa (test)")
+    assert mine_item["product_id"] == "p34" and mine_item["product_name"]
+    assert mine_item["rating"] == 2 and mine_item["irritation"] is True and mine_item["comment"] == "Ça pique un peu"
+    dates = [i["created_at"] for i in items]
+    assert dates == sorted(dates, reverse=True)           # le plus récent d'abord
+
+
+def test_feedback_is_closed_to_clients_and_visitors(anon, new_client):
+    assert anon.get("/salon/feedback").status_code == 401
+    mine, _ = new_client()
+    assert mine.get("/salon/feedback").status_code == 403

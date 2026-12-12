@@ -76,3 +76,16 @@ class DemandLine(BaseModel):
 class DemandResponse(BaseModel):
     clients: int
     lines: list[DemandLine]
+
+
+class SalonFeedbackItem(BaseModel):
+    """Un avis d'une cliente sur un produit acheté, tel que le salon le lit."""
+
+    feedback_id: int
+    client_name: str
+    product_id: str
+    product_name: str
+    rating: int
+    irritation: bool
+    comment: str | None = None
+    created_at: datetime
