@@ -57,7 +57,7 @@ Si la liste d'ingrédients d'un produit est **inconnue** (`NULL`), le produit n'
 |---|---|
 | **M** compatibilité | 0.35 si le type de cheveux convient · 0.25 si la porosité convient · 0.30 × (part des objectifs couverts par les tags du produit) · 0.10 si peau sensible et produit « sans-parfum » (ou 0.10 d'office sans peau sensible). **Divisé par 2** si les ingrédients sont inconnus alors que la cliente a des exclusions |
 | **E** preuves | niveau de preuve ÷ 3 (inconnu → 0) |
-| **U** préférences | 0.6 si le prix est dans le budget · 0.4 si fabricant africain et que la cliente le souhaite (ou 0.4 d'office sans cette préférence) |
+| **U** préférences | de 0.6 à 0.45 si le prix est dans le budget (0.6 pour un produit gratuit, 0.45 s'il coûte tout le budget : à égalité par ailleurs, le moins cher par rapport au budget passe devant) · 0.4 si fabricant africain et que la cliente le souhaite (ou 0.4 d'office sans cette préférence) |
 
 Ces sous-poids sont des **choix d'expert** faits à la main, à relire et à calibrer (tâche J7) ; le calcul exact est dans `reco/engine.py`.
 
@@ -97,11 +97,11 @@ Ces sous-poids sont des **choix d'expert** faits à la main, à relire et à cal
 |---|---|---|
 | Événement | | `feedback_submitted` : crème karité (p01), note 1, irritation |
 | Exclusions | `parfum` (allergie) | + produit `p01` (aucun ingrédient : un seul retour) |
-| 1er | Crème karité, **0.93** | Lait corps mangue (p05), **0.93** |
-| 2e | Lait corps mangue, 0.93 | Masque protéine (p04), **0.33** (ingrédients non vérifiés) |
-| Explication affichée | « dans votre budget, adapté aux cheveux 4B, répond à vos objectifs : hydratation » | « la crème karité n'est plus proposée suite à votre retour » |
+| 1er | Lait corps mangue (p05), **0.91** | Lait corps mangue (p05), **0.91** |
+| 2e | Crème karité (p01), 0.91 | Masque protéine (p04), **0.29** (ingrédients non vérifiés) |
+| Explication affichée | « dans votre budget, adapté aux cheveux 4B, répond à vos objectifs : hydratation » (p01, 2e) | « la crème karité n'est plus proposée suite à votre retour » |
 
-Avec seulement 5 produits dans le catalogue d'exemple, il reste moins de 3 recommandations. Sur le catalogue de 40 produits (`data/catalog.json`, avant l'ajout des produits 3A/3B), le top 3 d'Aïcha passe de p01, p05, p09 à p05, p09, p10 (toutes à 0.93, départagées par identifiant).
+Avec seulement 5 produits dans le catalogue d'exemple, il reste moins de 3 recommandations. Sur le catalogue de 40 produits (`data/catalog.json`, avant l'ajout des produits 3A/3B), le top 3 d'Aïcha passe de p01, p05, p09 à p05, p09, p10 (avec des scores très proches, départagés par le prix par rapport au budget).
 
 **Décision J6 (point 6 du §10)** : exclure d'office un ingrédient à partir d'un seul retour pouvait éliminer trop de produits. On retient l'option prudente : produit exclu tout de suite, ingrédient seulement après deux retours qui le partagent. Le seuil est un paramètre (`min_reports=1` redonne la version « un retour suffit » décrite dans l'exemple E).
 
@@ -130,9 +130,9 @@ Les produits : **p01** crème karité (12 $, preuve 2/3, sans parfum, africain) 
 
 | Produit | Éligible ? | M | E | U | R = 0.5·M + 0.2·E + 0.3·U |
 |---|---|---|---|---|---|
-| p01 crème karité | oui | 1.00 | 0.67 | 1.00 | 0.5 + 0.133 + 0.3 = **0.93** |
-| p05 lait mangue | oui | 1.00 | 0.67 | 1.00 | **0.93** |
-| p04 masque protéine | oui, avec avertissements | 0.30 | 0 | 0.60 | 0.15 + 0 + 0.18 = **0.33** |
+| p05 lait mangue (11 $) | oui | 1.00 | 0.67 | 0.92 | 0.5 + 0.133 + 0.275 = **0.91** |
+| p01 crème karité (12 $) | oui | 1.00 | 0.67 | 0.91 | 0.5 + 0.133 + 0.273 = **0.91** (0.9063 contre 0.9086 : le moins cher passe devant) |
+| p04 masque protéine (18 $) | oui, avec avertissements | 0.30 | 0 | 0.47 | 0.15 + 0 + 0.14 = **0.29** |
 | p02 gel définition | **non** : contient du parfum (allergie) | | | | |
 | p03 huile de ricin | **non** : rupture de stock | | | | |
 
@@ -144,8 +144,8 @@ Réponse de l'API pour le premier produit :
 {
   "product_id": "p01",
   "name": "Creme hydratante karite",
-  "score": 0.9333,
-  "m": 1.0, "e": 0.667, "u": 1.0,
+  "score": 0.9063,
+  "m": 1.0, "e": 0.667, "u": 0.91,
   "reasons": ["dans votre budget", "adapte aux cheveux 4B",
               "repond a vos objectifs : hydratation"],
   "warnings": []
@@ -185,8 +185,8 @@ Requête : `POST /simulate` avec `{"client_id": "aicha", "set_stock": {"p01": 0}
 
 ```json
 {
-  "before":  [{"product_id": "p01", "score": 0.93}, {"product_id": "p05", "score": 0.93}, {"product_id": "p04", "score": 0.33}],
-  "after":   [{"product_id": "p05", "score": 0.93}, {"product_id": "p04", "score": 0.33}],
+  "before":  [{"product_id": "p05", "score": 0.91}, {"product_id": "p01", "score": 0.91}, {"product_id": "p04", "score": 0.29}],
+  "after":   [{"product_id": "p05", "score": 0.91}, {"product_id": "p04", "score": 0.29}],
   "changes": ["p01 exclu : rupture de stock"]
 }
 ```
@@ -222,8 +222,8 @@ Les deux ingrédients suspects sont ceux de p01 qui ne figurent pas dans p05, no
 
 | Produit | R | Statut |
 |---|---|---|
-| p05 lait mangue | **0.93** | 1er |
-| p04 masque protéine | **0.33** | 2e, avertissements conservés |
+| p05 lait mangue | **0.91** | 1er |
+| p04 masque protéine | **0.29** | 2e, avertissements conservés |
 | p01 crème karité | | **exclu** : produit à éviter (retour du jour) |
 
 L'explication affichée à Aïcha pour la disparition de p01 est lue dans `client_exclusions.source_event_id`, puis dans `twin_events` : *« Cette crème n'est plus proposée suite à votre retour. »*

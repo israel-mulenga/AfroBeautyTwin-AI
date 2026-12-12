@@ -47,7 +47,7 @@ def test_reasons_never_contradict_the_data(clients, catalog):
 
 
 def test_reasons_are_the_heaviest_contributions(clients, sample):
-    """Pour Aicha, p01 : le budget (0.18) puis les cheveux (0.175) puis l'objectif (0.15) pesent le plus."""
+    """Pour Aicha, p01 : les cheveux (0.175), puis le budget (0.153, selon le prix), puis l'objectif (0.15)."""
     aicha = next(c for c in clients if c.id == "aicha")
     p01 = next(r for r in recommend(aicha, sample, k=5) if r.product_id == "p01")
-    assert p01.reasons == ["dans votre budget", "adapte aux cheveux 4B", "repond a vos objectifs : hydratation"]
+    assert p01.reasons == ["adapte aux cheveux 4B", "dans votre budget", "repond a vos objectifs : hydratation"]

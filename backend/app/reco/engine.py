@@ -12,6 +12,10 @@ from .models import (
 
 MAX_REASONS = 3
 
+# Part « budget » de U : 0.6 sans budget, entre 0.6 et 0.45 dans le budget (selon le prix par rapport au budget)
+BUDGET_POINTS = 0.6
+BUDGET_SPREAD = 0.15
+
 # Une allergie declaree au « parfum » couvre aussi les composes parfumants declares
 # separement sur l'etiquette. Regle prudente : en cas de doute, on exclut.
 ALLERGEN_ALIASES: dict[str, set[str]] = {
@@ -113,8 +117,13 @@ def evidence_e(product: ProductTwin) -> tuple[float, list[Reason]]:
 def pref_u(client: ClientTwin, product: ProductTwin) -> tuple[float, list[Reason]]:
     """Adequation aux preferences (budget, fabricant africain)."""
     reasons: list[Reason] = []
-    if client.budget_max is None or product.price <= client.budget_max:
-        reasons.append(Reason("dans votre budget" if client.budget_max is not None else "", 0.6))
+    if client.budget_max is None:
+        reasons.append(Reason("", BUDGET_POINTS))       # pas de budget exprime : bonus neutre, non affiche
+    elif product.price <= client.budget_max:
+        # Dans le budget, le moins cher par rapport au budget passe devant : sans cela, tous les produits
+        # abordables auraient exactement le meme score et le classement ne dirait rien.
+        share = product.price / client.budget_max
+        reasons.append(Reason("dans votre budget", BUDGET_POINTS - BUDGET_SPREAD * share))
     if client.prefers_african_makers:
         if product.african_maker:
             reasons.append(Reason("fabricant africain", 0.4))

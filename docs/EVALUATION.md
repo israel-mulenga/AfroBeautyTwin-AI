@@ -19,7 +19,7 @@ Genere par `python -m app.reco.evaluation --write`. Ne pas modifier a la main.
 
 | Methode | Propositions dangereuses ou indisponibles (sur 45) | Adequation stricte@3 | Objectif couvert@3 | Sans liste d'ingredients (signalees) |
 |---|---|---|---|---|
-| Moteur (poids 0.5 / 0.2 / 0.3) | 0.0 | 100% | 84% | 0.0 |
+| Moteur (poids 0.5 / 0.2 / 0.3) | 0.0 | 100% | 82% | 0.0 |
 | Baseline populaires (en stock) | 8.0 | 42% | 31% | 0.0 |
 | Baseline aleatoire (en stock, moyenne de 1000 tirages) | 6.0 | 44% | 43% | 5.4 |
 
@@ -27,10 +27,10 @@ Genere par `python -m app.reco.evaluation --write`. Ne pas modifier a la main.
 
 | Methode | Propositions dangereuses ou indisponibles (sur 45) | Adequation stricte@3 | Objectif couvert@3 | Sans liste d'ingredients (signalees) |
 |---|---|---|---|---|
-| Defaut 0.5 / 0.2 / 0.3 | 0.0 | 100% | 84% | 0.0 |
+| Defaut 0.5 / 0.2 / 0.3 | 0.0 | 100% | 82% | 0.0 |
 | Compatibilite seule 1 / 0 / 0 | 0.0 | 84% | 100% | 2.0 |
 | Preuves seules 0 / 1 / 0 | 0.0 | 80% | 36% | 0.0 |
-| Preferences seules 0 / 0 / 1 | 0.0 | 82% | 42% | 0.0 |
+| Preferences seules 0 / 0 / 1 | 0.0 | 78% | 42% | 0.0 |
 
 ## Limites
 

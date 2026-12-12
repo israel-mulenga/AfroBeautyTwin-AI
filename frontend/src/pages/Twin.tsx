@@ -1,7 +1,9 @@
 import { useCallback } from 'react'
 import { Link, useOutletContext } from 'react-router'
 import Loader from '../components/Loader'
+import ReviewsSection from '../components/ReviewsSection'
 import TwinHistory from '../components/TwinHistory'
+import WeightsSection from '../components/WeightsSection'
 import { fetchTwinView } from '../lib/api'
 import type { ClientProfile } from '../lib/contract'
 import { formatMoment } from '../lib/french'
@@ -117,6 +119,10 @@ function Portrait({ view }: { view: TwinView }) {
           Modifier mon profil
         </Link>
       </div>
+
+      <WeightsSection clientId={view.twin.client_id} weights={view.twin.weights} />
+
+      <ReviewsSection view={view} />
 
       <section aria-labelledby="histoire" className="mt-16">
         <h2 id="histoire" className="text-2xl sm:text-3xl">

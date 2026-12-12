@@ -103,11 +103,14 @@ function changes(before: ClientProfile, after: ClientProfile): Partial<ClientPro
   return Object.fromEntries(changed.map((key) => [key, after[key]]))
 }
 
+/** Ceux d'une personne qui n'en a pas choisi. */
+const DEFAULT_WEIGHTS: Weights = { w1: 0.5, w2: 0.2, w3: 0.3 }
+
 const CLIENT_EVENTS = ['profile_created', 'profile_updated', 'purchase_recorded', 'feedback_submitted']
 
 /** Complète les versions du jumeau, et garde dans chaque événement du profil ce qu'il a changé. */
 export function toTwinState({ twin, versions }: ApiTwin, journal: ApiEvent[]): ClientTwinState {
-  const { display_name: name, ...profile } = twin.profile
+  const { display_name: name, weights = DEFAULT_WEIGHTS, ...profile } = twin.profile
   const events = journal.filter(({ type }) => CLIENT_EVENTS.includes(type)).toReversed()
 
   // Les allergies d'une version se lisent dans l'événement qui l'a créée, ou dans une version d'avant
@@ -127,6 +130,7 @@ export function toTwinState({ twin, versions }: ApiTwin, journal: ApiEvent[]): C
     name,
     version: twin.version,
     profile,
+    weights,
     exclusions: twin.exclusions,
     versions: complete,
     events: events.map((event) => {
