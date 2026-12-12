@@ -595,6 +595,39 @@
     animation: eclat 1.6s ease-out;
   }
 
+  /*
+   * Survol des images, seulement à la souris et si le mouvement est permis : la photo avance un peu dans
+   * son cadre, qui ne bouge pas, et les logos du pied de page se soulèvent. isolation : le coin arrondi
+   * reste net pendant le zoom.
+   */
+  .photo {
+    display: block;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .photo > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .logo-survol {
+    transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .photo:hover > img {
+      transform: scale(1.06);
+    }
+
+    .logo-survol:hover {
+      transform: translateY(-3px);
+    }
+  }
+
   /* Questions de l'aide : un « + » qui devient « × », la réponse qui se déroule */
   .question summary {
     list-style: none;

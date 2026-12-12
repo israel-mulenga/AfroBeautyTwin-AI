@@ -17,8 +17,8 @@ export default function Footer() {
           <img src={logo} alt="" className="h-11 w-auto" />
         </Link>
         <div className="flex items-center gap-5">
-          <img src={unh} alt="Université Nouveaux Horizons" className="h-11 w-auto" />
-          <img src={unhDixAns} alt="Dix ans d’innovation et de persévérance" className="h-12 w-auto" />
+          <img src={unh} alt="Université Nouveaux Horizons" className="logo-survol h-11 w-auto" />
+          <img src={unhDixAns} alt="Dix ans d’innovation et de persévérance" className="logo-survol h-12 w-auto" />
         </div>
         <nav aria-label="Pied de page" className="flex flex-wrap gap-x-7">
           {LINKS.map(([to, label]) => (
