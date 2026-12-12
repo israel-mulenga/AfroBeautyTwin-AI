@@ -23,7 +23,6 @@ import {
 import type { TwinView } from './history'
 import { setIngredients, termId, termName } from './ingredients'
 import { toClientProfile, toProfile, type Goal, type Profile } from './profile'
-import { deviceTwins, forgetTwin } from './profileStore'
 import { listPurchases } from './purchases'
 import { notifyTwinChange } from './twinChanges'
 
@@ -49,6 +48,12 @@ export const isGone = (error: unknown) => error instanceof ApiError && error.sta
 
 /** Vrai si l'API lancée n'a pas cette route. */
 export const isMissingRoute = (error: unknown) => error instanceof ApiError && error.status === 405
+
+/** Vrai si l'adresse e-mail ou le mot de passe ne correspondent à aucun compte. */
+export const isRefused = (error: unknown) => error instanceof ApiError && error.status === 401
+
+/** Vrai si l'adresse e-mail a déjà un jumeau. */
+export const isTaken = (error: unknown) => error instanceof ApiError && error.status === 409
 
 /* ---------- Ingrédients et produits ---------- */
 
@@ -144,35 +149,35 @@ export async function fetchTwinView(clientId: string, signal: AbortSignal): Prom
   return { products, twin, orders }
 }
 
-export type TwinCard = { clientId: string; name: string; profile: Profile }
+/* ---------- Comptes ---------- */
 
-/** Jumeaux à retrouver : ceux déjà ouverts sur cet appareil, puis ceux de la démonstration. */
-export async function fetchTwinCards(signal: AbortSignal): Promise<TwinCard[]> {
-  const demo = await request<{ client_id: string }[]>('GET', '/demo/clients', { signal })
-  const ids = new Set([...deviceTwins(), ...demo.map(({ client_id }) => client_id)])
-  const cards = await Promise.all(
-    [...ids].map(async (clientId) => {
-      try {
-        const { profile } = (await readTwin(clientId, signal)).twin
-        return { clientId, name: profile.display_name, profile: toProfile(profile) }
-      } catch (error) {
-        if (!isGone(error)) throw error
-        forgetTwin(clientId)
-        return null
-      }
-    }),
-  )
-  return cards.filter((card) => card !== null)
+/** Adresse e-mail et mot de passe choisis à l'inscription. */
+export type Account = { email: string; password: string }
+
+/**
+ * Ouvre le jumeau du compte. L'API vérifie le mot de passe et renvoie l'identifiant du jumeau, ou 401 :
+ * la réponse ne dit pas lequel des deux ne va pas.
+ */
+export async function logIn({ email, password }: Account) {
+  const body = { email, password }
+  const { client_id: clientId } = await request<{ client_id: string }>('POST', '/auth/login', { body })
+  const { profile } = (await readTwin(clientId)).twin
+  return { clientId, name: profile.display_name, profile: toProfile(profile) }
 }
 
 /**
- * Crée le jumeau, ou met à jour celui qui existe. Renvoie son identifiant. L'API ajoute une version à
- * chaque envoi : on n'envoie que ce qui a changé, et rien sinon.
+ * Crée le jumeau, avec les identifiants de son compte, ou met à jour celui qui existe. Renvoie son
+ * identifiant. L'API ajoute une version à chaque envoi : on n'envoie que ce qui a changé, et rien sinon.
  */
-export async function saveTwin(clientId: string | null, name: string, profile: Profile): Promise<string> {
+export async function saveTwin(
+  clientId: string | null,
+  name: string,
+  profile: Profile,
+  account?: Account,
+): Promise<string> {
   const answers = toClientProfile(profile)
   if (!clientId) {
-    const body = { ...answers, display_name: name }
+    const body = { ...answers, display_name: name, ...account }
     return (await request<{ client_id: string }>('POST', '/clients', { body })).client_id
   }
   const { profile: saved } = (await readTwin(clientId)).twin

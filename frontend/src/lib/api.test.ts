@@ -6,6 +6,9 @@ import {
   fetchSalon,
   fetchSelection,
   isGone,
+  isRefused,
+  isTaken,
+  logIn,
   placeOrder,
   restock,
   saveTwin,
@@ -99,6 +102,12 @@ describe('profil enregistré', () => {
     ])
   })
 
+  it('envoie l’adresse et le mot de passe avec un nouveau jumeau', async () => {
+    const writes = replayApi()
+    await saveTwin(null, 'Aïcha', profile, { email: 'aicha@exemple.com', password: 'karite2026' })
+    expect(writes[0].body).toMatchObject({ display_name: 'Aïcha', email: 'aicha@exemple.com', password: 'karite2026' })
+  })
+
   it('n’envoie que les réponses changées, et rien si rien ne change', async () => {
     const writes = replayApi()
     await saveTwin(AICHA, 'Aïcha', { ...profile, avoid: profile.avoid.toReversed() })
@@ -107,6 +116,28 @@ describe('profil enregistré', () => {
     expect(writes).toEqual([
       { method: 'PUT', path: `/clients/${AICHA}/profile`, body: { goals: ['definition', 'hydratation'], budget_max: null } },
     ])
+  })
+})
+
+describe('connexion', () => {
+  it('ouvre le jumeau du compte', async () => {
+    const writes = replayApi()
+    const twin = await logIn({ email: 'aicha@exemple.com', password: 'karite2026' })
+    expect(writes).toEqual([
+      { method: 'POST', path: '/auth/login', body: { email: 'aicha@exemple.com', password: 'karite2026' } },
+    ])
+    expect(twin).toEqual({ clientId: 'nouveau', name: 'Aïcha', profile })
+  })
+
+  it('distingue un mot de passe refusé d’une adresse déjà prise', async () => {
+    replayApi(401)
+    const refused = await logIn({ email: 'aicha@exemple.com', password: 'faux' }).catch((error) => error)
+    expect([isRefused(refused), isTaken(refused)]).toEqual([true, false])
+    replayApi(409)
+    const taken = await saveTwin(null, 'Aïcha', profile, { email: 'aicha@exemple.com', password: 'karite2026' }).catch(
+      (error) => error,
+    )
+    expect([isRefused(taken), isTaken(taken)]).toEqual([false, true])
   })
 })
 

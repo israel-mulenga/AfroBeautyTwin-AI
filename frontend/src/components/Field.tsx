@@ -1,9 +1,17 @@
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 
-type Props = ComponentProps<'input'> & { id: string; label: string; hint?: string; error?: string; unit?: string }
+type Props = ComponentProps<'input'> & {
+  id: string
+  label: string
+  hint?: string
+  error?: string
+  unit?: string
+  /** Placé après le champ, sur la même ligne : un bouton par exemple. */
+  after?: ReactNode
+}
 
 /** Champ de texte avec son titre, son aide et son erreur. */
-export default function Field({ id, label, hint, error, unit, className = 'w-full max-w-sm', ...input }: Props) {
+export default function Field({ id, label, hint, error, unit, after, className = 'w-full max-w-sm', ...input }: Props) {
   return (
     <div>
       <label htmlFor={id} className="titre text-xl">
@@ -24,6 +32,7 @@ export default function Field({ id, label, hint, error, unit, className = 'w-ful
           {...input}
         />
         {unit && <span className="font-bold">{unit}</span>}
+        {after}
       </div>
       <p id={`${id}-erreur`} className="erreur" role="alert">
         {error}

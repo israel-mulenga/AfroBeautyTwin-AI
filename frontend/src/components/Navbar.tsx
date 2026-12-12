@@ -24,7 +24,6 @@ const CLIENT: Menu = {
     { to: '/soins', label: 'Mes soins' },
     { to: '/achats', label: 'Mes achats' },
     { to: '/et-si', label: 'Et si ?' },
-    { to: '/connexion', label: 'Changer de jumeau' },
   ],
   action: { to: '/jumeau', label: 'Mon jumeau' },
 }
