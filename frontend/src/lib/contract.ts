@@ -211,6 +211,8 @@ export type ClientTwinState = {
   name: string
   version: number
   profile: ClientProfile
+  /** Poids du score choisis par la personne. */
+  weights: Weights
   exclusions: Exclusion[]
   versions: { version: number; snapshot: ClientProfile; event_id: number; created_at: string }[]
   events: ClientEvent[]
