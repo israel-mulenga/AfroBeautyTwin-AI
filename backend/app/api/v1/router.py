@@ -1,10 +1,15 @@
 from fastapi import APIRouter
 from app.api.v1.endpoints import (
-    commercial, clients, events, orders,
+    auth, commercial, clients, events, orders,
     products, reco
 )
 
 api_router = APIRouter()
+
+api_router.include_router(
+    auth.router,
+    tags=["Authentification"]
+)
 
 
 api_router.include_router(

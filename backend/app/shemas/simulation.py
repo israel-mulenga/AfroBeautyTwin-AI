@@ -3,19 +3,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.shemas.recommendation import ExcludedProductResponse, RecommendationItemResponse
-from app.shemas.profile import Goal, HairType, Porosity
-
-
-class WeightRequest(BaseModel):
-    w1: float = Field(ge=0, le=1)
-    w2: float = Field(ge=0, le=1)
-    w3: float = Field(ge=0, le=1)
-
-    @model_validator(mode="after")
-    def validate_sum(self):
-        if abs(self.w1 + self.w2 + self.w3 - 1.0) > 1e-6:
-            raise ValueError("La somme des poids doit être égale à 1.")
-        return self
+from app.shemas.profile import Goal, HairType, Porosity, WeightRequest
 
 
 class SimulationProfileRequest(BaseModel):

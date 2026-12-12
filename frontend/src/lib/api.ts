@@ -3,6 +3,10 @@
 import {
   ApiError,
   type ApiCommercialTwin,
+  type ApiDemand,
+  type ApiDemoExample,
+  type ApiToken,
+  type Supplier,
   type ApiEvent,
   type ApiOrder,
   type ApiRanking,
@@ -23,8 +27,9 @@ import {
 import type { TwinView } from './history'
 import { setIngredients, termId, termName } from './ingredients'
 import { toClientProfile, toProfile, type Goal, type Profile } from './profile'
-import { deviceTwins, forgetTwin } from './profileStore'
+import { closeTwin } from './profileStore'
 import { listPurchases } from './purchases'
+import { clearSession, getSession, openSession } from './session'
 import { notifyTwinChange } from './twinChanges'
 
 const BASE = import.meta.env.VITE_API_URL ?? '/api'
@@ -34,13 +39,17 @@ async function request<T>(
   path: string,
   { body, signal }: { body?: unknown; signal?: AbortSignal } = {},
 ): Promise<T> {
-  const response = await fetch(BASE + path, {
-    method,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-    signal,
-  })
-  if (!response.ok) throw new ApiError(response.status, `${method} ${path} : réponse ${response.status}`)
+  const token = getSession()?.token
+  const headers: Record<string, string> = {}
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (token) headers.Authorization = `Bearer ${token}`
+  const response = await fetch(BASE + path, { method, headers, body: JSON.stringify(body), signal })
+  if (!response.ok) {
+    const { error } = await response.json().catch(() => ({ error: null }))
+    // Jeton refusé (expiré, ou base remise à zéro) : la personne doit se reconnecter
+    if (response.status === 401 && token && !path.startsWith('/auth/')) closeTwin()
+    throw new ApiError(response.status, `${method} ${path} : réponse ${response.status}`, error?.code ?? null)
+  }
   return response.json()
 }
 
@@ -49,6 +58,12 @@ export const isGone = (error: unknown) => error instanceof ApiError && error.sta
 
 /** Vrai si l'API lancée n'a pas cette route. */
 export const isMissingRoute = (error: unknown) => error instanceof ApiError && error.status === 405
+
+/** Vrai si l'adresse e-mail ou le mot de passe ne correspondent à aucun compte. */
+export const isRefused = (error: unknown) => error instanceof ApiError && error.status === 401
+
+/** Vrai si l'adresse e-mail a déjà un jumeau. */
+export const isTaken = (error: unknown) => error instanceof ApiError && error.status === 409
 
 /* ---------- Ingrédients et produits ---------- */
 
@@ -144,36 +159,52 @@ export async function fetchTwinView(clientId: string, signal: AbortSignal): Prom
   return { products, twin, orders }
 }
 
-export type TwinCard = { clientId: string; name: string; profile: Profile }
+/* ---------- Comptes ---------- */
 
-/** Jumeaux à retrouver : ceux déjà ouverts sur cet appareil, puis ceux de la démonstration. */
-export async function fetchTwinCards(signal: AbortSignal): Promise<TwinCard[]> {
-  const demo = await request<{ client_id: string }[]>('GET', '/demo/clients', { signal })
-  const ids = new Set([...deviceTwins(), ...demo.map(({ client_id }) => client_id)])
-  const cards = await Promise.all(
-    [...ids].map(async (clientId) => {
-      try {
-        const { profile } = (await readTwin(clientId, signal)).twin
-        return { clientId, name: profile.display_name, profile: toProfile(profile) }
-      } catch (error) {
-        if (!isGone(error)) throw error
-        forgetTwin(clientId)
-        return null
-      }
-    }),
-  )
-  return cards.filter((card) => card !== null)
+/** Adresse e-mail et mot de passe choisis à l'inscription. */
+export type Account = { email: string; password: string }
+
+/** Connecte le salon : un compte unique, avec son propre jeton. */
+export async function salonLogIn({ email, password }: Account) {
+  const reply = await request<ApiToken>('POST', '/auth/login', { body: { email, password } })
+  if (reply.role !== 'salon') throw new ApiError(401, 'Compte de cliente', 'invalid_credentials')
+  openSession({ token: reply.access_token, role: 'salon', clientId: null })
+}
+
+/** Déconnecte le salon. */
+export const salonLogOut = clearSession
+
+/**
+ * Ouvre le jumeau du compte. L'API vérifie le mot de passe et renvoie l'identifiant du jumeau, ou 401 :
+ * la réponse ne dit pas lequel des deux ne va pas.
+ */
+export async function logIn({ email, password }: Account) {
+  const body = { email, password }
+  const reply = await request<ApiToken>('POST', '/auth/login', { body })
+  // Le compte du salon n'ouvre pas de jumeau
+  if (reply.role !== 'client' || !reply.client_id) throw new ApiError(401, 'Compte du salon', 'invalid_credentials')
+  const clientId = reply.client_id
+  openSession({ token: reply.access_token, role: 'client', clientId })
+  const { profile } = (await readTwin(clientId)).twin
+  return { clientId, name: profile.display_name, profile: toProfile(profile) }
 }
 
 /**
- * Crée le jumeau, ou met à jour celui qui existe. Renvoie son identifiant. L'API ajoute une version à
- * chaque envoi : on n'envoie que ce qui a changé, et rien sinon.
+ * Crée le jumeau, avec les identifiants de son compte, ou met à jour celui qui existe. Renvoie son
+ * identifiant. L'API ajoute une version à chaque envoi : on n'envoie que ce qui a changé, et rien sinon.
  */
-export async function saveTwin(clientId: string | null, name: string, profile: Profile): Promise<string> {
+export async function saveTwin(
+  clientId: string | null,
+  name: string,
+  profile: Profile,
+  account?: Account,
+): Promise<string> {
   const answers = toClientProfile(profile)
   if (!clientId) {
-    const body = { ...answers, display_name: name }
-    return (await request<{ client_id: string }>('POST', '/clients', { body })).client_id
+    const body = { ...answers, display_name: name, ...account }
+    const reply = await request<ApiToken>('POST', '/auth/register', { body })
+    openSession({ token: reply.access_token, role: 'client', clientId: reply.client_id })
+    return reply.client_id!
   }
   const { profile: saved } = (await readTwin(clientId)).twin
   const before = { ...saved, allergies: saved.allergies.toSorted(), goals: saved.goals.toSorted() }
@@ -272,11 +303,20 @@ export async function fetchSelection(clientId: string, signal: AbortSignal, coun
   return { name: twin.profile.display_name, profile, products, selection: toSelection(products, ranking, profile) }
 }
 
-/** La première cliente de démonstration, et son classement le plus long (20 au plus dans l'API). */
+/** L'exemple public d'Aïcha, cliente fictive : son profil et son classement le plus long (20 au plus). */
 export async function fetchExample(signal: AbortSignal) {
-  const [demo] = await request<{ client_id: string }[]>('GET', '/demo/clients', { signal })
-  if (!demo) throw new Error('Aucune cliente de démonstration dans la base')
-  return fetchSelection(demo.client_id, signal, 20)
+  const [products, example] = await Promise.all([
+    fetchProducts(signal),
+    request<ApiDemoExample>('GET', '/demo/example', { signal }),
+    loadIngredients(),
+  ])
+  const profile = toProfile(example.profile)
+  return {
+    name: example.profile.display_name,
+    profile,
+    products,
+    selection: toSelection(products, example.ranking, profile),
+  }
 }
 
 /* ---------- Simulation « et si ? » ---------- */
@@ -308,6 +348,9 @@ export async function simulate(clientId: string, { soldOut, weights, budget }: W
 export type SalonView = {
   products: Product[]
   salon: CommercialTwinState
+  /** Ce que les jumeaux clients attendent, face au stock. */
+  demand: ApiDemand
+  suppliers: Supplier[]
   /** Faux tant que l'API n'a pas de route pour enregistrer un article. */
   canSaveProducts: boolean
 }
@@ -353,10 +396,12 @@ function weekIncome(orders: ApiOrder[]): number {
 }
 
 export async function fetchSalon(signal: AbortSignal): Promise<SalonView> {
-  const [products, salon, orders, canSaveProducts] = await Promise.all([
+  const [products, salon, orders, demand, suppliers, canSaveProducts] = await Promise.all([
     fetchProducts(signal),
     request<ApiCommercialTwin>('GET', '/twins/commercial', { signal }),
     request<ApiOrder[]>('GET', '/orders', { signal }),
+    request<ApiDemand>('GET', '/salon/demand', { signal }),
+    request<Supplier[]>('GET', '/suppliers', { signal }),
     hasSavingRoute(),
     loadIngredients(),
   ])
@@ -368,7 +413,7 @@ export async function fetchSalon(signal: AbortSignal): Promise<SalonView> {
       items: items.get(order.order_id) ?? [],
     })),
   )
-  return { products, canSaveProducts, salon: { ...salon, recent_orders, income_7d: weekIncome(orders) } }
+  return { products, demand, suppliers, canSaveProducts, salon: { ...salon, recent_orders, income_7d: weekIncome(orders) } }
 }
 
 /** Met un article en rayon, ou modifie celui qui porte cet identifiant. */
@@ -380,7 +425,22 @@ export async function saveProduct(id: string | null, sheet: ProductSheet): Promi
   return saved
 }
 
-export async function restock(productId: string, qty: number) {
-  await request('POST', '/stock/restock', { body: { product_id: productId, qty } })
+/** Sans fournisseur précisé, le stock arrive de celui de l'article. */
+export async function restock(productId: string, qty: number, supplierId?: number) {
+  await request('POST', '/stock/restock', {
+    body: supplierId === undefined ? { product_id: productId, qty } : { product_id: productId, qty, supplier_id: supplierId },
+  })
+  notifyTwinChange()
+}
+
+/** Le salon prépare puis livre une commande, une étape à la fois. La cliente le voit dans ses achats. */
+export async function advanceOrder(orderId: string, status: 'prepared' | 'delivered') {
+  await request('POST', `/orders/${orderId}/status`, { body: { status } })
+  notifyTwinChange()
+}
+
+/** Enregistre les poids du score dans le profil : ils deviennent ceux de ses recommandations. */
+export async function saveWeights(clientId: string, weights: Weights) {
+  await request('PUT', `/clients/${clientId}/profile`, { body: { weights } })
   notifyTwinChange()
 }

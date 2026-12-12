@@ -27,6 +27,14 @@ class ProductInventoryStatus(BaseModel):
     low_stock: bool
     sales_7d: int
     days_of_stock: float | None
+    supplier_id: int | None = None
+    supplier_name: str | None = None
+    supplier_is_african: bool | None = None
+    lead_time_days: int | None = None
+    feedback_count: int = 0
+    irritation_count: int = 0
+    avg_rating: float | None = None
+    irritation_alert: bool = False
 
 
 class CommercialOrderSummary(BaseModel):
@@ -42,3 +50,29 @@ class CommercialTwinResponse(BaseModel):
     recent_orders: list[CommercialOrderSummary]
     recent_events: list[TwinEventResponse]
     low_stock_count: int
+    # Part du chiffre d'affaires des 7 derniers jours venant de fabricants africains (None sans vente)
+    african_share_7d: float | None = None
+    irritation_alert_threshold: int = 2
+
+
+class SupplierItem(BaseModel):
+    id: int
+    name: str
+    country: str
+    is_african: bool
+    lead_time_days: int
+
+
+class DemandLine(BaseModel):
+    product_id: str
+    name: str
+    wanted_by: int              # clientes dont ce produit est dans les 3 premiers soins
+    lost_to_stock_out: int      # clientes qui l'auraient eu dans leurs 3 premiers soins sans la rupture
+    stock: int
+    low_stock: bool
+    lead_time_days: int | None = None
+
+
+class DemandResponse(BaseModel):
+    clients: int
+    lines: list[DemandLine]

@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from app.core.config import settings
 from app.core.database import Base
 from app.models import (
+    account,
     client_exclusion_row,
     client_twin_row,
     client_twin_version,

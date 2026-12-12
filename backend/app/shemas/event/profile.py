@@ -18,6 +18,9 @@ class ProfileCreated(BaseModel):
     prefers_african_makers: bool = False
     photo_consent: bool = False
     allergies: list[str] = Field(default_factory=list)
+    w1: float = 0.5
+    w2: float = 0.2
+    w3: float = 0.3
 
 
 class ProfileUpdated(BaseModel):
@@ -32,3 +35,6 @@ class ProfileUpdated(BaseModel):
     budget_max: float | None = None
     prefers_african_makers: bool | None = None
     photo_consent: bool | None = None
+    w1: float | None = None
+    w2: float | None = None
+    w3: float | None = None

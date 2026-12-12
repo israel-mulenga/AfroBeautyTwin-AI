@@ -225,14 +225,16 @@ def test_an_unexpected_failure_reveals_nothing(api, monkeypatch):
     """Une panne imprévue (ici, la base qui refuse) ne doit montrer ni requête SQL ni détail technique."""
     from fastapi.testclient import TestClient
 
-    from app.api.v1.endpoints import clients
     from app.main import app
+    from app.services import clients
 
     async def broken(*_args, **_kwargs):
         raise RuntimeError("INSERT INTO clients ... mot de passe secret")
 
     monkeypatch.setattr(clients, "apply", broken)
-    r = TestClient(app, raise_server_exceptions=False).post("/clients", json=AICHA)
+    r = TestClient(app, raise_server_exceptions=False).post(
+        "/clients", json=AICHA, headers={"Authorization": f"Bearer {api.token}"}
+    )
     assert r.status_code == 500 and r.json()["error"]["code"] == "internal_error"
     assert "INSERT" not in r.text and "secret" not in r.text
 

@@ -6,12 +6,13 @@ import Article from './pages/Article'
 import Articles from './pages/Articles'
 import Dashboard from './pages/Dashboard'
 import Feedback from './pages/Feedback'
-import FindTwin from './pages/FindTwin'
 import Help from './pages/Help'
 import Home from './pages/Home'
 import HowItWorks from './pages/HowItWorks'
+import Login from './pages/Login'
 import ProfileWizard from './pages/ProfileWizard'
 import Purchases from './pages/Purchases'
+import SalonLogin from './pages/SalonLogin'
 import Recommendations from './pages/Recommendations'
 import ThreeTwins from './pages/ThreeTwins'
 import Twin from './pages/Twin'
@@ -27,7 +28,7 @@ export default function App() {
           <Route path="comment-ca-marche" element={<HowItWorks />} />
           <Route path="les-trois-jumeaux" element={<ThreeTwins />} />
           <Route path="inscription" element={<Welcome />} />
-          <Route path="connexion" element={<FindTwin />} />
+          <Route path="connexion" element={<Login />} />
           <Route path="et-si" element={<WhatIf />} />
           <Route path="aide" element={<Help />} />
           <Route element={<Layout />}>
@@ -38,6 +39,7 @@ export default function App() {
             <Route path="achats" element={<Purchases />} />
             <Route path="achats/:productId" element={<Feedback />} />
           </Route>
+          <Route path="salon/connexion" element={<SalonLogin />} />
           <Route path="salon" element={<SalonLayout />}>
             <Route index element={<Dashboard />} />
             <Route path="articles" element={<Articles />} />

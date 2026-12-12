@@ -9,7 +9,7 @@ from app.models.jumeau_client import Client
 from app.models.jumeau_produit import ProductTwinRow
 from app.models.jumeau_commercial import Order, OrderStatus
 
-from app.shemas.event.order import OrderPlaced, OrderCancelled, OrderItemPayload
+from app.shemas.event.order import OrderPlaced, OrderCancelled, OrderItemPayload, OrderStatusChanged
 from app.shemas.event.purchase import PurchaseRecorded
 from app.event import apply
 
@@ -24,6 +24,14 @@ class EntityNotFoundError(Exception):
 
 class OrderNotCancellableError(Exception):
     pass
+
+
+class InvalidTransitionError(Exception):
+    pass
+
+
+# Le salon fait avancer une commande d'une étape à la fois : payée, préparée, livrée
+NEXT_STATUS = {OrderStatus.paid: "prepared", OrderStatus.prepared: "delivered"}
 
 
 async def place_order(
@@ -129,6 +137,28 @@ async def cancel_order(session: AsyncSession, order_id: UUID) -> Order:
     except ValueError as exc:
         await session.rollback()
         raise EntityNotFoundError(str(exc)) from exc
+    except Exception:
+        await session.rollback()
+        raise
+
+
+async def advance_order(session: AsyncSession, order_id: UUID, status: str) -> Order:
+    """Fait passer une commande à « préparée » puis « livrée », sans sauter d'étape."""
+    try:
+        order = await session.scalar(
+            select(Order).options(selectinload(Order.items)).where(Order.id == order_id)
+        )
+        if order is None:
+            raise EntityNotFoundError(f"Commande introuvable : {order_id}")
+        if NEXT_STATUS.get(order.status) != status:
+            raise InvalidTransitionError(
+                f"Une commande « {order.status.value} » ne peut pas passer à « {status} »."
+            )
+        await apply(session, OrderStatusChanged(order_id=order_id, status=status))
+        await session.commit()
+        return await session.scalar(
+            select(Order).options(selectinload(Order.items)).where(Order.id == order_id)
+        )
     except Exception:
         await session.rollback()
         raise

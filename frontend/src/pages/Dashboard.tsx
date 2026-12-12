@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, useOutletContext } from 'react-router'
+import DemandTable from '../components/DemandTable'
+import OrderStep from '../components/OrderStep'
 import SalesComb from '../components/SalesComb'
 import { StockAlert } from '../components/StockState'
 import Live from '../components/Live'
@@ -18,6 +20,8 @@ export default function Dashboard() {
   const lines = stockLines(view)
   const sold = inventory.reduce((sum, { sales_7d }) => sum + sales_7d, 0)
   const unverified = view.products.filter(({ ingredients }) => ingredients === null).length
+  const alerts = inventory.filter(({ irritation_alert, avg_rating }) => irritation_alert || (avg_rating != null && avg_rating < 3))
+  const share = view.salon.african_share_7d
 
   return (
     <main className="arrivee max-w-[1240px] px-5 pt-8 pb-12 sm:px-8 lg:px-14 lg:pt-12">
@@ -48,6 +52,34 @@ export default function Dashboard() {
         />
       </dl>
 
+      <Section title="Ce que vos clientes attendent">
+        <DemandTable demand={view.demand} />
+      </Section>
+
+      <Section title="Retours à surveiller">
+        {alerts.length === 0 ? (
+          <p className="mt-3">Aucune irritation répétée, aucune mauvaise note : rien à signaler.</p>
+        ) : (
+          <ul className="mt-5 border-b border-trait">
+            {alerts.map(({ product_id, name, irritation_count = 0, feedback_count = 0, avg_rating }) => (
+              <li key={product_id} className="flex flex-wrap items-baseline justify-between gap-x-6 border-t border-trait py-4">
+                <Link to={`/salon/articles/${product_id}`} className="font-bold underline-offset-4 hover:underline">
+                  {withAccents(name)}
+                </Link>
+                <p>
+                  {irritation_count > 0 && (
+                    <span className="font-bold text-bissap">
+                      {irritation_count} irritation{irritation_count > 1 ? 's' : ''} signalée{irritation_count > 1 ? 's' : ''},{' '}
+                    </span>
+                  )}
+                  {feedback_count} avis{avg_rating != null && `, note moyenne ${String(avg_rating).replace('.', ',')} sur 5`}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+
       <Section title="Stock des produits">
         <StockTable lines={lines} />
       </Section>
@@ -65,10 +97,8 @@ export default function Dashboard() {
                       <span className="font-bold">{client_name}</span>,{' '}
                       {items.map(({ product_id, qty }) => nameOf(view, product_id) + (qty > 1 ? ` × ${qty}` : '')).join(', ')}
                     </p>
-                    <p className="text-sm text-indigo-doux">
-                      {formatMoment(created_at)}
-                      {status === 'cancelled' && ', annulée'}
-                    </p>
+                    <p className="text-sm text-indigo-doux">{formatMoment(created_at)}</p>
+                    <OrderStep orderId={order_id} status={status} who={client_name} />
                   </div>
                   <p className="shrink-0 font-bold">{formatPrice(total)}</p>
                 </li>
@@ -78,6 +108,11 @@ export default function Dashboard() {
         </Section>
 
         <Section title="Ce qui se vend">
+          {share != null && (
+            <p className="mt-3">
+              {Math.round(share * 100)} % des ventes de la semaine viennent de fabricants africains.
+            </p>
+          )}
           {sold > 0 ? <SalesComb lines={lines} /> : <p className="mt-3">Aucune vente sur les 7 derniers jours.</p>}
         </Section>
       </div>

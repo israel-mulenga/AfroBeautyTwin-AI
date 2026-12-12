@@ -56,7 +56,8 @@ export type ApiTwin = {
   twin: {
     client_id: string
     version: number
-    profile: ClientProfile & { display_name: string }
+    /** `weights` : poids du score choisis par la personne, leur somme fait 1. */
+    profile: ClientProfile & { display_name: string; weights?: Weights }
     exclusions: Exclusion[]
   }
   versions: {
@@ -127,11 +128,48 @@ export type ApiCommercialTwin = {
     sales_7d: number
     /** null = aucune vente récente, durée impossible à estimer. */
     days_of_stock: number | null
+    supplier_id?: number | null
+    supplier_name?: string | null
+    supplier_is_african?: boolean | null
+    lead_time_days?: number | null
+    feedback_count?: number
+    irritation_count?: number
+    /** null = aucun avis. */
+    avg_rating?: number | null
+    /** Au moins deux irritations signalées. */
+    irritation_alert?: boolean
   }[]
   /** Les 15 dernières, de la plus récente à la plus ancienne. */
   recent_orders: Omit<ApiOrder, 'items'>[]
   low_stock_count: number
+  /** Part des ventes de 7 jours venant de fabricants africains, null sans vente. */
+  african_share_7d?: number | null
 }
+
+/** GET /salon/demand : ce que les jumeaux clients attendent, face au stock. */
+export type ApiDemand = {
+  clients: number
+  lines: {
+    product_id: string
+    name: string
+    /** Clientes qui ont ce soin dans leurs trois premiers. */
+    wanted_by: number
+    /** Clientes qui l'auraient eu sans la rupture de stock. */
+    lost_to_stock_out: number
+    stock: number
+    low_stock: boolean
+    lead_time_days: number | null
+  }[]
+}
+
+/** GET /demo/example : public, le profil d'Aïcha (fictive) et ses soins. */
+export type ApiDemoExample = { profile: ClientProfile & { display_name: string }; ranking: ApiRanking }
+
+/** GET /suppliers */
+export type Supplier = { id: number; name: string; country: string; is_african: boolean; lead_time_days: number }
+
+/** POST /auth/login et POST /auth/register */
+export type ApiToken = { access_token: string; role: 'client' | 'salon'; client_id: string | null; expires_in: number }
 
 /** POST /feedback */
 export type Feedback = {
@@ -146,10 +184,13 @@ export type Feedback = {
 
 export class ApiError extends Error {
   status: number
+  /** Code d'erreur de l'API (« email_taken », « invalid_transition »…), quand elle en donne un. */
+  code: string | null
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, code: string | null = null) {
     super(message)
     this.status = status
+    this.code = code
   }
 }
 

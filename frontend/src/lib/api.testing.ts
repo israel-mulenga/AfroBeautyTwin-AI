@@ -18,9 +18,11 @@ export function replayApi(status = 200): Call[] {
   const reads: [RegExp, unknown][] = [
     [/^\/ingredients$/, captures['GET /ingredients']],
     [/^\/products$/, captures['GET /products']],
-    [/^\/demo\/clients$/, captures['GET /demo/clients']],
+    [/^\/demo\/example$/, { profile: captures['GET /twins/client'].twin.profile, ranking: captures['GET /recommendations'] }],
     [/^\/twins\/client\//, captures['GET /twins/client']],
     [/^\/twins\/commercial$/, captures['GET /twins/commercial']],
+    [/^\/salon\/demand$/, { clients: 2, lines: [] }],
+    [/^\/suppliers$/, []],
     [/^\/events\?/, captures['GET /events']],
     [/^\/orders(\?|$)/, captures['GET /orders']],
     [/^\/openapi\.json$/, { paths: { '/products': { get: {} }, '/products/{product_id}': { get: {} } } }],
@@ -31,7 +33,7 @@ export function replayApi(status = 200): Call[] {
     if (status !== 200) return new Response('{}', { status })
     if (method !== 'GET') {
       writes.push({ method: method!, path, body: body ? JSON.parse(String(body)) : undefined })
-      return Response.json({ client_id: 'nouveau', after: { recommendations: [] } })
+      return Response.json({ client_id: 'nouveau', access_token: 'jeton-test', role: 'client', after: { recommendations: [] } })
     }
     const found = reads.find(([route]) => route.test(path))
     return found ? Response.json(found[1]) : new Response('{}', { status: 404 })

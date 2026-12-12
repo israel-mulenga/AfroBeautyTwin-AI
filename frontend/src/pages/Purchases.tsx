@@ -1,10 +1,14 @@
 import { useCallback, useState } from 'react'
 import { Link, useOutletContext } from 'react-router'
 import Loader from '../components/Loader'
+import { STATUS_LABELS } from '../components/OrderStep'
 import ProductPhoto from '../components/ProductPhoto'
 import { cancelOrder, fetchPurchases } from '../lib/api'
 import { withAccents } from '../lib/french'
 import { isCancellable, isCancelled, type Purchase } from '../lib/purchases'
+
+/** Quand le salon prépare ou livre une commande, elle le voit en moins de cinq secondes. */
+const REFRESH_MS = 4000
 
 const formatDate = (date: string) =>
   new Date(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -16,7 +20,12 @@ export default function Purchases() {
   return (
     <>
       <title>Mes achats | AfroBeautyTwin</title>
-      <Loader load={load} waiting="Nous cherchons vos achats…" failure="Vos achats n’ont pas pu être chargés.">
+      <Loader
+        load={load}
+        every={REFRESH_MS}
+        waiting="Nous cherchons vos achats…"
+        failure="Vos achats n’ont pas pu être chargés."
+      >
         {({ purchases }) => (
           <div className="max-w-[860px] py-8 lg:py-4">
             <h1 className="text-4xl sm:text-5xl">Mes achats</h1>
@@ -53,7 +62,8 @@ function PurchaseRow({ product, order, feedback }: Purchase) {
       <div>
         <h2 className="text-2xl">{name}</h2>
         <p className="mt-1 text-indigo-doux">Commandé le {formatDate(order.created_at)}</p>
-        {cancelled && <p className="mt-1 font-bold">Commande annulée</p>}
+        {/* L'état suit le salon : payée, préparée, livrée */}
+        <p className="mt-1 font-bold">{cancelled ? 'Commande annulée' : `Commande ${STATUS_LABELS[order.status].toLowerCase()}`}</p>
         {feedback && (
           <p className="mt-1 font-bold">
             Votre note : {feedback.payload.rating} sur 5{feedback.payload.irritation && ', irritation signalée'}

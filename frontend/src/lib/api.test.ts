@@ -6,6 +6,12 @@ import {
   fetchSalon,
   fetchSelection,
   isGone,
+  isRefused,
+  isTaken,
+  logIn,
+  advanceOrder,
+  saveWeights,
+  salonLogIn,
   placeOrder,
   restock,
   saveTwin,
@@ -93,10 +99,17 @@ describe('profil enregistré', () => {
     expect(writes).toEqual([
       {
         method: 'POST',
-        path: '/clients',
+        path: '/auth/register',
         body: { ...captured['GET /twins/client'].twin.profile, allergies: ['parfum', 'ricin'] },
       },
     ])
+  })
+
+  it('envoie l’adresse et le mot de passe avec un nouveau jumeau', async () => {
+    const writes = replayApi()
+    await saveTwin(null, 'Aïcha', profile, { email: 'aicha@exemple.com', password: 'karite2026' })
+    expect(writes[0].path).toBe('/auth/register')
+    expect(writes[0].body).toMatchObject({ display_name: 'Aïcha', email: 'aicha@exemple.com', password: 'karite2026' })
   })
 
   it('n’envoie que les réponses changées, et rien si rien ne change', async () => {
@@ -107,6 +120,28 @@ describe('profil enregistré', () => {
     expect(writes).toEqual([
       { method: 'PUT', path: `/clients/${AICHA}/profile`, body: { goals: ['definition', 'hydratation'], budget_max: null } },
     ])
+  })
+})
+
+describe('connexion', () => {
+  it('ouvre le jumeau du compte', async () => {
+    const writes = replayApi()
+    const twin = await logIn({ email: 'aicha@exemple.com', password: 'karite2026' })
+    expect(writes).toEqual([
+      { method: 'POST', path: '/auth/login', body: { email: 'aicha@exemple.com', password: 'karite2026' } },
+    ])
+    expect(twin).toEqual({ clientId: 'nouveau', name: 'Aïcha', profile })
+  })
+
+  it('distingue un mot de passe refusé d’une adresse déjà prise', async () => {
+    replayApi(401)
+    const refused = await logIn({ email: 'aicha@exemple.com', password: 'faux' }).catch((error) => error)
+    expect([isRefused(refused), isTaken(refused)]).toEqual([true, false])
+    replayApi(409)
+    const taken = await saveTwin(null, 'Aïcha', profile, { email: 'aicha@exemple.com', password: 'karite2026' }).catch(
+      (error) => error,
+    )
+    expect([isRefused(taken), isTaken(taken)]).toEqual([false, true])
   })
 })
 
@@ -179,5 +214,25 @@ describe('textes du moteur', () => {
     expect(formatReason('composition non verifiee alors que vous evitez : aroma, butyrospermum parkii, parfum')).toBe(
       'Composition non vérifiée alors que vous évitez : parfum, karité',
     )
+  })
+})
+
+describe('espace salon et poids', () => {
+  it('fait avancer une commande, enregistre des poids et envoie le fournisseur choisi', async () => {
+    const writes = replayApi()
+    await advanceOrder('c1', 'prepared')
+    await saveWeights(AICHA, { w1: 0.8, w2: 0.1, w3: 0.1 })
+    await restock('p03', 10, 4)
+    expect(writes).toEqual([
+      { method: 'POST', path: '/orders/c1/status', body: { status: 'prepared' } },
+      { method: 'PUT', path: `/clients/${AICHA}/profile`, body: { weights: { w1: 0.8, w2: 0.1, w3: 0.1 } } },
+      { method: 'POST', path: '/stock/restock', body: { product_id: 'p03', qty: 10, supplier_id: 4 } },
+    ])
+  })
+
+  it('refuse un compte de cliente à la connexion du salon', async () => {
+    replayApi()
+    const refused = await salonLogIn({ email: 'aicha@exemple.com', password: 'karite2026' }).catch((error) => error)
+    expect(isRefused(refused)).toBe(true)
   })
 })

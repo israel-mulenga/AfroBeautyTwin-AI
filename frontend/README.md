@@ -20,9 +20,9 @@ Le serveur de dev envoie `/api` vers `http://127.0.0.1:8000`. Pour viser une aut
 
 | Écran | Routes lues ou appelées |
 |---|---|
-| `/comment-ca-marche` | `GET /demo/clients`, puis les recommandations d'Aïcha |
-| `/inscription`, `/profil` | `GET /ingredients`, `POST /clients`, `PUT /clients/{id}/profile` |
-| `/connexion` | `GET /demo/clients`, `GET /twins/client/{id}` |
+| `/comment-ca-marche` | `GET /demo/example` (public : le profil et les soins d'Aïcha) |
+| `/inscription`, `/profil` | `GET /ingredients`, `POST /clients` (avec `email` et `password`), `PUT /clients/{id}/profile` |
+| `/connexion` | `POST /auth/login`, `GET /twins/client/{id}` |
 | `/jumeau`, `/achats` | `GET /twins/client/{id}`, `GET /events`, `GET /orders`, `GET /products`, `POST /orders/{id}/cancel` |
 | `/et-si` | `GET /clients/{id}/recommendations`, `POST /simulate` |
 | `/soins` | `GET /clients/{id}/recommendations`, `GET /products`, `POST /orders` |
@@ -32,9 +32,11 @@ Le serveur de dev envoie `/api` vers `http://127.0.0.1:8000`. Pour viser une aut
 
 Le salon relit ses données toutes les quatre secondes : une commande passée sur un autre appareil y apparaît en moins de cinq secondes.
 
-**L'API n'a pas de comptes** : toute personne qui ouvre le site peut ouvrir un jumeau ou le salon. La boutique ne montre aucun lien vers le salon : le personnel l'ouvre à l'adresse `/salon`. C'est caché, pas protégé. Le navigateur garde seulement l'identifiant des jumeaux déjà ouverts, pour les proposer dans « Retrouver mon jumeau ». N'utiliser que des données fictives.
+**Comptes** : on retrouve son jumeau avec l'adresse e-mail et le mot de passe choisis à l'inscription. `POST /clients` les reçoit avec le profil, à la fin du questionnaire (409 si l'adresse a déjà un jumeau) ; `POST /auth/login` reçoit `{ email, password }` et renvoie `{ client_id }`, ou 401. Tant que l'API n'a pas `POST /auth/login`, la connexion affiche « pas encore ouverte ». Le mot de passe reste en mémoire jusqu'à la création du jumeau, jamais dans le navigateur ; après un rechargement, il est redemandé. Les autres routes ne demandent pas de preuve de connexion : qui connaît l'identifiant d'un jumeau peut encore le lire.
 
-Pas encore possible, faute de route dans l'API : se connecter avec un code, effacer un jumeau, ajouter sa propre photo à un article.
+La boutique ne montre aucun lien vers le salon : le personnel l'ouvre à l'adresse `/salon`. C'est caché, pas protégé. N'utiliser que des données fictives.
+
+Pas encore possible, faute de route dans l'API : retrouver un mot de passe oublié, effacer un jumeau, ajouter sa propre photo à un article.
 
 La fiche d'article enregistre avec `POST /products` (l'API donne l'identifiant du nouvel article) et `PUT /products/{id}`. Le site lit d'abord `GET /openapi.json` : face à une API plus ancienne, sans ces deux routes, la fiche s'ouvre mais prévient qu'elle ne peut pas être enregistrée. Corps envoyé : `ProductSheet` dans `src/lib/contract.ts`.
 
