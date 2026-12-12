@@ -16,11 +16,9 @@ from app.core.config import settings
 from app.api.v1.router import api_router
 from app.models.jumeau_client import Client
 from app.models.jumeau_produit import ProductTwinRow
-from app.shemas.client import DemoClientResponse
 from app.shemas.product import IngredientResponse, ProductResponse
 from app.services.ingredients import INGREDIENTS
 from app.services.products import product_response
-from app.services.seed import DEMO_CLIENTS
 
 
 
@@ -62,6 +60,8 @@ async def handle_http_error(request, exc: StarletteHTTPException):
     error = detail if isinstance(detail, dict) else {}
     code = error.get("code") or {
         400: "invalid_request",
+        401: "unauthenticated",
+        403: "forbidden",
         404: "not_found",
         409: "stock_insufficient",
         422: "validation_error",
@@ -132,23 +132,5 @@ async def get_product(product_id: str, db: AsyncSession = Depends(get_db)):
 def get_ingredients():
     return list(INGREDIENTS)
 
-
-@app.get("/demo/clients", response_model=list[DemoClientResponse])
-async def get_demo_clients(db: AsyncSession = Depends(get_db)):
-    clients = (await db.scalars(
-        select(Client)
-        .options(selectinload(Client.twin))
-        .where(Client.id.in_(DEMO_CLIENTS))
-        .order_by(Client.display_name)
-    )).all()
-    return [
-        {
-            "client_id": str(client.id),
-            "display_name": client.display_name,
-            "summary": f"{client.twin.hair_type}, porosité {client.twin.porosity}",
-        }
-        for client in clients
-        if client.twin is not None
-    ]
 
 

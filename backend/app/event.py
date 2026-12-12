@@ -16,7 +16,7 @@ from app.models.jumeau_commercial import Order, OrderItemRow, OrderStatus, Inven
 from app.shemas.event.purchase import PurchaseRecorded
 from app.shemas.event.feedback import FeedbackSubmitted
 from app.shemas.event.profile import ProfileCreated, ProfileUpdated
-from app.shemas.event.order import OrderPlaced, OrderCancelled
+from app.shemas.event.order import OrderPlaced, OrderCancelled, OrderStatusChanged
 from app.shemas.event.stock import Restock, StockAdjusted
 from app.shemas.event.product import ProductUpserted
 
@@ -30,6 +30,7 @@ Event = Annotated[
         FeedbackSubmitted,
         OrderPlaced,
         OrderCancelled,
+        OrderStatusChanged,
         Restock,
         StockAdjusted,
         ProductUpserted,
@@ -58,6 +59,7 @@ def _snapshot_client_twin(twin: ClientTwinRow) -> dict:
         "budget_max": float(twin.budget_max) if twin.budget_max is not None else None,
         "prefers_african_makers": twin.prefers_african_makers,
         "photo_consent": twin.photo_consent,
+        "weights": {"w1": twin.w1, "w2": twin.w2, "w3": twin.w3},
     }
 
 
@@ -104,6 +106,7 @@ async def apply(session: AsyncSession, event: Event) -> TwinEvent:
             budget_max=event.budget_max,
             prefers_african_makers=event.prefers_african_makers,
             photo_consent=event.photo_consent,
+            w1=event.w1, w2=event.w2, w3=event.w3,
         )
         session.add_all([client, twin])
         await session.flush()
@@ -208,6 +211,15 @@ async def apply(session: AsyncSession, event: Event) -> TwinEvent:
                 .where(Inventory.product_id == item.product_id)
                 .values(quantity=Inventory.quantity + item.qty)
             )
+
+    elif isinstance(event, OrderStatusChanged):
+        order = await session.get(Order, event.order_id)
+        if order is None:
+            raise ValueError(f"Commande introuvable : {event.order_id}")
+        expected = {"prepared": OrderStatus.paid, "delivered": OrderStatus.prepared}[event.status]
+        if order.status != expected:
+            raise ValueError(f"Transition impossible : {order.status.value} -> {event.status}")
+        order.status = OrderStatus(event.status)
 
     elif isinstance(event, Restock):
         res = await session.execute(

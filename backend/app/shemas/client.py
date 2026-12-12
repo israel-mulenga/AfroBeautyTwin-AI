@@ -3,7 +3,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.shemas.profile import Goal, HairType, Porosity
+from app.shemas.profile import Goal, HairType, Porosity, WeightRequest
 
 
 # Schémas Client
@@ -18,6 +18,7 @@ class ClientCreateRequest(BaseModel):
     prefers_african_makers: bool = False
     photo_consent: bool = False
     allergies: list[str] = Field(default_factory=list, examples=[["parfum"]])
+    weights: WeightRequest | None = None   # absent = poids par défaut 0.5 / 0.2 / 0.3
 
 
 class ClientProfileResponse(BaseModel):
@@ -29,6 +30,7 @@ class ClientProfileResponse(BaseModel):
     goals: list[Goal]
     budget_max: float | None
     prefers_african_makers: bool
+    weights: WeightRequest
 
 
 class ClientTwinResponse(BaseModel):

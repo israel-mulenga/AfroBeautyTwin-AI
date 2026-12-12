@@ -35,7 +35,7 @@ async def run_simulation(
     # 1. État d'origine (avant simulation)
     base_client = to_client_twin(twin_row, exclusions)
     base_products = await load_catalog_for_engine(session)
-    base_weights = Weights()
+    base_weights = Weights(twin_row.w1, twin_row.w2, twin_row.w3)   # ceux de la cliente
 
     before_recos, before_excluded = rank_catalog(
         base_client, base_products, base_weights, k

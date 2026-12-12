@@ -20,3 +20,9 @@ class OrderPlaced(BaseModel):
 class OrderCancelled(BaseModel):
     type: Literal["order_cancelled"] = "order_cancelled"
     order_id: UUID
+
+
+class OrderStatusChanged(BaseModel):
+    type: Literal["order_status_changed"] = "order_status_changed"
+    order_id: UUID
+    status: Literal["prepared", "delivered"]

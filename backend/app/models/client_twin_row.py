@@ -4,6 +4,7 @@ from datetime import datetime
 from sqlalchemy import (
     Boolean,
     DateTime,
+    Float,
     ForeignKey,
     Integer,
     Numeric,
@@ -58,6 +59,10 @@ class ClientTwinRow(Base):
         nullable=False, 
         default=False
     )
+    # Poids du score R = w1*M + w2*E + w3*U choisis par la cliente (somme = 1)
+    w1: Mapped[float] = mapped_column(Float, nullable=False, default=0.5, server_default="0.5")
+    w2: Mapped[float] = mapped_column(Float, nullable=False, default=0.2, server_default="0.2")
+    w3: Mapped[float] = mapped_column(Float, nullable=False, default=0.3, server_default="0.3")
     photo_consent: Mapped[bool] = mapped_column(
         Boolean, 
         nullable=False, 

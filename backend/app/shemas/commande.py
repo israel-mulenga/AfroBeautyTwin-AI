@@ -1,6 +1,8 @@
 from datetime import datetime
 from uuid import UUID
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -33,3 +35,7 @@ class OrderResponse(BaseModel):
     total: float
     created_at: datetime
     items: list[OrderItemResponse]
+
+
+class OrderStatusRequest(BaseModel):
+    status: Literal["prepared", "delivered"]
