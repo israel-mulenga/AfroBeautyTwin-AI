@@ -10,6 +10,7 @@ from app.core.database import get_db
 from app.models.jumeau_commercial import Order
 from app.shemas.commande import OrderResponse, OrderCreateRequest, OrderStatusRequest
 from app.services.orders import (
+    ORDER_LOAD,
     EntityNotFoundError,
     InsufficientStockError,
     InvalidTransitionError,
@@ -33,10 +34,10 @@ async def list_orders(
             raise HTTPException(status_code=403, detail={"code": "forbidden", "message": "Vous n'avez pas accès à cette ressource."})
     else:
         ensure_owner_or_salon(user, client_id)
-    statement = select(Order).options(selectinload(Order.items)).order_by(Order.created_at.desc())
+    statement = select(Order).options(*ORDER_LOAD).order_by(Order.created_at.desc())
     if client_id is not None:
         statement = statement.where(Order.client_id == client_id)
-    return (await db.scalars(statement)).all()
+    return [OrderResponse.from_order(order) for order in (await db.scalars(statement)).all()]
 
 
 @router.post("", response_model=OrderResponse, status_code=status.HTTP_201_CREATED)
@@ -49,7 +50,7 @@ async def create_order_endpoint(
     try:
         items_data = [item.model_dump() for item in payload.items]
         order = await place_order(session=db, client_id=payload.client_id, items=items_data)
-        return order
+        return OrderResponse.from_order(order)
     except EntityNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except InsufficientStockError as exc:
@@ -73,7 +74,7 @@ async def cancel_order_endpoint(
     ensure_owner_or_salon(user, order.client_id)
     try:
         order = await cancel_order(session=db, order_id=order_id)
-        return order
+        return OrderResponse.from_order(order)
     except EntityNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except OrderNotCancellableError as exc:
@@ -87,7 +88,7 @@ async def cancel_order_endpoint(
 async def advance_order_endpoint(order_id: UUID, payload: OrderStatusRequest, db: AsyncSession = Depends(get_db)):
     """Le salon prépare puis livre une commande : payée → préparée → livrée."""
     try:
-        return await advance_order(session=db, order_id=order_id, status=payload.status)
+        return OrderResponse.from_order(await advance_order(session=db, order_id=order_id, status=payload.status))
     except EntityNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except InvalidTransitionError as exc:

@@ -7,11 +7,15 @@ from sqlalchemy.orm import selectinload
 
 from app.models.jumeau_client import Client
 from app.models.jumeau_produit import ProductTwinRow
-from app.models.jumeau_commercial import Order, OrderStatus
+from app.models.jumeau_commercial import Order, OrderItemRow, OrderStatus
 
 from app.shemas.event.order import OrderPlaced, OrderCancelled, OrderItemPayload, OrderStatusChanged
 from app.shemas.event.purchase import PurchaseRecorded
 from app.event import apply
+
+
+# Ce que la reponse d'une commande montre : ses lignes avec le nom du produit, et le nom de la cliente
+ORDER_LOAD = (selectinload(Order.items).selectinload(OrderItemRow.product), selectinload(Order.client))
 
 
 class InsufficientStockError(Exception):
@@ -105,7 +109,7 @@ async def place_order(
 
         await session.commit()
         order = await session.scalar(
-            select(Order).options(selectinload(Order.items)).where(Order.id == order_id)
+            select(Order).options(*ORDER_LOAD).where(Order.id == order_id)
         )
         return order
 
@@ -118,7 +122,7 @@ async def cancel_order(session: AsyncSession, order_id: UUID) -> Order:
     """Annule une commande et restitue le stock dans une seule transaction."""
     try:
         order = await session.scalar(
-            select(Order).options(selectinload(Order.items)).where(Order.id == order_id)
+            select(Order).options(*ORDER_LOAD).where(Order.id == order_id)
         )
         if order is None:
             raise EntityNotFoundError(f"Commande introuvable : {order_id}")
@@ -128,7 +132,7 @@ async def cancel_order(session: AsyncSession, order_id: UUID) -> Order:
         await apply(session, OrderCancelled(order_id=order_id))
         await session.commit()
         order = await session.scalar(
-            select(Order).options(selectinload(Order.items)).where(Order.id == order_id)
+            select(Order).options(*ORDER_LOAD).where(Order.id == order_id)
         )
         return order
     except OrderNotCancellableError:
@@ -146,7 +150,7 @@ async def advance_order(session: AsyncSession, order_id: UUID, status: str) -> O
     """Fait passer une commande à « préparée » puis « livrée », sans sauter d'étape."""
     try:
         order = await session.scalar(
-            select(Order).options(selectinload(Order.items)).where(Order.id == order_id)
+            select(Order).options(*ORDER_LOAD).where(Order.id == order_id)
         )
         if order is None:
             raise EntityNotFoundError(f"Commande introuvable : {order_id}")
@@ -157,7 +161,7 @@ async def advance_order(session: AsyncSession, order_id: UUID, status: str) -> O
         await apply(session, OrderStatusChanged(order_id=order_id, status=status))
         await session.commit()
         return await session.scalar(
-            select(Order).options(selectinload(Order.items)).where(Order.id == order_id)
+            select(Order).options(*ORDER_LOAD).where(Order.id == order_id)
         )
     except Exception:
         await session.rollback()
