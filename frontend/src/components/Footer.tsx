@@ -6,6 +6,7 @@ import unhDixAns from '../assets/unh/unh-10-ans.webp'
 const LINKS = [
   ['/les-trois-jumeaux', 'Les trois jumeaux'],
   ['/salon', 'Espace salon'],
+  ['/aide', 'Aide'],
 ]
 
 export default function Footer() {
@@ -28,11 +29,7 @@ export default function Footer() {
         </nav>
       </div>
       <div className="mx-auto max-w-[110ch] pt-3 text-center text-sm text-balance text-indigo-clair">
-        <p>
-          AfroBeautyTwin aide à choisir des produits cosmétiques. Il ne pose aucun diagnostic et ne
-          propose aucun traitement. Le catalogue est fictif.
-        </p>
-        <p className="mt-1">Hackathon J2I 2026, Université Nouveaux Horizons.</p>
+        <p>Hackathon J2I 2026, Université Nouveaux Horizons.</p>
       </div>
     </footer>
   )

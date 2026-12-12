@@ -7,6 +7,7 @@ import Articles from './pages/Articles'
 import Dashboard from './pages/Dashboard'
 import Feedback from './pages/Feedback'
 import FindTwin from './pages/FindTwin'
+import Help from './pages/Help'
 import Home from './pages/Home'
 import HowItWorks from './pages/HowItWorks'
 import ProfileWizard from './pages/ProfileWizard'
@@ -28,6 +29,7 @@ export default function App() {
           <Route path="inscription" element={<Welcome />} />
           <Route path="connexion" element={<FindTwin />} />
           <Route path="et-si" element={<WhatIf />} />
+          <Route path="aide" element={<Help />} />
           <Route element={<Layout />}>
             <Route path="profil" element={<Navigate to="/profil/cheveux" replace />} />
             <Route path="profil/:step" element={<ProfileWizard />} />
