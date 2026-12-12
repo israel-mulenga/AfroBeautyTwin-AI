@@ -4,7 +4,11 @@ import Loader from '../components/Loader'
 import { STATUS_LABELS } from '../components/OrderStep'
 import ProductPhoto from '../components/ProductPhoto'
 import { cancelOrder, fetchPurchases } from '../lib/api'
+import type { ApiOrder } from '../lib/contract'
 import { withAccents } from '../lib/french'
+import { describeItems } from '../lib/orders'
+import { formatPrice } from '../lib/profile'
+import { plural } from '../lib/salon'
 import { isCancellable, isCancelled, type Purchase } from '../lib/purchases'
 
 /** Quand le salon prépare ou livre une commande, elle le voit en moins de cinq secondes. */
@@ -26,7 +30,7 @@ export default function Purchases() {
         waiting="Nous cherchons vos achats…"
         failure="Vos achats n’ont pas pu être chargés."
       >
-        {({ purchases }) => (
+        {({ purchases, orders, products }) => (
           <div className="max-w-[860px] py-8 lg:py-4">
             <h1 className="text-4xl sm:text-5xl">Mes achats</h1>
             <p className="mt-4 max-w-[60ch] text-lg">
@@ -45,10 +49,48 @@ export default function Purchases() {
                 Voir mes soins
               </Link>
             )}
+
+            {orders.length > 0 && (
+              <section aria-labelledby="commandes" className="mt-14">
+                <h2 id="commandes" className="text-2xl sm:text-3xl">
+                  Mes commandes
+                </h2>
+                <p className="mt-3 text-indigo-doux">
+                  {plural(orders.length, 'commande')}, la plus récente en haut. Le salon les prépare puis les livre.
+                </p>
+                <ul className="mt-5 border-b border-trait">
+                  {orders
+                    .toSorted((a, b) => b.created_at.localeCompare(a.created_at))
+                    .map((order) => (
+                      <OrderRow
+                        key={order.order_id}
+                        order={order}
+                        nameOf={(id) => withAccents(products.find((product) => product.id === id)?.name ?? 'article retiré')}
+                      />
+                    ))}
+                </ul>
+              </section>
+            )}
           </div>
         )}
       </Loader>
     </>
+  )
+}
+
+function OrderRow({ order, nameOf }: { order: ApiOrder; nameOf: (id: string) => string }) {
+  const lines = describeItems(order, nameOf)
+
+  return (
+    <li className="border-t border-trait py-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
+        <p className="min-w-0 break-words font-bold">{lines}</p>
+        <p className="shrink-0 font-bold">{formatPrice(order.total)}</p>
+      </div>
+      <p className="mt-1 text-indigo-doux">Passée le {formatDate(order.created_at)}</p>
+      <p className="mt-1 font-bold">{STATUS_LABELS[order.status]}</p>
+      {isCancellable(order) && <CancelOrder orderId={order.order_id} name={lines} />}
+    </li>
   )
 }
 

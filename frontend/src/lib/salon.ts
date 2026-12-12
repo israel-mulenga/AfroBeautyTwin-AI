@@ -5,6 +5,7 @@ import type { Product } from './contract'
 /** Pages du salon, dans la barre latérale comme dans le menu du téléphone. */
 export const SALON_PAGES = [
   { to: '/salon', label: 'Tableau de bord' },
+  { to: '/salon/commandes', label: 'Commandes' },
   { to: '/salon/articles', label: 'Mes articles' },
 ]
 export const NEW_ARTICLE = { to: '/salon/articles/nouveau', label: 'Placer un article' }

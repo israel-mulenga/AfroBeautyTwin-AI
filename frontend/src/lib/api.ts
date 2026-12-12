@@ -242,7 +242,7 @@ export async function sendFeedback(clientId: string, feedback: Feedback) {
 
 export async function fetchPurchases(clientId: string, signal: AbortSignal) {
   const view = await fetchTwinView(clientId, signal)
-  return { twin: view.twin, purchases: listPurchases(view) }
+  return { twin: view.twin, purchases: listPurchases(view), orders: view.orders, products: view.products }
 }
 
 /* ---------- Recommandations ---------- */
@@ -352,6 +352,8 @@ export async function simulate(clientId: string, { soldOut, weights, budget }: W
 export type SalonView = {
   products: Product[]
   salon: CommercialTwinState
+  /** Toutes les commandes, de la plus récente à la plus ancienne. */
+  orders: ApiOrder[]
   /** Ce que les jumeaux clients attendent, face au stock. */
   demand: ApiDemand
   suppliers: Supplier[]
@@ -417,7 +419,7 @@ export async function fetchSalon(signal: AbortSignal): Promise<SalonView> {
       items: items.get(order.order_id) ?? [],
     })),
   )
-  return { products, demand, suppliers, canSaveProducts, salon: { ...salon, recent_orders, income_7d: weekIncome(orders) } }
+  return { products, orders, demand, suppliers, canSaveProducts, salon: { ...salon, recent_orders, income_7d: weekIncome(orders) } }
 }
 
 /** Met un article en rayon, ou modifie celui qui porte cet identifiant. */

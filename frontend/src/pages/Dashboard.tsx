@@ -86,6 +86,11 @@ export default function Dashboard() {
 
       <div className="grid gap-x-16 lg:grid-cols-2">
         <Section title="Commandes récentes">
+        <p className="mt-3">
+          <Link to="/salon/commandes" className="lien">
+            Voir toutes les commandes ({view.orders.length})
+          </Link>
+        </p>
           {recent_orders.length === 0 ? (
             <p className="mt-3">La première commande s’affichera ici dès qu’elle sera passée.</p>
           ) : (

@@ -113,7 +113,9 @@ export type ApiOrder = {
   status: 'paid' | 'prepared' | 'delivered' | 'cancelled'
   total: number
   created_at: string
-  items: (OrderItem & { unit_price: number })[]
+  /** Prénom de la cliente. */
+  client_name?: string
+  items: (OrderItem & { unit_price: number; product_name?: string })[]
 }
 
 /** GET /twins/commercial */
