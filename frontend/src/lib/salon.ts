@@ -38,9 +38,33 @@ export function stockLines({ products, salon }: SalonView): StockLine[] {
   })
 }
 
-/** Ce qui demande un geste d'abord : le stock bas, puis ce qui partira le plus vite. */
+export type Reorder = {
+  /** Épuisé, ou le stock durera moins longtemps que la livraison du fournisseur. */
+  now: boolean
+  /** Une phrase pour le salon, vide quand il n'y a rien à faire. */
+  text: string
+}
+
+/**
+ * Faut-il commander maintenant ? Oui si l'article est épuisé, ou si, au rythme des ventes des 7 derniers jours,
+ * le stock tombe à zéro avant que le fournisseur ne puisse livrer. Sans vente récente ou sans délai connu, on ne
+ * devine rien : pas de signal.
+ */
+export function reorder({ product, daysLeft, supplier }: StockLine): Reorder {
+  if (product.stock === 0) return { now: true, text: 'À commander maintenant' }
+  if (daysLeft !== null && supplier?.days != null && daysLeft < supplier.days) {
+    return {
+      now: true,
+      text: `À commander maintenant : rupture dans environ ${Math.max(1, Math.round(daysLeft))} j, livraison en ${supplier.days} j`,
+    }
+  }
+  return { now: false, text: '' }
+}
+
+/** Ce qui demande un geste d'abord : le stock bas, puis ce qu'il faut commander avant la livraison, puis ce qui partira le plus vite. */
 export const byUrgency = (a: StockLine, b: StockLine) =>
   Number(b.low) - Number(a.low) ||
+  Number(reorder(b).now) - Number(reorder(a).now) ||
   (a.low ? a.product.stock - b.product.stock : 0) ||
   (a.daysLeft ?? Number.MAX_SAFE_INTEGER) - (b.daysLeft ?? Number.MAX_SAFE_INTEGER) ||
   a.product.stock - b.product.stock

@@ -32,11 +32,11 @@ Mot de passe : voir votre `.env` (`DEMO_PASSWORD` pour les clientes, `SALON_PASS
 | 1:45 | IA | **Mes soins** | Trois soins, avec les raisons et « Score 91 sur 100, voir le calcul ». Les deux premiers sont **à égalité** : départagés par le niveau de preuve, puis le prix. Ouvrir « Produits écartés » : l'allergie au parfum, la rupture de stock. |
 | 2:30 | IA | **Et si ?** | Toucher le premier soin : « et s'il était épuisé ? ». Le classement se refait sous les yeux, **sans rien enregistrer**. C'est la comparaison d'interventions. |
 | 3:00 | Back | Onglet Cliente : **Commander** l'après-shampoing karité (2e) | Une commande met à jour le stock et le jumeau commercial. |
-| 3:15 | Back | Onglet **Salon** : **Tableau de bord** | « Ce que vos clientes attendent » : ce que les jumeaux placent en tête, face au stock. Puis **Commandes** → « À préparer » → **Marquer préparée**. |
+| 3:15 | Back | Onglet **Salon** : **Tableau de bord** | « Ce que vos clientes attendent » : ce que les jumeaux placent en tête, face au stock. Dans le tableau des stocks, la colonne **Réapprovisionnement** dit « À commander maintenant » quand un article est épuisé ou sera épuisé avant la livraison de son fournisseur. Puis **Commandes** → « À préparer » → **Marquer préparée**. |
 | 3:35 | Front | Onglet Cliente : **Mes achats** | « Commande préparée » apparaît seule en quelques secondes : les deux jumeaux sont synchronisés. |
 | 3:50 | IA | **Mes achats → Donner mon avis** | Note 1, irritation : **oui**. « Ce produit ne vous sera plus proposé. » Règle : un seul retour exclut le **produit**, jamais un ingrédient (il en faut deux produits irritants qui le partagent). |
 | 4:15 | Tous | **Voir mes nouveaux soins**, puis **Mon jumeau** | Le classement a changé (1. lait corps, 2. leave-in, 3. crème karité). Le jumeau est passé en **version 2**, « Son histoire » raconte pourquoi. |
-| 4:35 | Salon | Onglet Salon : tableau de bord | « Retours à surveiller » : le produit, 1 irritation, note 1 sur 5. La boucle est fermée : **retour cliente → jumeau client → jumeau commercial**. |
+| 4:35 | Salon | Onglet Salon : tableau de bord | « Retours à surveiller » : le produit, 1 irritation, note 1 sur 5. La page **Avis** donne la liste complète, avec le commentaire de la cliente. La boucle est fermée : **retour cliente → jumeau client → jumeau commercial**. |
 | 4:50 | Chef d'équipe | Conclusion | Ce qui est vrai : explicable, sans diagnostic, données fictives, comptes protégés (la cliente ne voit que ses données, le salon seul gère le stock). La suite : plus de fournisseurs, assistant multilingue. |
 
 ## Si quelque chose ne va pas
