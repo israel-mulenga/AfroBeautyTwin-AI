@@ -4,6 +4,7 @@ import {
   ApiError,
   type ApiCommercialTwin,
   type ApiDemand,
+  type ApiFeedback,
   type ApiDemoExample,
   type ApiToken,
   type Supplier,
@@ -354,6 +355,8 @@ export type SalonView = {
   salon: CommercialTwinState
   /** Toutes les commandes, de la plus récente à la plus ancienne. */
   orders: ApiOrder[]
+  /** Tous les avis des clientes, le plus récent d'abord. */
+  feedback: ApiFeedback[]
   /** Ce que les jumeaux clients attendent, face au stock. */
   demand: ApiDemand
   suppliers: Supplier[]
@@ -402,11 +405,12 @@ function weekIncome(orders: ApiOrder[]): number {
 }
 
 export async function fetchSalon(signal: AbortSignal): Promise<SalonView> {
-  const [products, salon, orders, demand, suppliers, canSaveProducts] = await Promise.all([
+  const [products, salon, orders, demand, feedback, suppliers, canSaveProducts] = await Promise.all([
     fetchProducts(signal),
     request<ApiCommercialTwin>('GET', '/twins/commercial', { signal }),
     request<ApiOrder[]>('GET', '/orders', { signal }),
     request<ApiDemand>('GET', '/salon/demand', { signal }),
+    request<ApiFeedback[]>('GET', '/salon/feedback', { signal }),
     request<Supplier[]>('GET', '/suppliers', { signal }),
     hasSavingRoute(),
     loadIngredients(),
@@ -419,7 +423,7 @@ export async function fetchSalon(signal: AbortSignal): Promise<SalonView> {
       items: items.get(order.order_id) ?? [],
     })),
   )
-  return { products, orders, demand, suppliers, canSaveProducts, salon: { ...salon, recent_orders, income_7d: weekIncome(orders) } }
+  return { products, orders, demand, feedback, suppliers, canSaveProducts, salon: { ...salon, recent_orders, income_7d: weekIncome(orders) } }
 }
 
 /** Met un article en rayon, ou modifie celui qui porte cet identifiant. */

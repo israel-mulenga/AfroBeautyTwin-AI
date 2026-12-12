@@ -6,6 +6,7 @@ import type { Product } from './contract'
 export const SALON_PAGES = [
   { to: '/salon', label: 'Tableau de bord' },
   { to: '/salon/commandes', label: 'Commandes' },
+  { to: '/salon/avis', label: 'Avis' },
   { to: '/salon/articles', label: 'Mes articles' },
 ]
 export const NEW_ARTICLE = { to: '/salon/articles/nouveau', label: 'Placer un article' }

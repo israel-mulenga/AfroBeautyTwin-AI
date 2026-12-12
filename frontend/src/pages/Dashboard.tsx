@@ -57,6 +57,11 @@ export default function Dashboard() {
       </Section>
 
       <Section title="Retours à surveiller">
+        <p className="mt-3">
+          <Link to="/salon/avis" className="lien">
+            Voir tous les avis ({view.feedback.length})
+          </Link>
+        </p>
         {alerts.length === 0 ? (
           <p className="mt-3">Aucune irritation répétée, aucune mauvaise note : rien à signaler.</p>
         ) : (
