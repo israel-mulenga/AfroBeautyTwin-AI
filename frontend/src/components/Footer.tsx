@@ -5,7 +5,6 @@ import unhDixAns from '../assets/unh/unh-10-ans.webp'
 
 const LINKS = [
   ['/les-trois-jumeaux', 'Les trois jumeaux'],
-  ['/salon', 'Espace salon'],
   ['/aide', 'Aide'],
 ]
 

@@ -32,7 +32,7 @@ Le serveur de dev envoie `/api` vers `http://127.0.0.1:8000`. Pour viser une aut
 
 Le salon relit ses données toutes les quatre secondes : une commande passée sur un autre appareil y apparaît en moins de cinq secondes.
 
-**L'API n'a pas de comptes** : toute personne qui ouvre le site peut ouvrir un jumeau ou le salon. Le navigateur garde seulement l'identifiant des jumeaux déjà ouverts, pour les proposer dans « Retrouver mon jumeau ». N'utiliser que des données fictives.
+**L'API n'a pas de comptes** : toute personne qui ouvre le site peut ouvrir un jumeau ou le salon. La boutique ne montre aucun lien vers le salon : le personnel l'ouvre à l'adresse `/salon`. C'est caché, pas protégé. Le navigateur garde seulement l'identifiant des jumeaux déjà ouverts, pour les proposer dans « Retrouver mon jumeau ». N'utiliser que des données fictives.
 
 Pas encore possible, faute de route dans l'API : se connecter avec un code, effacer un jumeau, ajouter sa propre photo à un article.
 
