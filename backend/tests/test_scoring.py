@@ -57,7 +57,8 @@ def test_changing_weights_changes_the_order_for_mireille(clients, sample):
 def test_documented_scores_for_aicha_on_the_sample(clients, sample):
     aicha = next(c for c in clients if c.id == "aicha")
     scores = {r.product_id: r.score for r in recommend(aicha, sample, k=5)}
-    assert scores == {"p01": 0.9333, "p05": 0.9333, "p04": 0.33}   # p04 : ingredients inconnus + allergie
+    # p04 : ingredients inconnus + allergie. p05 (11 $) devance p01 (12 $) : meme profil, mais moins cher
+    assert scores == {"p05": 0.9086, "p01": 0.9063, "p04": 0.2895}
 
 
 # --- J5 --------------------------------------------------------------------------------
@@ -145,3 +146,25 @@ def test_wavy_profiles_get_products_made_for_them(catalog, hair):
     top = recommend(c, catalog, k=3)
     made_for = {p.id for p in catalog if hair in p.hair_types}
     assert sum(r.product_id in made_for for r in top) >= 2
+
+
+# --- Scores qui se distinguent ---------------------------------------------------------
+
+def test_the_cheaper_product_within_the_budget_scores_higher():
+    c = make_client(budget_max=20)
+    cheap, dear = make_product(id="a", price=8.0), make_product(id="b", price=18.0)
+    res = recommend(c, [dear, cheap], k=2)
+    assert [r.product_id for r in res] == ["a", "b"] and res[0].score > res[1].score
+    assert all(r.score > 0 for r in res) and recommend(c, [make_product(id="c", price=25.0)], k=1)[0].u < res[1].u
+
+
+def test_no_budget_means_no_price_effect():
+    c = make_client()
+    a, b = recommend(c, [make_product(id="a", price=5.0), make_product(id="b", price=50.0)], k=2)
+    assert a.score == b.score          # sans budget exprime, le prix ne classe pas
+
+
+def test_the_three_best_scores_are_never_all_identical_for_the_demo_profiles(clients, catalog):
+    for c in clients:
+        scores = [r.score for r in recommend(c, catalog, k=3)]
+        assert len(set(scores)) > 1, f"{c.id} : {scores}"
