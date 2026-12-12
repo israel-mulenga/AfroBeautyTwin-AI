@@ -141,3 +141,45 @@ def test_the_salon_sees_irritations_and_is_alerted_from_two(api, new_client):
     assert after["irritation_alert"] is True
     assert 1 <= after["avg_rating"] <= 5
     assert api.get("/twins/commercial").json()["irritation_alert_threshold"] == 2
+
+
+# --- liste des commandes ----------------------------------------------------------------------------
+
+def test_orders_carry_the_client_and_product_names(api, new_client):
+    mine, cid = new_client(display_name="Nadège (test)")
+    order_id = buy(api, mine, cid)
+    mine_orders = mine.get(f"/orders?client_id={cid}").json()
+    order = next(o for o in mine_orders if o["order_id"] == order_id)
+    assert order["client_name"] == "Nadège (test)"
+    assert order["items"][0]["product_name"] and order["items"][0]["product_id"] == PRODUCT
+    # Le salon voit toutes les commandes, chacune avec le nom de sa cliente
+    everything = api.get("/orders").json()
+    assert any(o["order_id"] == order_id and o["client_name"] == "Nadège (test)" for o in everything)
+    assert len(everything) >= len(mine_orders)
+    # Les réponses d'écriture portent les mêmes noms
+    cancelled = mine.post(f"/orders/{order_id}/cancel").json()
+    assert cancelled["client_name"] == "Nadège (test)" and cancelled["status"] == "cancelled"
+
+
+# --- avis lus par le salon -------------------------------------------------------------------------
+
+def test_the_salon_reads_every_feedback_with_its_comment(api, new_client):
+    mine, cid = new_client(display_name="Léa (test)")
+    buy(api, mine, cid, "p34")
+    r = mine.post("/feedback", json={
+        "client_id": cid, "product_id": "p34", "rating": 2, "irritation": True, "comment": "Ça pique un peu",
+    })
+    assert r.status_code == 201, r.text
+
+    items = api.get("/salon/feedback").json()
+    mine_item = next(i for i in items if i["client_name"] == "Léa (test)")
+    assert mine_item["product_id"] == "p34" and mine_item["product_name"]
+    assert mine_item["rating"] == 2 and mine_item["irritation"] is True and mine_item["comment"] == "Ça pique un peu"
+    dates = [i["created_at"] for i in items]
+    assert dates == sorted(dates, reverse=True)           # le plus récent d'abord
+
+
+def test_feedback_is_closed_to_clients_and_visitors(anon, new_client):
+    assert anon.get("/salon/feedback").status_code == 401
+    mine, _ = new_client()
+    assert mine.get("/salon/feedback").status_code == 403

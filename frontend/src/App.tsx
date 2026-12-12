@@ -12,7 +12,9 @@ import HowItWorks from './pages/HowItWorks'
 import Login from './pages/Login'
 import ProfileWizard from './pages/ProfileWizard'
 import Purchases from './pages/Purchases'
+import SalonFeedback from './pages/SalonFeedback'
 import SalonLogin from './pages/SalonLogin'
+import SalonOrders from './pages/SalonOrders'
 import Recommendations from './pages/Recommendations'
 import ThreeTwins from './pages/ThreeTwins'
 import Twin from './pages/Twin'
@@ -42,6 +44,8 @@ export default function App() {
           <Route path="salon/connexion" element={<SalonLogin />} />
           <Route path="salon" element={<SalonLayout />}>
             <Route index element={<Dashboard />} />
+            <Route path="commandes" element={<SalonOrders />} />
+            <Route path="avis" element={<SalonFeedback />} />
             <Route path="articles" element={<Articles />} />
             <Route path="articles/nouveau" element={<Article />} />
             <Route path="articles/:productId" element={<Article />} />

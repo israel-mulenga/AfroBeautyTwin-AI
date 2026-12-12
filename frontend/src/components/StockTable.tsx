@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { withAccents } from '../lib/french'
-import { byUrgency, type StockLine } from '../lib/salon'
+import { byUrgency, reorder, type StockLine } from '../lib/salon'
 import Live from './Live'
 import ProductPhoto from './ProductPhoto'
 import Restock from './Restock'
 import StockState from './StockState'
 
 const SHOWN = 10
-const COLUMNS = ['Produit', 'Stock', 'Seuil', 'État', 'Vendus en 7\u00a0jours', 'Jours restants']
+const COLUMNS = ['Produit', 'Stock', 'Seuil', 'État', 'Vendus en 7\u00a0jours', 'Réapprovisionnement']
 
 /**
  * Stock du salon, ce qui manque en premier. Sur téléphone, chaque ligne se replie en fiche : les rôles
@@ -63,7 +63,8 @@ export default function StockTable({ lines }: { lines: StockLine[] }) {
           </button>
         )}
         <p className="text-sm text-indigo-doux">
-          Jours restants : au rythme des ventes des 7 derniers jours, inconnu sans vente.
+          « À commander maintenant » : l’article est épuisé, ou, au rythme des ventes des 7 derniers jours, il sera épuisé
+          avant la livraison de son fournisseur.
         </p>
       </div>
     </>
@@ -71,7 +72,8 @@ export default function StockTable({ lines }: { lines: StockLine[] }) {
 }
 
 function Row({ line, onRestocked }: { line: StockLine; onRestocked: (message: string) => void }) {
-  const { product, low, threshold, sold, daysLeft, supplier } = line
+  const { product, low, threshold, sold, supplier } = line
+  const signal = reorder(line)
   const name = withAccents(product.name)
 
   return (
@@ -107,17 +109,11 @@ function Row({ line, onRestocked }: { line: StockLine; onRestocked: (message: st
       <td role="cell" data-label="Vendus en 7 jours">
         {sold}
       </td>
-      <td role="cell" data-label="Jours restants">
-        {product.stock === 0 ? (
-          0
-        ) : daysLeft === null ? (
-          <span className="text-indigo-doux">Inconnu</span>
-        ) : (
-          `Environ ${Math.max(1, Math.round(daysLeft))}`
-        )}
+      <td role="cell" data-label="Réapprovisionnement">
+        {signal.now ? <span className="font-bold text-bissap">{signal.text}</span> : <span className="text-indigo-doux">Rien à faire</span>}
       </td>
       <td role="cell" className="geste">
-        {low && <Restock productId={product.id} name={name} onDone={onRestocked} />}
+        {(low || signal.now) && <Restock productId={product.id} name={name} onDone={onRestocked} />}
       </td>
     </tr>
   )

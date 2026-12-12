@@ -29,6 +29,8 @@ SALON_ONLY = [
     ("GET", "/twins/commercial", None),
     ("GET", "/orders", None),
     ("GET", "/events", None),
+    ("GET", "/salon/feedback", None),
+    ("GET", "/salon/demand", None),
     ("POST", "/stock/restock", {"product_id": PRODUCT, "qty": 1}),
     ("POST", "/products", SHEET),
     ("PUT", f"/products/{PRODUCT}", SHEET),

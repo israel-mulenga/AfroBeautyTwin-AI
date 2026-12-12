@@ -113,7 +113,9 @@ export type ApiOrder = {
   status: 'paid' | 'prepared' | 'delivered' | 'cancelled'
   total: number
   created_at: string
-  items: (OrderItem & { unit_price: number })[]
+  /** Prénom de la cliente. */
+  client_name?: string
+  items: (OrderItem & { unit_price: number; product_name?: string })[]
 }
 
 /** GET /twins/commercial */
@@ -164,6 +166,19 @@ export type ApiDemand = {
 
 /** GET /demo/example : public, le profil d'Aïcha (fictive) et ses soins. */
 export type ApiDemoExample = { profile: ClientProfile & { display_name: string }; ranking: ApiRanking }
+
+/** GET /salon/feedback */
+export type ApiFeedback = {
+  feedback_id: number
+  client_name: string
+  product_id: string
+  product_name: string
+  /** De 1 à 5. */
+  rating: number
+  irritation: boolean
+  comment: string | null
+  created_at: string
+}
 
 /** GET /suppliers */
 export type Supplier = { id: number; name: string; country: string; is_african: boolean; lead_time_days: number }

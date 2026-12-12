@@ -22,6 +22,7 @@ export function replayApi(status = 200): Call[] {
     [/^\/twins\/client\//, captures['GET /twins/client']],
     [/^\/twins\/commercial$/, captures['GET /twins/commercial']],
     [/^\/salon\/demand$/, { clients: 2, lines: [] }],
+    [/^\/salon\/feedback$/, []],
     [/^\/suppliers$/, []],
     [/^\/events\?/, captures['GET /events']],
     [/^\/orders(\?|$)/, captures['GET /orders']],
