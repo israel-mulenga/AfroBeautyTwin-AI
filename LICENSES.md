@@ -43,6 +43,9 @@ Ajouts du front (`frontend/`) :
   Reem Kufi (SIL OFL 1.1), vectorise.
 - Portraits (`frontend/src/assets/portraits/`) : `3b.webp` est une photo fournie par l'equipe ; `3a`, `3c`, `4a`, `4b` et `4c`
   reprennent cette photo, avec une coiffure generee par IA (Gemini Nano Banana 3, via Figma Weave).
+- Logos de l'Universite Nouveaux Horizons (`frontend/src/assets/unh/`, pied de page) : fournis par l'equipe, propriete de
+  l'universite qui accueille le hackathon J2I 2026. Couleurs d'origine ; recadres et reduits, l'embleme des dix ans sans
+  le texte du dessous.
 - Photos de produits (`frontend/src/assets/produits/`) : vrais produits sans marque, photos sous licence libre. Les licences
   CC BY et CC BY-SA demandent de citer l'auteur : il s'affiche aussi au survol de chaque photo sur le site.
 
