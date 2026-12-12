@@ -34,11 +34,13 @@ const QUESTIONS: { question: string; answer: ReactNode }[] = [
   },
   {
     question: 'Comment retrouver mon jumeau ?',
-    answer: 'Dans le menu, choisissez « Retrouver mon jumeau », puis votre prénom. Il a gardé vos réponses, vos achats et vos avis.',
+    answer:
+      'Dans le menu, choisissez « Retrouver mon jumeau », puis entrez l’adresse e-mail et le mot de passe choisis à sa création. Il a gardé vos réponses, vos achats et vos avis.',
   },
   {
     question: 'Comment me déconnecter ?',
-    answer: 'Dans le menu, choisissez « Se déconnecter ». Votre jumeau reste dans la liste : vous le retrouverez plus tard.',
+    answer:
+      'Dans le menu, choisissez « Se déconnecter ». Votre jumeau reste enregistré : vous le retrouverez avec votre adresse e-mail et votre mot de passe.',
   },
   {
     question: 'Pourquoi un produit ne m’est pas proposé ?',

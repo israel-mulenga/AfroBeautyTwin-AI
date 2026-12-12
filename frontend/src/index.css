@@ -176,21 +176,6 @@
     text-underline-offset: 8px;
   }
 
-  /* Retrouver son jumeau : une personne par ligne, la ligne entière se clique */
-  .personne {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-    width: 100%;
-    padding: 14px 12px;
-    text-align: left;
-    transition: background-color 0.15s;
-  }
-
-  .personne:hover {
-    background: var(--color-bissap-pale);
-  }
-
   .champ {
     min-height: 52px;
     padding: 8px 14px;

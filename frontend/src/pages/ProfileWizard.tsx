@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import CombProgress from '../components/CombProgress'
-import { isGone, saveTwin } from '../lib/api'
+import { isGone, isTaken, saveTwin } from '../lib/api'
 import { STEPS, stepErrors, type Errors, type StepSlug } from '../lib/profile'
-import { forgetTwin, openTwin, useProfile } from '../lib/profileStore'
+import { forgetTwin, openTwin, pendingAccount, useProfile } from '../lib/profileStore'
 import { GoalsStep, HairStep, ReviewStep, SkinStep } from './steps'
 
 const CONTENT = {
@@ -61,12 +61,16 @@ function WizardStep({ slug, index }: { slug: StepSlug; index: number }) {
       navigate(`/profil/${review ? 'bilan' : STEPS[index + 1].slug}`)
       return
     }
+    const account = pendingAccount()
+    // Rechargée en route, la page a perdu le mot de passe : la personne le retape, ses réponses restent
+    if (!clientId && !account) return navigate('/inscription', { state: { back: 'retaper' } })
     setSaving('en cours')
     try {
-      openTwin(await saveTwin(clientId, name, profile), name, profile)
+      openTwin(await saveTwin(clientId, name, profile, account ?? undefined), name, profile)
       navigate('/jumeau')
     } catch (error) {
       if (clientId && isGone(error)) return forgetTwin(clientId)
+      if (!clientId && isTaken(error)) return navigate('/inscription', { state: { back: 'prise' } })
       console.error(error)
       setSaving('échec')
     }
