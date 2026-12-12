@@ -20,7 +20,7 @@ Le serveur de dev envoie `/api` vers `http://127.0.0.1:8000`. Pour viser une aut
 
 | Écran | Routes lues ou appelées |
 |---|---|
-| `/comment-ca-marche` | `GET /demo/clients`, puis les recommandations d'Aïcha |
+| `/comment-ca-marche` | `GET /demo/example` (public : le profil et les soins d'Aïcha) |
 | `/inscription`, `/profil` | `GET /ingredients`, `POST /clients` (avec `email` et `password`), `PUT /clients/{id}/profile` |
 | `/connexion` | `POST /auth/login`, `GET /twins/client/{id}` |
 | `/jumeau`, `/achats` | `GET /twins/client/{id}`, `GET /events`, `GET /orders`, `GET /products`, `POST /orders/{id}/cancel` |

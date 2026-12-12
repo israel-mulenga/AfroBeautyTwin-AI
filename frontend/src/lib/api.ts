@@ -4,6 +4,7 @@ import {
   ApiError,
   type ApiCommercialTwin,
   type ApiDemand,
+  type ApiDemoExample,
   type ApiToken,
   type Supplier,
   type ApiEvent,
@@ -302,11 +303,20 @@ export async function fetchSelection(clientId: string, signal: AbortSignal, coun
   return { name: twin.profile.display_name, profile, products, selection: toSelection(products, ranking, profile) }
 }
 
-/** La première cliente de démonstration, et son classement le plus long (20 au plus dans l'API). */
+/** L'exemple public d'Aïcha, cliente fictive : son profil et son classement le plus long (20 au plus). */
 export async function fetchExample(signal: AbortSignal) {
-  const [demo] = await request<{ client_id: string }[]>('GET', '/demo/clients', { signal })
-  if (!demo) throw new Error('Aucune cliente de démonstration dans la base')
-  return fetchSelection(demo.client_id, signal, 20)
+  const [products, example] = await Promise.all([
+    fetchProducts(signal),
+    request<ApiDemoExample>('GET', '/demo/example', { signal }),
+    loadIngredients(),
+  ])
+  const profile = toProfile(example.profile)
+  return {
+    name: example.profile.display_name,
+    profile,
+    products,
+    selection: toSelection(products, example.ranking, profile),
+  }
 }
 
 /* ---------- Simulation « et si ? » ---------- */

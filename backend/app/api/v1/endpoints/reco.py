@@ -9,7 +9,10 @@ from app.core.database import get_db
 from app.models.client_exclusion_row import ClientExclusionRow
 from app.models.client_twin_row import ClientTwinRow
 from app.reco.models import Weights
+from app.services.seed import DEMO_CLIENTS
+from app.api.v1.endpoints.clients import client_twin_response
 from app.shemas.recommendation import (
+    DemoExampleResponse,
     RecommendationsResponse,
     RecommendationWeights,
 )
@@ -34,6 +37,12 @@ async def get_recommendations(
     db: AsyncSession = Depends(get_db),
 ):
     ensure_owner_or_salon(user, client_id)
+    return await build_recommendations(db, client_id, w1, w2, w3, k)
+
+
+async def build_recommendations(
+    db: AsyncSession, client_id: UUID, w1: float | None, w2: float | None, w3: float | None, k: int
+) -> RecommendationsResponse:
     twin_row = await db.get(ClientTwinRow, client_id)
     if not twin_row:
         raise HTTPException(status_code=404, detail=f"Jumeau client introuvable : {client_id}")
@@ -64,6 +73,22 @@ async def get_recommendations(
         recommendations=recos,
         excluded=excluded,
     )
+
+
+
+
+@router.get("/demo/example", response_model=DemoExampleResponse)
+async def demo_example(db: AsyncSession = Depends(get_db)):
+    """Public : l'exemple d'Aïcha, cliente fictive, pour la page « Comment ça marche ».
+
+    Seulement son profil et ses soins : ni compte, ni commandes, ni avis. Aucune autre cliente n'est lisible.
+    """
+    client_id = next(iter(DEMO_CLIENTS))
+    if await db.get(ClientTwinRow, client_id) is None:
+        raise HTTPException(status_code=404, detail={"code": "not_found", "message": "Exemple indisponible."})
+    twin = await client_twin_response(db, client_id)
+    ranking = await build_recommendations(db, client_id, None, None, None, 20)
+    return DemoExampleResponse(profile=twin.profile, ranking=ranking)
 
 
 @router.post("/simulate", response_model=SimulationResponse)

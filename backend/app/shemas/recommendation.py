@@ -3,6 +3,8 @@ from uuid import UUID
 from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
+from app.shemas.client import ClientProfileResponse
+
 # Schémas Recommandations
 
 class RecommendationItemResponse(BaseModel):
@@ -38,3 +40,10 @@ class RecommendationsResponse(BaseModel):
     compared: int
     recommendations: list[RecommendationItemResponse]
     excluded: list[ExcludedProductResponse]
+
+
+class DemoExampleResponse(BaseModel):
+    """Exemple public : le profil d'une cliente fictive et ses soins."""
+
+    profile: ClientProfileResponse
+    ranking: RecommendationsResponse

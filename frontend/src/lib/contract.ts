@@ -162,6 +162,9 @@ export type ApiDemand = {
   }[]
 }
 
+/** GET /demo/example : public, le profil d'Aïcha (fictive) et ses soins. */
+export type ApiDemoExample = { profile: ClientProfile & { display_name: string }; ranking: ApiRanking }
+
 /** GET /suppliers */
 export type Supplier = { id: number; name: string; country: string; is_african: boolean; lead_time_days: number }
 

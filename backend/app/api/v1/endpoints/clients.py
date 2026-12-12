@@ -38,7 +38,7 @@ from app.services.orders import EntityNotFoundError
 router = APIRouter()
 
 
-async def _client_twin_response(db: AsyncSession, client_id: UUID) -> ClientTwinResponse:
+async def client_twin_response(db: AsyncSession, client_id: UUID) -> ClientTwinResponse:
     client = await db.scalar(
         select(Client).options(selectinload(Client.twin)).where(Client.id == client_id)
     )
@@ -83,7 +83,7 @@ async def create_client(payload: ClientCreateRequest, db: AsyncSession = Depends
     except ValueError as exc:
         raise HTTPException(status_code=422, detail={"code": "validation_error", "message": str(exc)}) from exc
     await db.commit()
-    return await _client_twin_response(db, client_id)
+    return await client_twin_response(db, client_id)
 
 
 @router.put("/clients/{client_id}/profile", response_model=ClientTwinResponse)
@@ -109,7 +109,7 @@ async def update_client_profile(
 
     await apply(db, ProfileUpdated(client_id=client_id, **updates))
     await db.commit()
-    return await _client_twin_response(db, client_id)
+    return await client_twin_response(db, client_id)
 
 
 @router.get("/twins/client/{client_id}", response_model=ClientFullTwinResponse)
@@ -145,7 +145,7 @@ async def get_client_twin(
     )).all()
 
     return ClientFullTwinResponse(
-        twin=await _client_twin_response(db, client_id),
+        twin=await client_twin_response(db, client_id),
         versions=versions,
         recent_events=recent_events,
     )

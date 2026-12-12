@@ -18,7 +18,7 @@ export function replayApi(status = 200): Call[] {
   const reads: [RegExp, unknown][] = [
     [/^\/ingredients$/, captures['GET /ingredients']],
     [/^\/products$/, captures['GET /products']],
-    [/^\/demo\/clients$/, captures['GET /demo/clients']],
+    [/^\/demo\/example$/, { profile: captures['GET /twins/client'].twin.profile, ranking: captures['GET /recommendations'] }],
     [/^\/twins\/client\//, captures['GET /twins/client']],
     [/^\/twins\/commercial$/, captures['GET /twins/commercial']],
     [/^\/salon\/demand$/, { clients: 2, lines: [] }],

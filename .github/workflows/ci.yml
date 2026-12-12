@@ -74,14 +74,19 @@ jobs:
       - name: L'API repond et les donnees de demo sont chargees
         run: |
           curl -fsS http://localhost:8000/health
-          curl -fsS http://localhost:8000/demo/clients | grep -q "Aïcha"
+          curl -fsS http://localhost:8000/demo/example | grep -q "Aïcha"
+          # Les comptes de demonstration existent (.env vient de .env.example) et la connexion rend un jeton
+          curl -fsS -X POST http://localhost:8000/auth/login -H 'Content-Type: application/json' \
+            -d '{"email":"aicha@example.com","password":"demo-change-me"}' | grep -q access_token
+          # Sans jeton, les donnees des clientes sont fermees
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/twins/commercial)" = "401"
       - name: Le site repond et parle a l'API
         run: |
           curl -fsS http://localhost:5173/ | grep -q 'id="root"'
           # Une adresse de l'application (React Router) renvoie la page d'accueil, pas une erreur 404
           curl -fsS http://localhost:5173/soins | grep -q 'id="root"'
           # /api/ est transmis a l'API : memes donnees que sur le port 8000
-          curl -fsS http://localhost:5173/api/demo/clients | grep -q "Aïcha"
+          curl -fsS http://localhost:5173/api/demo/example | grep -q "Aïcha"
       - name: Journaux en cas d'echec
         if: failure()
         run: docker compose logs

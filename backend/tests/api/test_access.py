@@ -52,6 +52,16 @@ def test_the_old_demo_list_is_gone(anon):
     assert anon.get("/demo/clients").status_code == 404
 
 
+def test_the_public_example_shows_aicha_and_nothing_else(anon):
+    r = anon.get("/demo/example")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["profile"]["display_name"] == "Aïcha" and body["profile"]["hair_type"] == "4B"
+    assert len(body["ranking"]["recommendations"]) == 20 and body["ranking"]["excluded"]
+    assert set(body) == {"profile", "ranking"}
+    assert "@" not in r.text and "password" not in r.text      # ni e-mail, ni compte
+
+
 def test_a_client_cannot_touch_another_clients_data(new_client):
     mine, my_id = new_client()
     _, other_id = new_client()
