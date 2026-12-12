@@ -43,7 +43,7 @@ function Cards({ cards, onPreview }: { cards: TwinCard[]; onPreview: (hair: Hair
     <div className="max-w-[640px] py-10 lg:py-12">
       <h1 className="text-4xl sm:text-5xl">Qui êtes-vous ?</h1>
       <p className="mt-4 text-lg">Votre jumeau a gardé vos réponses, vos achats et vos avis.</p>
-      <ul className="mt-8 border-b border-trait">
+      <ul className="cascade mt-8 border-b border-trait">
         {cards.map((card) => {
           const { hairType, porosity } = card.profile
           return (

@@ -27,7 +27,7 @@ export default function ThreeTwins() {
             alt=""
             className="mx-auto w-60 self-end pt-12 pb-6 max-lg:order-2 lg:w-full lg:max-w-[460px] lg:pt-16"
           />
-          <div className="self-center pt-12 lg:py-16">
+          <div className="arrivee self-center pt-12 lg:py-16">
             <h1 className="max-w-[16ch] text-[2.75rem] sm:text-6xl">Trois jumeaux se mettent d’accord.</h1>
             <dl className="mt-10 max-w-[660px] border-b border-white/35">
               {TWINS.map(({ name, text }) => (

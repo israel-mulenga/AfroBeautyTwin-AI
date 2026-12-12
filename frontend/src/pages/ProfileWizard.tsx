@@ -79,7 +79,7 @@ function WizardStep({ slug, index }: { slug: StepSlug; index: number }) {
       <h1 ref={title} tabIndex={-1} className="mt-8 text-4xl outline-none sm:text-5xl">
         {heading}
       </h1>
-      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-9">
+      <div key={slug} className="arrivee mt-8 grid grid-cols-[minmax(0,1fr)] gap-9">
         <Step profile={profile} errors={errors} />
       </div>
       <p className="erreur mt-8" role="alert">

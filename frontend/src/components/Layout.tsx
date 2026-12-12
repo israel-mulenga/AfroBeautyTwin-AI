@@ -27,6 +27,7 @@ export default function Layout() {
       waiting="Votre jumeau arrive…"
       failure="Votre jumeau n’a pas pu être chargé."
       className="px-5 sm:px-8 lg:px-14"
+      arrive={false}
     >
       {() => (
         <Split

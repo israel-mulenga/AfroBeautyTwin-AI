@@ -26,7 +26,7 @@ export default function TwinHistory({ entries, hair }: { entries: HistoryEntry[]
           </li>
         ))}
       </ul>
-      <ol className="relative">
+      <ol className="cascade relative">
         <svg className="histoire-meche absolute top-2 left-0 h-[calc(100%-8px)] w-8" aria-hidden="true">
           <pattern id={pattern} width={32} height={tile.height} patternUnits="userSpaceOnUse">
             <path d={tile.path} fill="none" stroke="var(--color-indigo)" strokeWidth={2.2} strokeLinejoin="round" />

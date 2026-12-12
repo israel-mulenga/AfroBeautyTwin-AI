@@ -50,7 +50,7 @@ function Results({ selection, profile, clientId }: ResultsProps) {
       )}
 
       {best.length > 0 && (
-        <ol className="mt-8 border-b border-trait">
+        <ol className="cascade mt-8 border-b border-trait">
           {best.map(({ product, recommendation }, i) => (
             <RankedProduct
               key={product.id}

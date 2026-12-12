@@ -30,7 +30,7 @@ export default function Welcome() {
         label="Votre jumeau"
         panel={<GreetingPanel hair={clientId ? null : profile.hairType}>Enchanté. Je n’attends plus que vous.</GreetingPanel>}
       >
-        <form onSubmit={submit} noValidate className="max-w-[560px] py-10 lg:py-12">
+        <form onSubmit={submit} noValidate className="arrivee max-w-[560px] py-10 lg:py-12">
           <h1 className="text-4xl sm:text-5xl">D’abord, faisons connaissance</h1>
           <p className="mt-4 text-lg">
             Votre prénom, puis quelques questions sur vos cheveux, votre peau et vos envies.

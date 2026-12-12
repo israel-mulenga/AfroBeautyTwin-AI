@@ -66,7 +66,7 @@ export default function HowItWorks() {
   return (
     <main className="px-5 pt-12 pb-12 sm:px-8 lg:px-14 lg:pt-20 lg:pb-16">
       <title>Comment ça marche | AfroBeautyTwin</title>
-      <h1 className="text-[2.75rem] sm:text-6xl">Il choisit, et il dit pourquoi.</h1>
+      <h1 className="arrivee text-[2.75rem] sm:text-6xl">Il choisit, et il dit pourquoi.</h1>
       <Loader load={fetchExample} waiting="Un jumeau compare les soins…" failure="L’exemple n’a pas pu être chargé.">
         {(example) => <Example {...example} />}
       </Loader>
@@ -87,7 +87,7 @@ function Example(example: ExampleData) {
       <p className="mt-6 max-w-[56ch] text-lg">
         Prenons {name}&nbsp;: {traits.join(', ')}. Voici ce que son jumeau lui répond.
       </p>
-      <ul className="mt-10 grid max-w-[1240px] gap-x-8 gap-y-8 md:grid-cols-3">
+      <ul className="cascade mt-10 grid max-w-[1240px] gap-x-8 gap-y-8 md:grid-cols-3">
         {answers(example).map(({ verdict, color, product, reasons }) => (
           <li key={product.id} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-x-5 md:block">
             <ProductPhoto category={product.category} className="w-full rounded-lg md:aspect-[4/3]" />

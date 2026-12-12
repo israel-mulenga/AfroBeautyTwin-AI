@@ -26,7 +26,7 @@ export default function Home() {
       {splash && <Splash onDone={endSplash} />}
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(400px,40%)]">
-        <main className="flex min-w-0 flex-col justify-center px-5 pt-8 pb-12 sm:px-8 lg:px-14">
+        <main className="arrivee flex min-w-0 flex-col justify-center px-5 pt-8 pb-12 sm:px-8 lg:px-14">
           <h1 className="max-w-[13ch] text-[clamp(2.75rem,min(6vw,9svh),5.5rem)] leading-[1.02]">
             Vos cheveux naturels ont leur mot à dire.
           </h1>

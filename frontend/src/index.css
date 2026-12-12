@@ -74,11 +74,17 @@
     background: var(--color-bissap);
     color: var(--color-white);
     font-weight: 700;
-    transition: background-color 0.15s;
+    transition:
+      background-color 0.15s,
+      transform 0.1s;
   }
 
   .bouton:hover {
     background: var(--color-bissap-fonce);
+  }
+
+  .bouton:active:not(:disabled) {
+    transform: translateY(1px) scale(0.985);
   }
 
   .bouton:disabled {
@@ -551,6 +557,44 @@
     animation: descente 1s ease-out;
   }
 
+  /*
+   * Mouvement : une page arrive, une liste se déroule, un chiffre qui change pendant qu'on regarde s'éclaire.
+   * Seulement l'opacité et la position, et rien du tout si la personne a demandé moins d'animations.
+   * « backwards » : l'effet s'arrête avec l'animation, sans rien laisser sur l'élément.
+   */
+  .arrivee {
+    animation: monte 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+
+  .cascade > :not(svg) {
+    animation: monte 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+
+  .cascade > :nth-child(2) {
+    animation-delay: 70ms;
+  }
+
+  .cascade > :nth-child(3) {
+    animation-delay: 140ms;
+  }
+
+  .cascade > :nth-child(4) {
+    animation-delay: 210ms;
+  }
+
+  .cascade > :nth-child(5) {
+    animation-delay: 280ms;
+  }
+
+  .cascade > :nth-child(n + 6) {
+    animation-delay: 350ms;
+  }
+
+  .eclat {
+    border-radius: 4px;
+    animation: eclat 1.6s ease-out;
+  }
+
   /* Planche de choix */
   .planche {
     display: grid;
@@ -690,6 +734,21 @@
   }
   to {
     clip-path: var(--fin);
+  }
+}
+
+@keyframes monte {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Le fond karité, « ce qu'il faut savoir », déborde un peu autour du chiffre puis s'efface */
+@keyframes eclat {
+  from {
+    background-color: var(--color-karite);
+    box-shadow: 0 0 0 5px var(--color-karite);
   }
 }
 
