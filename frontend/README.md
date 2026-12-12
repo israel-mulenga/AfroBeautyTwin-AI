@@ -91,6 +91,10 @@ L'écran reprend le logo : la personne répond à gauche, son jumeau se construi
 | `savons.webp` | [rawpixel 5958811](https://www.rawpixel.com/image/5958811/free-public-domain-cc0-photo) | non indiqué | CC0 | Recadrée |
 | `gommage-pot.webp` | [rawpixel 5941887](https://www.rawpixel.com/image/5941887/free-public-domain-cc0-photo) | non indiqué | CC0 | Recadrée |
 
+## Photos de porosité
+
+`src/assets/porosite/` : trois gros plans de gouttes d'eau sur des cheveux crépus, pour la question « Comment réagissent-ils à l'eau ? » : la goutte perle (basse), entre à moitié (moyenne), est bue (haute). Aucune photo libre ne montrait les trois cas : elles sont générées par IA (Gemini 3.1 Flash Image, via Figma AI) et ne montrent aucune personne réelle. Recadrées sur les gouttes, réduites en WebP 640 × 480.
+
 ## Logo
 
 Un peigne afro dont le manche est formé de deux visages : la personne et son jumeau numérique.
