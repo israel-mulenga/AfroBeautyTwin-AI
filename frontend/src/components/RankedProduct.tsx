@@ -36,13 +36,19 @@ export default function RankedProduct({ rank, product, recommendation, weights, 
 
   return (
     <li className="grid grid-cols-[72px_minmax(0,1fr)] gap-x-5 border-t border-trait py-8 sm:grid-rows-[auto_1fr] sm:grid-cols-[132px_minmax(0,1fr)] sm:gap-x-8">
-      <ProductPhoto category={product.category} className="w-full rounded-lg sm:row-span-2" />
+      {/* Le rang se lit déjà dans la liste numérotée : la pastille est pour les yeux */}
+      <div className="relative self-start sm:row-span-2">
+        <ProductPhoto category={product.category} className="w-full rounded-lg" />
+        <span
+          aria-hidden="true"
+          className="titre absolute -top-2.5 -left-2.5 grid size-8 place-items-center rounded-full bg-bissap text-lg text-white ring-4 ring-white sm:size-10 sm:text-xl"
+        >
+          {rank}
+        </span>
+      </div>
       <div>
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-          <h2 className="text-2xl">
-            <span className="mr-2 text-bissap">{rank}.</span>
-            {withAccents(product.name)}
-          </h2>
+          <h2 className="text-2xl">{withAccents(product.name)}</h2>
           <p className="text-xl font-bold whitespace-nowrap">
             {formatPrice(product.price)}
           </p>
@@ -51,16 +57,28 @@ export default function RankedProduct({ rank, product, recommendation, weights, 
           {withAccents(product.category)}
           {product.african_maker && ', fabricant africain'}
         </p>
-        {tied && <p className="mt-1 font-bold text-bissap">À égalité avec un autre soin</p>}
       </div>
 
       <div className="max-sm:col-span-2 max-sm:mt-5 sm:col-start-2">
-        <ul className="grid list-disc gap-x-8 gap-y-1 pl-5 marker:text-bissap sm:mt-4 xl:grid-cols-2">
+        {/* Les raisons du moteur sont toutes des points d'accord : une coche couleur produit */}
+        <ul className="flex flex-col gap-x-7 gap-y-1.5 sm:mt-4 sm:flex-row sm:flex-wrap">
           {/* Le niveau de preuve a sa propre ligne, plus bas */}
           {reasons
             .filter((reason) => !reason.startsWith('niveau de preuve'))
             .map((reason) => (
-              <li key={reason}>{formatReason(reason)}</li>
+              <li key={reason} className="flex gap-2.5">
+                <svg viewBox="0 0 16 16" className="mt-1 size-4 shrink-0 text-aloe" aria-hidden="true">
+                  <path
+                    d="M3 8.5l3 3 7-7"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                {formatReason(reason)}
+              </li>
             ))}
         </ul>
 
@@ -84,7 +102,9 @@ export default function RankedProduct({ rank, product, recommendation, weights, 
         </div>
 
         <details className="mt-2">
-          <summary className="lien cursor-pointer">Score {Math.round(score * 100)} sur 100, voir le calcul</summary>
+          <summary className="lien cursor-pointer">
+            Score {Math.round(score * 100)} sur 100{tied && ', à égalité'}, voir le calcul
+          </summary>
           {tied && (
             <p className="mt-2 max-w-md">
               À égalité avec un autre soin. Pour les départager, nous regardons d’abord le niveau de preuve, puis le

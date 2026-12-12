@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { withAccents } from '../lib/french'
 import { byUrgency, type StockLine } from '../lib/salon'
+import Live from './Live'
 import ProductPhoto from './ProductPhoto'
 import Restock from './Restock'
 import StockState from './StockState'
@@ -89,7 +90,7 @@ function Row({ line, onRestocked }: { line: StockLine; onRestocked: (message: st
         </div>
       </th>
       <td role="cell" data-label="Stock" className="font-bold">
-        {product.stock}
+        <Live value={product.stock} />
       </td>
       <td role="cell" data-label="Seuil">
         {threshold}

@@ -74,11 +74,17 @@
     background: var(--color-bissap);
     color: var(--color-white);
     font-weight: 700;
-    transition: background-color 0.15s;
+    transition:
+      background-color 0.15s,
+      transform 0.1s;
   }
 
   .bouton:hover {
     background: var(--color-bissap-fonce);
+  }
+
+  .bouton:active:not(:disabled) {
+    transform: translateY(1px) scale(0.985);
   }
 
   .bouton:disabled {
@@ -551,6 +557,121 @@
     animation: descente 1s ease-out;
   }
 
+  /*
+   * Mouvement : une page arrive, une liste se déroule, un chiffre qui change pendant qu'on regarde s'éclaire.
+   * Seulement l'opacité et la position, et rien du tout si la personne a demandé moins d'animations.
+   * « backwards » : l'effet s'arrête avec l'animation, sans rien laisser sur l'élément.
+   */
+  .arrivee {
+    animation: monte 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+
+  .cascade > :not(svg) {
+    animation: monte 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+
+  .cascade > :nth-child(2) {
+    animation-delay: 70ms;
+  }
+
+  .cascade > :nth-child(3) {
+    animation-delay: 140ms;
+  }
+
+  .cascade > :nth-child(4) {
+    animation-delay: 210ms;
+  }
+
+  .cascade > :nth-child(5) {
+    animation-delay: 280ms;
+  }
+
+  .cascade > :nth-child(n + 6) {
+    animation-delay: 350ms;
+  }
+
+  .eclat {
+    border-radius: 4px;
+    animation: eclat 1.6s ease-out;
+  }
+
+  /*
+   * Survol des images, seulement à la souris et si le mouvement est permis : la photo avance un peu dans
+   * son cadre, qui ne bouge pas, et les logos du pied de page se soulèvent. isolation : le coin arrondi
+   * reste net pendant le zoom.
+   */
+  .photo {
+    display: block;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .photo > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .logo-survol {
+    transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .photo:hover > img {
+      transform: scale(1.06);
+    }
+
+    .logo-survol:hover {
+      transform: translateY(-3px);
+    }
+  }
+
+  /* Questions de l'aide : un « + » qui devient « × », la réponse qui se déroule */
+  .question summary {
+    list-style: none;
+  }
+
+  .question summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .question-signe {
+    position: relative;
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .question-signe::before,
+  .question-signe::after {
+    content: '';
+    position: absolute;
+    inset: 9px 0;
+    border-radius: 1px;
+    background: var(--color-bissap);
+  }
+
+  .question-signe::after {
+    transform: rotate(90deg);
+  }
+
+  .question[open] .question-signe {
+    transform: rotate(45deg);
+  }
+
+  .question[open] .question-reponse {
+    animation: monte 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  @media (hover: hover) {
+    .question summary:hover .titre {
+      color: var(--color-bissap);
+    }
+  }
+
   /* Planche de choix */
   .planche {
     display: grid;
@@ -568,7 +689,6 @@
 
   .case {
     --case-fond: var(--color-white);
-    --goutte: var(--color-aloe);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -592,7 +712,6 @@
 
   .case:has(:checked) {
     --case-fond: var(--color-bissap);
-    --goutte: var(--color-white);
     color: var(--color-white);
   }
 
@@ -690,6 +809,21 @@
   }
   to {
     clip-path: var(--fin);
+  }
+}
+
+@keyframes monte {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Le fond karité, « ce qu'il faut savoir », déborde un peu autour du chiffre puis s'efface */
+@keyframes eclat {
+  from {
+    background-color: var(--color-karite);
+    box-shadow: 0 0 0 5px var(--color-karite);
   }
 }
 

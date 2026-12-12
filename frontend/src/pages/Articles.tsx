@@ -28,7 +28,7 @@ export default function Articles() {
     )
 
   return (
-    <main className="max-w-[1000px] px-5 pt-8 pb-12 sm:px-8 lg:px-14 lg:pt-12">
+    <main className="arrivee max-w-[1000px] px-5 pt-8 pb-12 sm:px-8 lg:px-14 lg:pt-12">
       <title>Mes articles | AfroBeautyTwin</title>
       <h1 className="text-4xl sm:text-5xl">Mes articles</h1>
       {savedProduct && (

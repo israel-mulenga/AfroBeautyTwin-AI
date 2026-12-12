@@ -90,7 +90,7 @@ function ArticleForm({ product, categories, canSave }: FormProps) {
 
   return (
     <Split label="Le jumeau de l’article" panel={<ArticlePanel draft={draft} />}>
-      <form ref={form} onSubmit={submit} noValidate className="max-w-[760px] py-8 lg:py-4">
+      <form ref={form} onSubmit={submit} noValidate className="arrivee max-w-[760px] py-8 lg:py-4">
         <title>{`${title} | AfroBeautyTwin`}</title>
         <h1 className="text-4xl sm:text-5xl">{title}</h1>
         <p className="mt-4 max-w-[60ch] text-lg">

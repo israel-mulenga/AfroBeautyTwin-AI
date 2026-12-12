@@ -16,7 +16,7 @@ export default function ArticleList({ lines }: { lines: StockLine[] }) {
       <p role="status" className="min-h-7 font-bold">
         {message}
       </p>
-      <ul className="border-b border-trait">
+      <ul className="cascade border-b border-trait">
         {lines.map((line) => (
           <Article key={line.product.id} line={line} onRestocked={setMessage} />
         ))}

@@ -33,6 +33,7 @@ export default function SalonLayout() {
           waiting="Le salon ouvre…"
           failure="Le salon n’a pas pu être chargé."
           className="px-5 sm:px-8 lg:px-14"
+          arrive={false}
         >
           {(view) => <Outlet context={view} />}
         </Loader>

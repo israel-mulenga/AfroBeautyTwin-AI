@@ -36,9 +36,27 @@ function Results({ selection, profile, clientId }: ResultsProps) {
       <h1 className="text-4xl sm:text-5xl">{TITLES[best.length]}</h1>
       <p className="mt-4 max-w-[60ch] text-lg">
         {best.length > 0
-          ? `Votre jumeau a comparé ${compared} produits avec votre profil. Voici les mieux placés, et pourquoi.`
+          ? 'Votre jumeau a comparé tout le catalogue avec votre profil. Voici les mieux placés, et pourquoi.'
           : 'Tous les produits du catalogue sont écartés pour l’instant. Vous pouvez assouplir vos critères dans votre profil.'}
       </p>
+
+      {best.length > 0 && (
+        <dl className="mt-8 grid grid-cols-3 border-t border-trait">
+          {[
+            ['produits comparés', compared],
+            ['écartés pour vous', excluded.length],
+            [best.length > 1 ? 'proposés' : 'proposé', best.length],
+          ].map(([label, value], i) => (
+            <div
+              key={label}
+              className={`flex flex-col-reverse justify-end py-4 ${i > 0 ? 'border-l border-trait pl-5' : 'pr-4'}`}
+            >
+              <dt className="mt-1 leading-snug text-indigo-doux">{label}</dt>
+              <dd className={`titre text-4xl ${i === 2 ? 'text-bissap' : ''}`}>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
 
       {best.length > 0 && uncovered.length > 0 && (
         <p className="mt-6 rounded-lg bg-karite px-4 py-3">
@@ -50,7 +68,7 @@ function Results({ selection, profile, clientId }: ResultsProps) {
       )}
 
       {best.length > 0 && (
-        <ol className="mt-8 border-b border-trait">
+        <ol className="cascade mt-8 border-b border-trait">
           {best.map(({ product, recommendation }, i) => (
             <RankedProduct
               key={product.id}

@@ -10,6 +10,8 @@ type Props<T> = {
   every?: number
   /** Marges de l'attente et de la panne, quand la page pose les siennes. */
   className?: string
+  /** Le contenu arrive en douceur. Non pour un cadre qui entoure d'autres pages : elles s'animent elles-mêmes. */
+  arrive?: boolean
   children: (data: T) => ReactNode
 }
 
@@ -17,7 +19,7 @@ type Props<T> = {
  * Charge les données d'une page : attente, panne avec « Réessayer », puis contenu. Les relit dès
  * qu'un jumeau change, même depuis un autre onglet.
  */
-export default function Loader<T>({ load, waiting, failure, every, className = '', children }: Props<T>) {
+export default function Loader<T>({ load, waiting, failure, every, className = '', arrive = true, children }: Props<T>) {
   const [data, setData] = useState<T | null>(null)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -72,7 +74,7 @@ export default function Loader<T>({ load, waiting, failure, every, className = '
     )
   }
 
-  return (
+  const content = (
     <>
       {/* Une relecture manquée ne retire pas ce qui est déjà à l'écran */}
       {failed && (
@@ -88,4 +90,5 @@ export default function Loader<T>({ load, waiting, failure, every, className = '
       {children(data)}
     </>
   )
+  return arrive ? <div className="arrivee">{content}</div> : content
 }

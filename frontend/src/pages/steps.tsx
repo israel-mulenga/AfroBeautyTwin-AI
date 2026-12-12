@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import waterHigh from '../assets/porosite/haute.webp'
+import waterLow from '../assets/porosite/basse.webp'
+import waterMedium from '../assets/porosite/moyenne.webp'
 import Board, { type BoardOption } from '../components/Board'
-import StrandSample from '../components/StrandSample'
+import HairChoicePhoto from '../components/HairChoicePhoto'
 import { avoidableIngredients, ingredientLabel } from '../lib/ingredients'
 import {
   CURRENCY,
@@ -25,43 +28,30 @@ const hairOptions: BoardOption<HairType>[] = HAIR_TYPES.map((type) => ({
   value: type,
   label: type,
   detail: HAIR_DETAILS[type],
-  drawing: <StrandSample type={type} className="h-28 w-auto" />,
+  drawing: <HairChoicePhoto type={type} />,
 }))
 
-/** Une goutte et une mèche : l'eau reste dessus, entre à moitié, ou traverse. */
-function Absorption({ level }: { level: 0 | 1 | 2 }) {
+/** Une goutte d'eau sur des cheveux crépus : elle perle, entre à moitié, ou est bue aussitôt. */
+function WaterPhoto({ src }: { src: string }) {
   return (
-    <svg viewBox="0 0 96 72" className="h-16 w-auto shrink-0" aria-hidden="true">
-      <path
-        d="M4 40H92"
-        stroke="currentColor"
-        strokeWidth={5}
-        strokeLinecap="round"
-        strokeDasharray={['none', '20 9', '7 10'][level]}
-      />
-      <path
-        transform={`translate(48 ${[10, 26, 46][level]})`}
-        d="M0-9C3-2 9 4 9 12C9 17 5 21 0 21C-5 21-9 17-9 12C-9 4-3-2 0-9Z"
-        fill="var(--goutte)"
-        stroke="var(--case-fond)"
-        strokeWidth={2.5}
-      />
-    </svg>
+    <span className="photo aspect-[4/3] w-28 shrink-0 rounded-md sm:w-full">
+      <img src={src} alt="" loading="lazy" />
+    </span>
   )
 }
 
 const porosityOptions: BoardOption<Porosity>[] = [
-  { value: 'basse', label: 'Basse', detail: 'L’eau perle dessus. Ils sont longs à mouiller et à sécher.', drawing: <Absorption level={0} /> },
-  { value: 'moyenne', label: 'Moyenne', detail: 'L’eau entre doucement. Les soins tiennent bien.', drawing: <Absorption level={1} /> },
-  { value: 'haute', label: 'Haute', detail: 'L’eau est bue aussitôt. Ils sèchent vite et restent secs.', drawing: <Absorption level={2} /> },
+  { value: 'basse', label: 'Basse', detail: 'L’eau perle dessus. Ils sont longs à mouiller et à sécher.', drawing: <WaterPhoto src={waterLow} /> },
+  { value: 'moyenne', label: 'Moyenne', detail: 'L’eau entre doucement. Les soins tiennent bien.', drawing: <WaterPhoto src={waterMedium} /> },
+  { value: 'haute', label: 'Haute', detail: 'L’eau est bue aussitôt. Ils sèchent vite et restent secs.', drawing: <WaterPhoto src={waterHigh} /> },
 ]
 
 export function HairStep({ profile, errors }: StepProps) {
   return (
     <>
       <Board
-        legend="Quel dessin ressemble à votre chevelure ?"
-        hint="Regardez vos cheveux propres, sans produit ni coiffure."
+        legend="Quelle chevelure ressemble à la vôtre ?"
+        hint="Regardez vos cheveux propres, sans produit ni coiffure. Le petit dessin montre la forme de la boucle."
         options={hairOptions}
         selected={profile.hairType ? [profile.hairType] : []}
         onToggle={(hairType) => updateProfile({ hairType })}

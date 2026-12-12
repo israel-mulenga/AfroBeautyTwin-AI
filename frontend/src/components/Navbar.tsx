@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
-import { Link, NavLink, useLocation } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import logo from '../assets/logo/logo-horizontal.svg'
-import { useProfile } from '../lib/profileStore'
+import { closeTwin, useProfile } from '../lib/profileStore'
 import { NEW_ARTICLE, SALON_PAGES } from '../lib/salon'
 
 type Page = { to: string; label: string }
@@ -40,9 +40,30 @@ const EXACT = ['/', '/salon']
 export default function Navbar() {
   const { clientId } = useProfile()
   const [open, setOpen] = useState(false)
-  const inSalon = useLocation().pathname.startsWith('/salon')
+  const { pathname } = useLocation()
+  const inSalon = pathname.startsWith('/salon')
   const { pages, action } = inSalon ? SALON : clientId ? CLIENT : VISITOR
   const close = () => setOpen(false)
+  const navigate = useNavigate()
+  const leaving = useRef(false)
+  // Seulement côté boutique : l'espace salon n'a pas de jumeau ouvert
+  const canLeave = Boolean(clientId) && !inSalon
+  // Ce menu est le plus long : il ne tient en ligne qu'à partir de 1360 px, les autres dès 1280 px
+  const [wide, narrow] = canLeave ? ['min-[1360px]:flex', 'min-[1360px]:hidden'] : ['xl:flex', 'xl:hidden']
+
+  function leave() {
+    close()
+    if (pathname === '/') return closeTwin()
+    leaving.current = true
+    navigate('/')
+  }
+
+  // Le jumeau se ferme une fois l'accueil affiché : plus tôt, ses pages renverraient vers « Retrouver mon jumeau »
+  useEffect(() => {
+    if (!leaving.current || pathname !== '/') return
+    leaving.current = false
+    closeTwin()
+  }, [pathname])
 
   useEffect(() => {
     if (!open) return
@@ -58,17 +79,22 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-20 h-(--nav) border-b border-trait bg-white">
       <div className="flex h-full items-center justify-between gap-8 px-5 sm:px-8 lg:px-14">
-        <Link to="/" aria-label="AfroBeautyTwin, accueil" onClick={close}>
+        <Link to="/" aria-label="AfroBeautyTwin, accueil" onClick={close} className="shrink-0">
           <img src={logo} alt="" className="h-11 w-auto xl:h-13" />
         </Link>
 
         {/* Grand écran */}
-        <nav aria-label="Principale" className="hidden h-full items-center gap-9 whitespace-nowrap xl:flex">
+        <nav aria-label="Principale" className={`hidden h-full items-center gap-7 whitespace-nowrap 2xl:gap-9 ${wide}`}>
           {pages.map(({ to, label }) => (
             <NavLink key={to} to={to} end={EXACT.includes(to)} className="nav-lien">
               {label}
             </NavLink>
           ))}
+          {canLeave && (
+            <button type="button" className="nav-lien cursor-pointer" onClick={leave}>
+              Se déconnecter
+            </button>
+          )}
           <NavLink to={action.to} className="bouton min-h-11 px-5">
             {action.label}
           </NavLink>
@@ -77,7 +103,7 @@ export default function Navbar() {
         {/* Téléphone, tablette et petit ordinateur */}
         <button
           type="button"
-          className="lien xl:hidden"
+          className={`lien ${narrow}`}
           aria-expanded={open}
           aria-controls="menu"
           onClick={() => setOpen(!open)}
@@ -90,13 +116,18 @@ export default function Navbar() {
         <nav
           id="menu"
           aria-label="Principale"
-          className="fixed inset-x-0 top-(--nav) bottom-0 flex flex-col overflow-y-auto bg-indigo px-5 pt-6 pb-8 text-white sm:px-8 lg:px-14 xl:hidden"
+          className={`fixed inset-x-0 top-(--nav) bottom-0 flex flex-col overflow-y-auto bg-indigo px-5 pt-6 pb-8 text-white sm:px-8 lg:px-14 ${narrow}`}
         >
           {pages.map(({ to, label }) => (
             <NavLink key={to} to={to} end={EXACT.includes(to)} onClick={close} className="menu-lien titre">
               {label}
             </NavLink>
           ))}
+          {canLeave && (
+            <button type="button" className="menu-lien titre cursor-pointer text-left" onClick={leave}>
+              Se déconnecter
+            </button>
+          )}
           <NavLink to={action.to} onClick={close} className="bouton mt-8">
             {action.label}
           </NavLink>

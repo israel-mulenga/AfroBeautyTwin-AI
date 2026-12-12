@@ -26,7 +26,7 @@ export default function Purchases() {
                 : 'Vous n’avez encore rien commandé.'}
             </p>
             {purchases.length > 0 ? (
-              <ul className="mt-8 border-b border-trait">
+              <ul className="cascade mt-8 border-b border-trait">
                 {purchases.map((purchase) => (
                   <PurchaseRow key={purchase.product.id} {...purchase} />
                 ))}

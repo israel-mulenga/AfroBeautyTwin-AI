@@ -32,11 +32,11 @@ Le serveur de dev envoie `/api` vers `http://127.0.0.1:8000`. Pour viser une aut
 
 Le salon relit ses données toutes les quatre secondes : une commande passée sur un autre appareil y apparaît en moins de cinq secondes.
 
-**L'API n'a pas de comptes** : toute personne qui ouvre le site peut ouvrir un jumeau ou le salon. Le navigateur garde seulement l'identifiant des jumeaux déjà ouverts, pour les proposer dans « Retrouver mon jumeau ». N'utiliser que des données fictives.
+**L'API n'a pas de comptes** : toute personne qui ouvre le site peut ouvrir un jumeau ou le salon. La boutique ne montre aucun lien vers le salon : le personnel l'ouvre à l'adresse `/salon`. C'est caché, pas protégé. Le navigateur garde seulement l'identifiant des jumeaux déjà ouverts, pour les proposer dans « Retrouver mon jumeau ». N'utiliser que des données fictives.
 
 Pas encore possible, faute de route dans l'API : se connecter avec un code, effacer un jumeau, ajouter sa propre photo à un article.
 
-La fiche d'article attend deux routes que le backend n'a pas encore : `POST /products` et `PUT /products/{id}`. Le site lit `GET /openapi.json` pour le savoir : d'ici là, la fiche s'ouvre mais prévient qu'elle ne peut pas être enregistrée. Elle fonctionnera sans rien changer ici dès que les deux routes existeront. Corps envoyé : `ProductSheet` dans `src/lib/contract.ts`.
+La fiche d'article enregistre avec `POST /products` (l'API donne l'identifiant du nouvel article) et `PUT /products/{id}`. Le site lit d'abord `GET /openapi.json` : face à une API plus ancienne, sans ces deux routes, la fiche s'ouvre mais prévient qu'elle ne peut pas être enregistrée. Corps envoyé : `ProductSheet` dans `src/lib/contract.ts`.
 
 ## Organisation
 
@@ -62,7 +62,7 @@ L'écran reprend le logo : la personne répond à gauche, son jumeau se construi
 
 ## Portraits
 
-`src/assets/portraits/` : une image par type de cheveux, de `3a.webp` à `4c.webp`. `HairPortrait` affiche celle de la mèche choisie, découpée en dents de peigne par `CombEdge`, sur l'accueil, la connexion et le panneau du jumeau. Sans mèche choisie, l'accueil et la connexion montrent la 4C, et le panneau du jumeau garde le dessin du logo.
+`src/assets/portraits/` : une image par type de cheveux, de `3a.webp` à `4c.webp`. `HairPortrait` affiche celle de la mèche choisie, découpée en dents de peigne par `CombEdge`, sur l'accueil, la connexion et le panneau du jumeau. Sans mèche choisie, l'accueil et la connexion montrent la 4C, et le panneau du jumeau garde le dessin du logo. Les cases du choix des cheveux (`HairChoicePhoto`) reprennent les mêmes images, avec le dessin de la boucle en coin.
 
 - `3b.webp` : photo fournie par l'équipe, cheveux d'origine.
 - Les cinq autres : même photo, coiffure générée par IA (Gemini Nano Banana 3, via Figma Weave), puis raccordée. Sont aussi générés le haut du front, les tempes, le bord des joues, les oreilles et, sur `4a.webp`, le décor et le cou que les cheveux cachaient.
@@ -90,6 +90,10 @@ L'écran reprend le logo : la personne répond à gauche, son jumeau se construi
 | `bouteilles-blanches.webp` | [rawpixel 5945833](https://www.rawpixel.com/image/5945833/free-public-domain-cc0-photo) | non indiqué | CC0 | Recadrée |
 | `savons.webp` | [rawpixel 5958811](https://www.rawpixel.com/image/5958811/free-public-domain-cc0-photo) | non indiqué | CC0 | Recadrée |
 | `gommage-pot.webp` | [rawpixel 5941887](https://www.rawpixel.com/image/5941887/free-public-domain-cc0-photo) | non indiqué | CC0 | Recadrée |
+
+## Photos de porosité
+
+`src/assets/porosite/` : trois gros plans de gouttes d'eau sur des cheveux crépus, pour la question « Comment réagissent-ils à l'eau ? » : la goutte perle (basse), entre à moitié (moyenne), est bue (haute). Aucune photo libre ne montrait les trois cas : elles sont générées par IA (Gemini 3.1 Flash Image, via Figma AI) et ne montrent aucune personne réelle. Recadrées sur les gouttes, réduites en WebP 640 × 480.
 
 ## Logo
 

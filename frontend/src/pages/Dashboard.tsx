@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link, useOutletContext } from 'react-router'
 import SalesComb from '../components/SalesComb'
 import { StockAlert } from '../components/StockState'
+import Live from '../components/Live'
 import StockTable from '../components/StockTable'
 import type { SalonView } from '../lib/api'
 import { formatMoment, withAccents } from '../lib/french'
@@ -19,7 +20,7 @@ export default function Dashboard() {
   const unverified = view.products.filter(({ ingredients }) => ingredients === null).length
 
   return (
-    <main className="max-w-[1240px] px-5 pt-8 pb-12 sm:px-8 lg:px-14 lg:pt-12">
+    <main className="arrivee max-w-[1240px] px-5 pt-8 pb-12 sm:px-8 lg:px-14 lg:pt-12">
       <title>Tableau de bord | AfroBeautyTwin</title>
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
         <div>
@@ -33,16 +34,16 @@ export default function Dashboard() {
         </Link>
       </div>
 
-      <dl className="chiffres mt-9" aria-live="polite">
+      <dl className="chiffres cascade mt-9" aria-live="polite">
         <Figure
-          value={low}
+          value={<Live value={low} />}
           label={low > 1 ? 'produits en stock bas' : 'produit en stock bas'}
           icon={low > 0 && <StockAlert className="h-8 w-8" />}
         />
-        <Figure value={sold} label={sold > 1 ? 'articles vendus en 7 jours' : 'article vendu en 7 jours'} />
-        <Figure value={formatPrice(income)} label="de ventes en 7 jours" />
+        <Figure value={<Live value={sold} />} label={sold > 1 ? 'articles vendus en 7 jours' : 'article vendu en 7 jours'} />
+        <Figure value={<Live value={formatPrice(income)} />} label="de ventes en 7 jours" />
         <Figure
-          value={unverified}
+          value={<Live value={unverified} />}
           label={unverified > 1 ? 'listes d’ingrédients non vérifiées' : 'liste d’ingrédients non vérifiée'}
         />
       </dl>
@@ -56,7 +57,7 @@ export default function Dashboard() {
           {recent_orders.length === 0 ? (
             <p className="mt-3">La première commande s’affichera ici dès qu’elle sera passée.</p>
           ) : (
-            <ul className="mt-5 border-b border-trait">
+            <ul className="cascade mt-5 border-b border-trait">
               {recent_orders.slice(0, SHOWN_ORDERS).map(({ order_id, client_name, items, created_at, total, status }) => (
                 <li key={order_id} className="flex items-baseline justify-between gap-6 border-t border-trait py-4">
                   <div className="min-w-0">
