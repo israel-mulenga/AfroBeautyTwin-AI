@@ -17,6 +17,14 @@ class Settings(BaseSettings):
     SECRET_KEY: str = os.environ.get("SECRET_KEY", "")
     DATABASE_URL: Optional[str] = None
 
+    # --- Authentification ---
+    # Compte unique du salon : sans ces deux variables, la connexion du salon est refusee (503).
+    SALON_EMAIL: Optional[str] = None
+    SALON_PASSWORD: Optional[str] = None
+    # Mot de passe des comptes de demonstration (Aicha, Mireille) cree par le seed. Valeur de test.
+    DEMO_PASSWORD: Optional[str] = None
+    TOKEN_TTL_HOURS: int = 12
+
 
     # --- CORS (Cross-Origin Resource Sharing) ---
     BACKEND_CORS_ORIGINS: List[str] = [
