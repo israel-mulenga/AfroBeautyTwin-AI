@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import Board, { type BoardOption } from '../components/Board'
-import StrandSample from '../components/StrandSample'
+import HairChoicePhoto from '../components/HairChoicePhoto'
 import { avoidableIngredients, ingredientLabel } from '../lib/ingredients'
 import {
   CURRENCY,
@@ -25,7 +25,7 @@ const hairOptions: BoardOption<HairType>[] = HAIR_TYPES.map((type) => ({
   value: type,
   label: type,
   detail: HAIR_DETAILS[type],
-  drawing: <StrandSample type={type} className="h-28 w-auto" />,
+  drawing: <HairChoicePhoto type={type} />,
 }))
 
 /** Une goutte et une mèche : l'eau reste dessus, entre à moitié, ou traverse. */
@@ -60,8 +60,8 @@ export function HairStep({ profile, errors }: StepProps) {
   return (
     <>
       <Board
-        legend="Quel dessin ressemble à votre chevelure ?"
-        hint="Regardez vos cheveux propres, sans produit ni coiffure."
+        legend="Quelle chevelure ressemble à la vôtre ?"
+        hint="Regardez vos cheveux propres, sans produit ni coiffure. Le petit dessin montre la forme de la boucle."
         options={hairOptions}
         selected={profile.hairType ? [profile.hairType] : []}
         onToggle={(hairType) => updateProfile({ hairType })}
